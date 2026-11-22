@@ -27,29 +27,15 @@ internal static class InstallGuideTemplate
 2. 如果游戏目录里已经有 `BepInEx` 文件夹，先把整个 `BepInEx\plugins` 复制一份到别处。
 3. 记下游戏版本（Steam 库右键 → 属性 → 已安装文件），出问题时方便回退。
 
-## 1. 手动安装（可选，不推荐）
+## 1. 备选做法（不推荐）
 
-只有在不想用 `app\forge.exe` 时才这么做。需要 .NET SDK 8，并自行安装 BepInEx 5.4.x x64 到游戏根目录：
+只有在一键命令不可用时才拆开做，仍然**不要手工往游戏目录复制 DLL**：
 
-1. 从 BepInEx 官方发布页下载 **5.4.x x64** 版本（不要用 BepInEx 6），解压到游戏根目录，使 `BepInEx\core\BepInEx.dll` 与 `winhttp.dll` 等文件就位。
-2. 启动一次游戏再退出，让 BepInEx 生成 `BepInEx\config` 与 `BepInEx\plugins`。
-3. 在补丁工程目录执行构建：
+1. 只构建、不写游戏目录：`.\app\forge.exe build --game "D:\Games\你的游戏"`（产物在工作区 `03-build/`；改过生成代码时用 `build --reuse`）。
+2. 确认构建成功后再安装：`.\app\forge.exe install --game "D:\Games\你的游戏"`（逐文件备份、可回滚；它也会检查 BepInEx 是否就位）。
+3. 想先看会写哪些文件：加 `--dry-run`；想复用已生成的工程：加 `--reuse`。
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\build.ps1 -GameDir "D:\Games\你的游戏"
-```
-
-   成功后会得到：`bin\Release\{{ASSEMBLY}}.dll`。
-4. 在游戏目录下新建 `BepInEx\plugins\{{ASSEMBLY}}\`，把上面的 dll 复制进去。目录结构应类似：
-
-```
-游戏目录\
-  BepInEx\
-    core\BepInEx.dll
-    plugins\{{ASSEMBLY}}\{{ASSEMBLY}}.dll
-```
-
-> 本补丁不下载、不捆绑 BepInEx；请自行从官方渠道获取并遵守其 LGPL-2.1 许可（本工程只引用其 DLL 编译，不随附也不修改 BepInEx 本体）。
+> 本补丁不下载、不捆绑 BepInEx；工具只从发布包/工作区里的官方离线包安装。BepInEx 5 采用 LGPL-2.1，许可见 `NOTICE.md`。
 
 ## 2. 首次启动与检查
 

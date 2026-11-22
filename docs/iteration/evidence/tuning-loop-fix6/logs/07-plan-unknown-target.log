@@ -1,0 +1,2 @@
+错误 [E_PROFILE_INVALID]：tuning.json 校验失败（games/fivedays/tuning.json）：字段 "addHooks[0].target" 在分析结果里找不到方法「UIText:ThisMethodDoesNotExist」：addHooks 只能加 analyze 真正发现过的方法，不能凭猜测写方法名。可用方法（前 8 个）：UIText:AnimateText、UIText:DOText、UIText:Choice、UIText:HandleMessageText、UIText:HandleMainText、UIText:PushButton、UIText:<Choice>g__Q|228_1、UIText:ChoiceCo 等。如确认方法存在但 analyze 未列出，可加 --allow-missing-hook 显式放行（该点会标成“存在性未校验”，运行期可能被跳过）。。修正示例：{"addHooks":[{"target":"UIText:AnimateText","signature":"System.Void UIText::AnimateText()"}]}
+建议：按示例修正 games/fivedays/tuning.json 后重试；不需要微调时删除该文件即可使用默认方案。

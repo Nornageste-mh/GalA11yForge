@@ -108,6 +108,12 @@ public sealed class CliOptions
     /// </summary>
     public bool Reuse { get; init; }
 
+    /// <summary>
+    /// --allow-missing-hook：显式允许 addHooks 指向分析没发现的方法。
+    /// 默认拒绝（E_PROFILE_INVALID）；放行时该补丁点会标成“存在性未校验”并写 tuning 警告。
+    /// </summary>
+    public bool AllowMissingHook { get; init; }
+
     /// <summary>--option key=value：覆盖 profile.options 的运行时选项（可重复）。</summary>
     public Dictionary<string, string> OptionOverrides { get; init; } = new(StringComparer.OrdinalIgnoreCase);
 }

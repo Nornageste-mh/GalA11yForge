@@ -1,0 +1,24 @@
+version_exit = 0
+doctor_exit = 0
+detect_exit = 0
+analyze_exit = 0
+plan_exit = 0
+generate_exit = 0
+unknown_target_exit = 2
+unknown_target_message = OK
+allow_missing_exit = 0
+allow_missing_point = id=tuning_001 confidence=0.5
+allow_missing_stdout = OK
+known_target_exit = 0
+known_target_warning = none
+build_corrupt_exit = 5
+diagnose_blocked_exit = 5
+repair_files = present
+repair_env_path = OK
+repair_old_pct = none
+copypaste_exit = 3
+copypaste_output = unexpected
+build_restored_exit = 0
+readme_capability_row = OK
+install_no_manual = OK
+wrong_cmd_exit = 2

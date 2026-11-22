@@ -16,7 +16,7 @@ public static class CommandLineParser
     private static readonly HashSet<string> FlagOptions = new(StringComparer.OrdinalIgnoreCase)
     {
         "--json", "--dry-run", "--verbose", "--advanced", "--help", "-h", "--version", "-V", "--rollback", "--force",
-        "--reuse",
+        "--reuse", "--allow-missing-hook",
     };
 
     public static CliParseResult Parse(IReadOnlyList<string> args)
@@ -40,6 +40,7 @@ public static class CommandLineParser
         var rollback = false;
         var force = false;
         var reuse = false;
+        var allowMissingHook = false;
         var help = false;
         var version = false;
         var positionals = new List<string>();
@@ -97,6 +98,9 @@ public static class CommandLineParser
                     case "--reuse":
                         reuse = true;
                         break;
+                    case "--allow-missing-hook":
+                        allowMissingHook = true;
+                        break;
                     case "--help":
                     case "-h":
                         help = true;
@@ -112,7 +116,7 @@ public static class CommandLineParser
 
             if (!ValueOptions.Contains(name))
             {
-                return Error($"未知参数：{name}。", "可用参数：--game --out --json --dry-run --verbose --advanced --workspace --bepinex --speech-runtime --speech-log --option --rollback --force --reuse --help --version。");
+                return Error($"未知参数：{name}。", "可用参数：--game --out --json --dry-run --verbose --advanced --workspace --bepinex --speech-runtime --speech-log --option --rollback --force --reuse --allow-missing-hook --help --version。");
             }
 
             string value;
@@ -228,6 +232,7 @@ public static class CommandLineParser
                 Rollback = rollback,
                 Force = force,
                 Reuse = reuse,
+                AllowMissingHook = allowMissingHook,
                 OptionOverrides = optionOverrides,
             },
             HelpRequested = help,

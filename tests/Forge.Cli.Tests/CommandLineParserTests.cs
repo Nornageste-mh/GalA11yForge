@@ -77,4 +77,28 @@ public sealed class CommandLineParserTests
         Assert.Equal(ExitCodes.ArgumentError, exitCode);
         Assert.Contains("不能同时用", stderr.ToString());
     }
+    [Fact]
+    public void ParsesAllowMissingHookFlagOnPlan()
+    {
+        var parsed = CommandLineParser.Parse(["plan", "--game", @"C:\games\demo", "--allow-missing-hook"]);
+
+        Assert.Null(parsed.Error);
+        Assert.True(parsed.Options!.AllowMissingHook);
+        Assert.Equal(CliCommand.Plan, parsed.Options.Command);
+    }
+
+    [Fact]
+    public async Task AllowMissingHookOnDetectIsRejectedByApplication()
+    {
+        var stdout = new StringWriter();
+        var stderr = new StringWriter();
+
+        var exitCode = await CliApplication.RunAsync(
+            ["detect", "--game", @"C:\games\demo", "--allow-missing-hook"],
+            stdout,
+            stderr);
+
+        Assert.Equal(ExitCodes.ArgumentError, exitCode);
+        Assert.Contains("--allow-missing-hook 只能和", stderr.ToString());
+    }
 }

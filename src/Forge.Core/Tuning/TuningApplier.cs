@@ -31,7 +31,19 @@ public static class TuningApplier
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    public static ForgeResult<TuningApplication> Apply(PatchPlan plan, TuningDocument tuning, string slug)
+    /// <summary>
+    /// 应用 tuning.json 到 plan。
+    /// <paramref name="knownMethodTargets"/> 非 null 时启用“存在性校验”：addHooks 的 target 必须出现在
+    /// 分析结果发现过的方法里（或 plan 现有的补丁点里），否则报 E_PROFILE_INVALID，避免填一个不存在的方法
+    /// 后 plan/build 全报成功、运行期却静默跳过（假成功）。
+    /// <paramref name="allowMissingTargets"/> 为 true 时允许缺失，但会写 warning 并把该点标成“存在性未校验”。
+    /// </summary>
+    public static ForgeResult<TuningApplication> Apply(
+        PatchPlan plan,
+        TuningDocument tuning,
+        string slug,
+        IReadOnlyCollection<string>? knownMethodTargets = null,
+        bool allowMissingTargets = false)
     {
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(tuning);
@@ -52,6 +64,18 @@ public static class TuningApplier
         var dropPoints = tuning.DropPoints ?? new List<string>();
         var originalPoints = (plan.PatchPoints ?? new List<PatchPoint>()).Where(p => p is not null).ToList();
         var originalHookCount = originalPoints.Count(p => p.Kind == PatchPointKind.Hook);
+
+        // 存在性校验的“已知方法集”：分析结果发现的方法（调用方传入）+ plan 里现有的补丁点。
+        var knownTargets = new List<string>();
+        if (knownMethodTargets is not null)
+        {
+            knownTargets.AddRange(knownMethodTargets.Where(t => !string.IsNullOrWhiteSpace(t)));
+            knownTargets.AddRange(originalPoints
+                .Select(p => p.Target)
+                .Where(t => !string.IsNullOrWhiteSpace(t))!);
+        }
+
+        var existenceUnverified = new HashSet<int>();
 
         // 1) addHooks 结构与签名校验（先只做单条校验；重复 Target 放到 dropPoints 之后判断）。
         for (var i = 0; i < addHooks.Count; i++)
@@ -118,6 +142,47 @@ public static class TuningApplier
                     "参数括号前必须是「返回类型 类型:方法」，例如 System.Void Game.Text:SetText(...)",
                     HookExample);
             }
+
+            if (knownMethodTargets is null)
+            {
+                continue;
+            }
+
+            // 存在性校验：不允许“凭猜测写一个不存在的方法”后全链路报成功。
+            if (!knownTargets.Any(known => TargetsEqual(known, target)))
+            {
+                var message =
+                    $"在分析结果里找不到方法「{target}」：addHooks 只能加 analyze 真正发现过的方法，不能凭猜测写方法名。"
+                    + $"可用方法（前 8 个）：{AvailableTargets(knownTargets)}";
+                if (!allowMissingTargets)
+                {
+                    return Invalid(
+                        sourcePath,
+                        $"{field}.target",
+                        message + "。如确认方法存在但 analyze 未列出，可加 --allow-missing-hook 显式放行（该点会标成“存在性未校验”，运行期可能被跳过）。",
+                        BuildHookExample(knownTargets.FirstOrDefault()));
+                }
+
+                existenceUnverified.Add(i);
+                warnings.Add(
+                    $"{field}.target「{target}」不在分析结果里，已按 --allow-missing-hook 放行（存在性未校验）："
+                    + "运行期若解析不到会跳过，请用真机日志确认它真的被挂上。");
+            }
+            else
+            {
+                var signatureMethod = MethodNameFromSignature(signature);
+                var targetMethod = target[(target.LastIndexOf(':') + 1)..].Trim();
+                if (signatureMethod.Length > 0
+                    && !string.Equals(signatureMethod, targetMethod, StringComparison.OrdinalIgnoreCase))
+                {
+                    return Invalid(
+                        sourcePath,
+                        $"{field}.signature",
+                        $"签名里的方法名「{signatureMethod}」与 target 的方法名「{targetMethod}」不一致；"
+                        + "签名必须来自分析证据（plan.json/analysis.json 的“完整签名（Cecil）”），不要手改方法名。",
+                        BuildHookExample(target));
+                }
+            }
         }
 
         // 2) 先 addHooks：新钩子先拿到确定性 Id（同一 plan+tuning 每次相同），
@@ -127,8 +192,9 @@ public static class TuningApplier
             StringComparer.OrdinalIgnoreCase);
         var added = new List<PatchPoint>(addHooks.Count);
         var sequence = 1;
-        foreach (var hook in addHooks)
+        for (var i = 0; i < addHooks.Count; i++)
         {
+            var hook = addHooks[i];
             string id;
             do
             {
@@ -142,8 +208,9 @@ public static class TuningApplier
                 Id = id,
                 Kind = PatchPointKind.Hook,
                 Target = hook.Target,
-                Confidence = 0.9,
-                Description = CecilSignaturePrefix + hook.Signature,
+                Confidence = existenceUnverified.Contains(i) ? 0.5 : 0.9,
+                Description = CecilSignaturePrefix + hook.Signature
+                    + (existenceUnverified.Contains(i) ? "（存在性未校验：分析未发现该目标）" : string.Empty),
             });
         }
 
@@ -415,6 +482,56 @@ public static class TuningApplier
 
         var items = points.Take(8).Select(p => $"{p.Id}（{p.Target}）");
         return string.Join("；", items) + (points.Count > 8 ? " 等" : string.Empty);
+    }
+
+    private static string AvailableTargets(IReadOnlyList<string> targets)
+    {
+        if (targets.Count == 0)
+        {
+            return "（分析没有列出可用方法：请先确认 analyze 有候选，或把 analysis.json 反馈给开发者）";
+        }
+
+        var items = targets
+            .Where(t => !string.IsNullOrWhiteSpace(t))
+            .Take(8)
+            .Select(t => NormalizeTargetForCompare(t));
+        return string.Join("、", items) + (targets.Count > 8 ? " 等" : string.Empty);
+    }
+
+    private static string BuildHookExample(string? target)
+    {
+        if (string.IsNullOrWhiteSpace(target))
+        {
+            return HookExample;
+        }
+
+        var normalized = NormalizeTargetForCompare(target).Replace("::", ":", StringComparison.Ordinal);
+        var separator = normalized.LastIndexOf(':');
+        if (separator <= 0 || separator + 1 >= normalized.Length)
+        {
+            return HookExample;
+        }
+
+        var type = normalized[..separator];
+        var method = normalized[(separator + 1)..];
+        var signature = $"System.Void {type}::{method}()";
+        return "{\"addHooks\":[{\"target\":" + JsonSerializer.Serialize(normalized, ExampleJsonOptions)
+            + ",\"signature\":" + JsonSerializer.Serialize(signature, ExampleJsonOptions) + "}]}";
+    }
+
+    /// <summary>从「System.Void Type::Method(params)」里取出方法名；取不到返回空串。</summary>
+    private static string MethodNameFromSignature(string signature)
+    {
+        var open = signature.IndexOf('(', StringComparison.Ordinal);
+        if (open <= 0)
+        {
+            return string.Empty;
+        }
+
+        var head = signature[..open].Trim();
+        var token = head.Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? string.Empty;
+        var separator = token.LastIndexOf(':');
+        return separator >= 0 && separator + 1 < token.Length ? token[(separator + 1)..].Trim() : string.Empty;
     }
 
     private static PatchPoint ClonePoint(PatchPoint point) => new()

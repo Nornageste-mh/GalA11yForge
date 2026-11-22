@@ -2203,7 +2203,7 @@ public static class RepairBriefBuilder
 
     /// <summary>
     /// 命令里的 --workspace 必须是诊断时用的工作区绝对路径，否则命令会跑到默认工作区。
-    /// 用户目录部分用 %USERPROFILE%/$HOME 代替，命令仍可复制执行且不泄露用户名。
+    /// 用户目录部分用 PowerShell 会展开的 $env:USERPROFILE / $HOME 代替，命令可直接复制执行且不泄露用户名。
     /// </summary>
     private static string DescribeWorkspaceArgument(string workspaceRoot)
     {
@@ -2218,15 +2218,15 @@ public static class RepairBriefBuilder
     }
 
     /// <summary>
-    /// 命令里的路径若在用户目录下，用 %USERPROFILE% / $HOME 代替用户名：
-    /// 命令仍可复制执行，但不会把用户名写进简报。
+    /// 命令里的路径若在用户目录下，用 PowerShell 会展开的 $env:USERPROFILE / $HOME 代替用户名：
+    /// 命令可直接复制执行，但不会把用户名写进简报。
     /// </summary>
     private static string AnonymizeUserPath(string path)
     {
         var windowsHome = WindowsHomePathRx.Match(path);
         if (windowsHome.Success)
         {
-            return "%USERPROFILE%" + path[windowsHome.Length..];
+            return "$env:USERPROFILE" + path[windowsHome.Length..];
         }
 
         var unixHome = UnixHomePathRx.Match(path);
@@ -2380,7 +2380,7 @@ public static class RepairBriefBuilder
 
         public string GameArg { get; set; } = "\"<游戏目录>\"";
 
-        /// <summary>绝对工作区路径（带双引号、空格安全；用户目录用 %USERPROFILE%/$HOME 代替用户名）。</summary>
+        /// <summary>绝对工作区路径（带双引号、空格安全；用户目录用 PowerShell 可展开的 $env:USERPROFILE/$HOME 代替用户名）。</summary>
         public string WorkspaceArg { get; set; } = "\"<工作区>\"";
 
         public string VerifyCommand { get; set; } = string.Empty;

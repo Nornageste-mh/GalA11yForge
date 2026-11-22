@@ -10,7 +10,7 @@ internal static class HookTemplate
     internal const string Text = """
 // 本文件由 Gal 无障碍辅助 Demo 快速生成工具（GalA11y Demo）生成，生成器版本 {{GENERATOR_VERSION}}。
 // 补丁点：{{POINT_ID}}
-// 目标：{{TARGET_DISPLAY}}（来自 plan.json，未凭空编造）
+// 目标：{{TARGET_DISPLAY}}（来自 plan.json；目标是否存在、签名是否可信，由 plan/tuning 校验与运行期日志确认）
 {{CANDIDATE_COMMENT}}using System.Reflection;
 using HarmonyLib;
 

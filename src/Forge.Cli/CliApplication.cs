@@ -116,6 +116,20 @@ public static class CliApplication
             return ExitCodes.ArgumentError;
         }
 
+        if (options.AllowMissingHook
+            && options.Command is not (CliCommand.Plan or CliCommand.Generate or CliCommand.Build or CliCommand.Install))
+        {
+            WriteError(
+                ForgeError.Create(
+                    ForgeErrorCodes.ArgumentInvalid,
+                    "--allow-missing-hook 只能和 plan、generate、build、install 一起用（这些命令才会应用 tuning.json）。",
+                    "例如：forge plan --game <游戏目录> --allow-missing-hook。"),
+                stdout,
+                stderr,
+                options.Json);
+            return ExitCodes.ArgumentError;
+        }
+
         try
         {
             return options.Command switch
@@ -919,6 +933,8 @@ public static class CliApplication
         writer.WriteLine("  --rollback          verify 时先按安装清单回滚");
         writer.WriteLine("  --reuse             build/install 时复用 03-generate 里已改好的工程，不重新生成；");
         writer.WriteLine("                      要求现有工程带 forge.manifest.json 且计划指纹一致，否则报 E_GENERATE_STALE（退出码 5）");
+        writer.WriteLine("  --allow-missing-hook  plan/generate/build/install 时允许 tuning.json 的 addHooks 指向分析没发现的方法；");
+        writer.WriteLine("                      默认直接拒绝（E_PROFILE_INVALID），放行后该点会标“存在性未校验”，运行期可能被跳过");
         writer.WriteLine("  --force             generate/build/install 时允许覆盖：被改动的生成工程先备份到");
         writer.WriteLine("                      <工作区>/backup/generate-edits/<时间戳>/（在生成工程外，避免被 csproj 通配编译），");
         writer.WriteLine("                      并移走被改文件，再重新生成（没有账本时整个目录移入备份）；");

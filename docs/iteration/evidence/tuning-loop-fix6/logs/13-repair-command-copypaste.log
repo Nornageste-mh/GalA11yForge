@@ -1,0 +1,3 @@
+EXEC: forge verify --game "$env:USERPROFILE\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\games\fivedays" --workspace "$env:USERPROFILE\AppData\Local\Temp\ga-fix6-ws"
+EXIT: 3
+OUT: 

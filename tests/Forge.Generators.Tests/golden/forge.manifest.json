@@ -17,12 +17,12 @@
     },
     {
       "path": "Hooks/Hook_advance_on_click.cs",
-      "sha256": "274b6eb1de4ea6c80d562f20c6b7ac9c3e02c80e163a05f027f1332911585cbf",
+      "sha256": "9d889051d0289ecd4fdc4200993b877ba857d6e12a955db9fa901476fe346508",
       "kind": "source"
     },
     {
       "path": "Hooks/Hook_dialogue_set_text.cs",
-      "sha256": "3f78c1325959f9e065f7d63872f444d8b52819f2290c4fb03015e91c714193ff",
+      "sha256": "7831ecb1bc5a9eef57e536cb9c16886810ce0d174153a9160126231de0647bbc",
       "kind": "source"
     },
     {
@@ -57,7 +57,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "c2986336f8b76cb9f607d72bba3ad739110f7e8b3a0b141d9e121af7b2ffed36",
+      "sha256": "68dfe52adb172499221ba24c57682bc8df9bd56407eca8c8dd5c7e957725e2dd",
       "kind": "documentation"
     },
     {
@@ -77,7 +77,7 @@
     },
     {
       "path": "安装说明.md",
-      "sha256": "12d6bb6cf08bb3a0e72a28b2d47d0e71a34865a79bd800509074cda47274c628",
+      "sha256": "39b6debd82ff16684cc113f21d1ea21ddf8e5c57d48421afdc9a95d0a6cb9471",
       "kind": "documentation"
     }
   ],

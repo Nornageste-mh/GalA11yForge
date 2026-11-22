@@ -677,4 +677,93 @@ public sealed class TuningApplierTests
         Assert.False(result.Ok);
         Assert.DoesNotContain("修正示例", result.Error!.Message);
     }
+    [Fact]
+    public void Apply_AddHooks_UnknownTarget_WhenKnownTargetsProvided_ReturnsProfileError_WithAvailableTargets()
+    {
+        var plan = TestData.Plan();
+        var tuning = new TuningDocument
+        {
+            AddHooks = new List<TuningHook> { Hook(target: "UIText:ThisMethodDoesNotExist") },
+        };
+
+        var result = TuningApplier.Apply(plan, tuning, "sample-game", new[] { "Game.Text:SetText" });
+
+        Assert.False(result.Ok);
+        Assert.Equal("E_PROFILE_INVALID", result.Error!.Code);
+        Assert.Contains("在分析结果里找不到方法", result.Error.Message);
+        Assert.Contains("ThisMethodDoesNotExist", result.Error.Message);
+        Assert.Contains("Game.Text:SetText", result.Error.Message);
+        Assert.Contains("--allow-missing-hook", result.Error.Message);
+    }
+
+    [Fact]
+    public void Apply_AddHooks_UnknownTarget_WhenAllowed_AddsWarningAndLowConfidencePoint()
+    {
+        var plan = TestData.Plan();
+        var tuning = new TuningDocument
+        {
+            AddHooks = new List<TuningHook> { Hook(target: "UIText:ThisMethodDoesNotExist") },
+        };
+
+        var result = TuningApplier.Apply(plan, tuning, "sample-game", new[] { "Game.Text:SetText" }, allowMissingTargets: true);
+
+        Assert.True(result.Ok);
+        var application = result.Value!;
+        Assert.Single(application.Warnings);
+        Assert.Contains("--allow-missing-hook", application.Warnings[0]);
+        var added = application.AppliedPlan!.PatchPoints.Single(p => p.Id == "tuning_001");
+        Assert.Equal(0.5, added.Confidence);
+        Assert.Contains("存在性未校验", added.Description);
+    }
+
+    [Fact]
+    public void Apply_AddHooks_KnownTarget_WhenKnownTargetsProvided_Succeeds()
+    {
+        var plan = TestData.Plan();
+        var tuning = new TuningDocument
+        {
+            AddHooks = new List<TuningHook> { Hook(target: "Game.Text:SetText") },
+        };
+
+        var result = TuningApplier.Apply(plan, tuning, "sample-game", new[] { "Game.Text:SetText" });
+
+        Assert.True(result.Ok);
+        Assert.Empty(result.Value!.Warnings);
+        var added = result.Value.AppliedPlan!.PatchPoints.Single(p => p.Id == "tuning_001");
+        Assert.Equal(0.9, added.Confidence);
+    }
+
+    [Fact]
+    public void Apply_AddHooks_SignatureMethodNameMismatch_ReturnsProfileError()
+    {
+        var plan = TestData.Plan();
+        var tuning = new TuningDocument
+        {
+            AddHooks = new List<TuningHook>
+            {
+                new() { Target = "Game.Text:SetText", Signature = "System.Void Game.Text:SetOther(System.String text)" },
+            },
+        };
+
+        var result = TuningApplier.Apply(plan, tuning, "sample-game", new[] { "Game.Text:SetText" });
+
+        Assert.False(result.Ok);
+        Assert.Contains("方法名", result.Error!.Message);
+        Assert.Contains("签名必须来自分析证据", result.Error.Message);
+    }
+
+    [Fact]
+    public void Apply_AddHooks_NullKnownTargets_SkipsExistenceValidation()
+    {
+        var plan = TestData.Plan();
+        var tuning = new TuningDocument
+        {
+            AddHooks = new List<TuningHook> { Hook(target: "UIText:ThisMethodDoesNotExist") },
+        };
+
+        var result = TuningApplier.Apply(plan, tuning, "sample-game");
+
+        Assert.True(result.Ok);
+        Assert.Empty(result.Value!.Warnings);
+    }
 }

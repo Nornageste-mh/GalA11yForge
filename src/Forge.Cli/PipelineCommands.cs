@@ -1575,7 +1575,7 @@ internal static class PipelineCommands
                 null));
         }
 
-        var applied = ApplyTuning(resolved, result.Value);
+        var applied = ApplyTuning(resolved, result.Value, analysis, options.AllowMissingHook);
         var plan = applied?.AppliedPlan ?? result.Value;
         if (applied is not null)
         {
@@ -1592,7 +1592,11 @@ internal static class PipelineCommands
     }
 
     /// <summary>读取并应用 tuning.json；没有该文件返回 null。任何解析/校验错误都按 E_PROFILE_INVALID 透传。</summary>
-    private static TuningApplication? ApplyTuning(Resolved resolved, PatchPlan plan)
+    private static TuningApplication? ApplyTuning(
+        Resolved resolved,
+        PatchPlan plan,
+        AnalysisReport analysis,
+        bool allowMissingHook)
     {
         var loaded = TuningStore.LoadForSlug(resolved.WorkspaceRoot, resolved.Slug);
         if (!loaded.Ok)
@@ -1608,7 +1612,8 @@ internal static class PipelineCommands
             return null;
         }
 
-        var applied = TuningApplier.Apply(plan, loaded.Value, resolved.Slug);
+        var knownTargets = BuildKnownMethodTargets(analysis);
+        var applied = TuningApplier.Apply(plan, loaded.Value, resolved.Slug, knownTargets, allowMissingHook);
         if (!applied.Ok || applied.Value is null)
         {
             throw new CliFailure(applied.Error ?? ForgeError.Create(
@@ -1618,6 +1623,32 @@ internal static class PipelineCommands
         }
 
         return applied.Value;
+    }
+
+    /// <summary>
+    /// 从分析结果提取“真实发现过”的方法 Target（例如 candidate.Source =
+    /// <c>assembly:Assembly-CSharp.dll!/UIText::AnimateText</c> → <c>UIText:AnimateText</c>）。
+    /// 用于 addHooks 存在性校验，防止填一个不存在的方法后全链路报成功。
+    /// </summary>
+    private static IReadOnlyCollection<string> BuildKnownMethodTargets(AnalysisReport analysis)
+    {
+        var targets = new List<string>();
+        foreach (var candidate in analysis.Candidates ?? new List<TextCandidate>())
+        {
+            var source = candidate.Source ?? string.Empty;
+            var separator = source.IndexOf("!/", StringComparison.Ordinal);
+            if (separator >= 0)
+            {
+                source = source[(separator + 2)..];
+            }
+
+            if (source.Contains(':', StringComparison.Ordinal))
+            {
+                targets.Add(source.Replace("::", ":", StringComparison.Ordinal));
+            }
+        }
+
+        return targets.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     /// <summary>
