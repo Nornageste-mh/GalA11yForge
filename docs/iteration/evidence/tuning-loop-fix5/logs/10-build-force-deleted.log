@@ -1,5 +1,5 @@
-[备份] 已把改动备份到：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\ws-fix5\backup\generate-edits\20261122-180558（被改文件已移走；只有删除的情况见 DELETED-FILES.txt）；接下来重新生成。
-[完成] 构建完成：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\ws-fix5\work\build-20261122-100558-7001cc34（1 个产物）。
-    C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\ws-fix5\work\build-20261122-100558-7001cc34\Fivedays.A11y.dll
-  日志：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\ws-fix5\logs\build-20261122-100558-7d0189c0.log
+[备份] 已把改动备份到：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\ws-fix5\backup\generate-edits\20261122-181345（被改文件已移走；只有删除的情况见 DELETED-FILES.txt）；接下来重新生成。
+[完成] 构建完成：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\ws-fix5\work\build-20261122-101345-1be60897（1 个产物）。
+    C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\ws-fix5\work\build-20261122-101345-1be60897\Fivedays.A11y.dll
+  日志：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\ws-fix5\logs\build-20261122-101345-01b81a2d.log
   下一步：forge install（需要 BepInEx 离线包）→ forge verify。

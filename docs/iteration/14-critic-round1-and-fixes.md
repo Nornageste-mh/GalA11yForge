@@ -99,7 +99,7 @@ P1 摘要：P1-1 重复 `target` 未被拒；P1-2 生成工程 README 三套说�
 | 文档残留 | grep `pp-00`、`{{...}}`、个人邮箱/手机号（docs + 两个 README） | 0 命中（历史发布说明的 `{{RESOLVE_EXPRESSION}}` 之类模板占位除外） |
 | 旧指令残留 | grep「改 tuning → --reuse」「跳过安装后自检」 | docs/139、release README、docs/18、src/README 已无；历史发布说明不追改 |
 
-已由 Lead 在修复轮 4 后全量复跑：`dotnet build -warnaserror` 0 警告 0 错误；`dotnet test` 全解决方案 **953/953 通过、0 失败、0 跳过**（含 `Framework/`），日志 `docs/iteration/evidence/final/full-test-suite-0.2.87-fix4.log`。
+已由 Lead 在修复轮 4 后全量复跑：`dotnet build -warnaserror` 0 警告 0 错误；`dotnet test` 全解决方案 **969/969 通过、0 失败、0 跳过**（含 `Framework/`），日志 `docs/iteration/evidence/final/full-test-suite-0.2.87-fix5b.log`（round2 修复后）。
 
 ---
 
@@ -107,10 +107,10 @@ P1 摘要：P1-1 重复 `target` 未被拒；P1-2 生成工程 README 三套说�
 
 1. **没有人耳证据**：0.2.87 的朗读、GUI 播报都没有真人盲人用户验收；这是最大风险，不因本轮修复消失。
 2. **修复的端到端闭环未在真机重跑**：P0-1 的「按缺口片段改 tuning → 重新 build/install → 真能读」、P0-2 的「构建失败 → diagnose 正确指到 build」都只有单测与代码证据，没有整链真机复验。
-3. **发布包已按修复轮 4 重打**：`app/forge.exe` SHA256=`632EA238…4EF05`、`gui/Forge.Gui.exe`=`D7C6111F…BC893`；docs/139 与发布包 README 已回填，以包内 `SHA256SUMS.txt` 为准。
+3. **发布包已按修复轮 4 重打**：`app/forge.exe` SHA256=`1A29568E…56CDD`、`gui/Forge.Gui.exe`=`D7C6111F…BC893`；docs/139 与发布包 README 已回填，以包内 `SHA256SUMS.txt` 为准。
 4. **历史 git 提交里仍有个人邮箱**（round1 EVIDENCE D3）：工作树已脱敏，但公开历史未清；是否重写历史需要用户拍板，不在本轮改动范围。
 5. **`--force` 备份会累积不清理**：已知限制，未做自动清理策略。
-6. **测试口径**：干净 clone 仍因缺 `Framework/` 有 2 条 UnityMono 已知失败；本机完整工作区为 **953/953**。
+6. **测试口径**：干净 clone 仍因缺 `Framework/` 有 2 条 UnityMono 已知失败；本机完整工作区为 **969/969**。
 
 ---
 

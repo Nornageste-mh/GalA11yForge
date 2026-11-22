@@ -3,7 +3,7 @@
 - 游戏标识：fivedays
 - 引擎：unity_mono
 - 卡住阶段：generate
-- 生成时间（UTC）：2026-11-22T10:06:16Z
+- 生成时间（UTC）：2026-11-22T10:14:02Z
 - 摘要：发现 2 个问题（P0 1、P1 1、P2 0），最可能卡在「generate」阶段：生成工程文件损坏，构建会失败：games/fivedays/03-generate/Fivedays.A11y.csproj
 
 ## 问题（2 个）

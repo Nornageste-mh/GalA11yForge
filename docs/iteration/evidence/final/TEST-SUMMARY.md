@@ -27,3 +27,8 @@
 - 触发：tmp/critic/round2/REPORT.md（判决 conditional_pass；P0=2：diagnose 命令漏 --workspace、重复 addHooks 未拒绝；P1=4）。
 - 变更：Verify 命令统一带 --workspace（Markdown/JSON 同源）、空工作区阶段对齐、no-speech 先 doctor；Core target 归一化后判重、错误示例动态生成；CLI 纯删除 --force 写 DELETED-FILES.txt；docs/18 工作流口径修正。
 - 复跑：dotnet build src\GalA11yForge.sln -c Release -warnaserror → 0 警告 0 错误（29.7s）；dotnet test 全解决方案 -c Release → **969/969 通过、0 失败、0 跳过**（Core 216、Verify 99、Gui 210、UnityMono 44、Generators 80、Detection 30、Ghidra 72、Cli 36、Il2Cpp 56、Build 82、Renpy 44），日志 full-test-suite-0.2.87-fix5.log，代码基线 commit 待补（见 docs/139）。
+
+## 修复轮 5b（提示文案修复后，2026-11-22 18:10 后）
+- 变更：E_GENERATE_EDITS 提示「生成工程里 1 个文件被删除/缺失」补空格；commit 5df696f。
+- 复跑：dotnet build src\GalA11yForge.sln -c Release -warnaserror → 0 警告 0 错误；dotnet test 全解决方案 -c Release → **969/969 通过、0 失败、0 跳过**（分布同修复轮 5），日志 full-test-suite-0.2.87-fix5b.log。
+- 最终发布包：129,772,453B，SHA256=7465DC93E18BC1125EFC3D1398A718F0F6EE3F9C23B81CD7D4A0B797DD1FB163；exe SHA256=1A29568E…56CDD；真机复核 docs/iteration/15-fix5-evidence.md。

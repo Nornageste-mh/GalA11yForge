@@ -1,5 +1,5 @@
-错误 [E_GENERATE_EDITS]：生成工程里1 个文件被删除/缺失，和生成时记录不一致；为免覆盖你的改动，这次拒绝重新生成：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\ws-fix5\games\fivedays\03-generate。
-建议：只想保留改动并重新构建/安装：加 --reuse；确实要重新生成：加 --force（会先把被改文件备份到 C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\ws-fix5\backup\generate-edits\20261122-180556\）。
+错误 [E_GENERATE_EDITS]：生成工程里 1 个文件被删除/缺失，和生成时记录不一致；为免覆盖你的改动，这次拒绝重新生成：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\ws-fix5\games\fivedays\03-generate。
+建议：只想保留改动并重新构建/安装：加 --reuse；确实要重新生成：加 --force（会先把被改文件备份到 C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\ws-fix5\backup\generate-edits\20261122-181343\）。
 详情 projectDirectory：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\ws-fix5\games\fivedays\03-generate
 详情 editedCount：0
 详情 editedFiles：
