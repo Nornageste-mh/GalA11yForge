@@ -556,6 +556,11 @@ public sealed class InstallVerificationTests
         var check = report.Checks.Single(item => item.Id == "s-06");
         Assert.Contains("计划 3 个钩子", check.Detail, StringComparison.Ordinal);
         Assert.Contains("少 1 个", check.Detail, StringComparison.Ordinal);
+
+        // 0.2.86：能对上名字时，直接说出没挂上的是哪个钩子。
+        Assert.Contains("日志里没看到的钩子", check.Detail, StringComparison.Ordinal);
+        Assert.Contains("Game.System::Open", check.Detail, StringComparison.Ordinal);
+        Assert.DoesNotContain("Game.Dialogue::ShowText", check.Detail, StringComparison.Ordinal);
         Assert.Equal(VerifyOverall.Partial, report.Overall);
     }
 
@@ -580,6 +585,33 @@ public sealed class InstallVerificationTests
         var check = report.Checks.Single(item => item.Id == "s-06");
         Assert.Contains("计划 2 个", check.Detail, StringComparison.Ordinal);
         Assert.Equal(VerifyOverall.PassWithSkips, report.Overall);
+    }
+
+    [Fact]
+    public async Task Speech_log_missing_hook_reports_assembly_prefixed_plan_target()
+    {
+        using var fixture = new VerifyFixture();
+        WritePlan(
+            fixture,
+            "Assembly-CSharp.dll!/UIText:AnimateText",
+            "Assembly-CSharp.dll!/UIText:DOText",
+            "Assembly-CSharp.dll!/UIText:Choice");
+        File.Delete(fixture.LogPath);
+        var external = Path.Combine(fixture.Temp.Root, "hook-assembly-prefixed.log");
+        File.WriteAllText(
+            external,
+            "[Hook] 已挂载 Hook_hook_001 → UIText::AnimateText\n"
+            + "[Hook] 已挂载 Hook_hook_002 → UIText::DOText\n"
+            + "[Speech] 早春\n[Speech] 下雨了\n");
+        var options = fixture.Options();
+        options.SpeechLogPath = external;
+
+        var report = await VerifyAsync(fixture, options);
+
+        ReportAssert.HasStatus(report, "s-06", VerifyCheckStatus.Fail);
+        var check = report.Checks.Single(item => item.Id == "s-06");
+        Assert.Contains("UIText::Choice", check.Detail, StringComparison.Ordinal);
+        Assert.DoesNotContain("Assembly-CSharp.dll", check.Detail, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "mainHook": { "pointId": "hook-004" },
+  "dropPoints": ["hook-006"],
+  "addHooks": [
+    {
+      "target": "UIText:DisplayMessageBox",
+      "signature": "System.Void UIText:DisplayMessageBox()",
+      "description": "T14 E2E 补点：UI 消息框显示（验证 addHooks 三字段）"
+    }
+  ]
+}

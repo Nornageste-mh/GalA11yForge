@@ -11,7 +11,7 @@ public sealed class GenerationVerifyTests
     private readonly RenpyAdapter _adapter = new();
 
     [Fact]
-    public async Task Generate_WritesElevenFilesWithConsistentManifestAndDeployPlan()
+    public async Task Generate_WritesTwelveFilesWithConsistentManifestAndDeployPlan()
     {
         using var fixture = new RenpyFixture("6.99");
         var context = fixture.Context();
@@ -23,8 +23,8 @@ public sealed class GenerationVerifyTests
         Assert.True(result.Ok, result.Error?.Message);
         var generation = result.Value!;
         Assert.Equal(Path.GetFullPath(fixture.GeneratedDirectory), generation.ProjectDirectory);
-        Assert.Equal(11, generation.Artifacts.Count);
-        Assert.Equal(11, Directory.GetFiles(generation.ProjectDirectory, "*", SearchOption.AllDirectories).Length);
+        Assert.Equal(12, generation.Artifacts.Count);
+        Assert.Equal(12, Directory.GetFiles(generation.ProjectDirectory, "*", SearchOption.AllDirectories).Length);
 
         var manifestPath = Path.Combine(generation.ProjectDirectory, "a11y_manifest.json");
         using var manifest = JsonDocument.Parse(File.ReadAllText(manifestPath));
@@ -206,7 +206,7 @@ public sealed class GenerationVerifyTests
         Assert.True(second.Ok, second.Error?.Message);
         // README 含生成时间，第二次渲染内容会不同；因为它与旧清单哈希一致，允许覆盖，不会被当成用户改动。
         Assert.True(second.Value!.Metadata.ContainsKey("overwrittenExisting"));
-        Assert.Equal(11, Directory.GetFiles(fixture.GeneratedDirectory, "*", SearchOption.AllDirectories).Length);
+        Assert.Equal(12, Directory.GetFiles(fixture.GeneratedDirectory, "*", SearchOption.AllDirectories).Length);
     }
 
     [Fact]

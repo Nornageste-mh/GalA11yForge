@@ -45,6 +45,9 @@ public sealed class SpeechLogSummary
     /// <summary>钩子解析失败行数（Ambiguous match / 解析目标时出错），0.2.84。</summary>
     public int HookResolveErrorLines { get; init; }
 
+    /// <summary>成功挂载的钩子目标（Type::Method），去重保序；0.2.86 用于列出没挂上的钩子。</summary>
+    public IReadOnlyList<string> MountedHookTargets { get; init; } = Array.Empty<string>();
+
     /// <summary>兜底轮询读到行数（[Speech:watch] 兜底读到）。</summary>
     public int WatchLines { get; init; }
 
@@ -85,6 +88,11 @@ public static class SpeechLogInspector
     // 0.2.84：插件启动时的挂载日志 `[Hook] 已挂载 Hook_hook_001 → …`。
     private static readonly Regex HookMountedRx = new(
         @"\[Hook\][ ]+已挂载",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    // 0.2.86：挂载行里的目标，例如 `[Hook] 已挂载 Hook_hook_001 → UIText::AnimateText`。
+    private static readonly Regex HookMountedTargetRx = new(
+        @"\[Hook\][ ]+已挂载.*?→[ ]*(?<target>\S+::\S+)",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     // 0.2.84：解析失败日志，例如 `[Hook] Hook_hook_002 解析目标时出错：Ambiguous match found.`。
@@ -152,6 +160,7 @@ public static class SpeechLogInspector
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
         var hookHits = 0;
         var hookMounted = 0;
+        var mountedTargets = new List<string>();
         var hookResolveErrors = 0;
         var watchReads = 0;
         var echoes = 0;
@@ -176,6 +185,17 @@ public static class SpeechLogInspector
             if (HookMountedRx.IsMatch(raw))
             {
                 hookMounted++;
+
+                // 0.2.86：把挂载目标的 Type::Method 也记下来，s-06 才能说出“少的是哪一个”。
+                var hookTarget = HookMountedTargetRx.Match(raw);
+                if (hookTarget.Success)
+                {
+                    var target = hookTarget.Groups["target"].Value.Trim();
+                    if (target.Length > 0 && !mountedTargets.Contains(target, StringComparer.OrdinalIgnoreCase))
+                    {
+                        mountedTargets.Add(target);
+                    }
+                }
             }
 
             if (HookResolveErrorRx.IsMatch(raw))
@@ -259,6 +279,7 @@ public static class SpeechLogInspector
             MaxRepeat = counts.Count == 0 ? 0 : counts.Values.Max(),
             HookHitLines = hookHits,
             HookMountedLines = hookMounted,
+            MountedHookTargets = mountedTargets,
             HookResolveErrorLines = hookResolveErrors,
             WatchLines = watchReads,
             RenpyLines = renpyLines,

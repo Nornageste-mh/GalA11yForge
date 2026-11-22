@@ -1,0 +1,20 @@
+<Project>
+  <!--
+    版本号注入（T12 / 0.2.87 F6）。
+
+    只在调用方显式传入 Version 时生效（例如：
+      dotnet publish src\Forge.Cli\Forge.Cli.csproj -c Release -p:Version=0.2.87.0）。
+    普通开发构建不传 Version 时保持 SDK 默认行为，不改变任何人现有的构建。
+
+    这样 forge.exe / Forge.Gui.exe 的 PE 元数据（FileVersion / ProductVersion /
+    AssemblyVersion）与 ForgeInfo.Version 的发布版本一致，不再出现
+    "产品版本 0.2.87.0，文件版本 1.0.0.0" 的错位；发布脚本 tools\release.ps1
+    会断言 FileVersion 等于期望版本，不一致直接失败。
+  -->
+  <PropertyGroup Condition="'$(Version)' != ''">
+    <FileVersion Condition="'$(FileVersion)' == ''">$(Version)</FileVersion>
+    <AssemblyVersion Condition="'$(AssemblyVersion)' == ''">$(Version)</AssemblyVersion>
+    <InformationalVersion Condition="'$(InformationalVersion)' == ''">$(Version)</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+</Project>

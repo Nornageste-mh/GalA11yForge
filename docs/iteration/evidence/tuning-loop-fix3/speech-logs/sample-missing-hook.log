@@ -1,0 +1,14 @@
+[Message:   BepInEx] BepInEx 5.4.23.5 - fivedays
+[Message:   BepInEx] Running under Unity v6000.0.49f1
+[Message:   BepInEx] 1 plugin to load
+[Message:   BepInEx] Loading [Fivedays 无障碍补丁 0.2.87.0]
+[Info   :Fivedays.A11y] [Hook] 已挂载 Hook_hook_001 → UIText::AnimateText
+[Info   :Fivedays.A11y] [Hook] 已挂载 Hook_hook_002 → UIText::DOText
+[Info   :Fivedays.A11y] [Hook] 已挂载 Hook_hook_003 → UIText::Choice
+[Info   :Fivedays.A11y] [Hook] 已挂载 Hook_hook_004 → UIText::HandleMessageText
+[Info   :Fivedays.A11y] [Hook] 已挂载 Hook_hook_005 → UIText::HandleMainText
+[Warning:Fivedays.A11y] [Hook] 解析目标时出错：Ambiguous match found. (Hook_hook_006 → UIText::PushButton)
+[Info   :Fivedays.A11y] 语音后端: SAPI
+[Info   :Fivedays.A11y] [A11y对话] 秘密台词-不应泄漏-12345
+[Info   :Fivedays.A11y] [A11y焦点] 按钮 开始游戏 C:\Games\cg\secret-cg-67890.png
+[Message:   BepInEx] Chainloader startup complete

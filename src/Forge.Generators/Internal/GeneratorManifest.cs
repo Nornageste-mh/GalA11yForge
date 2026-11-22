@@ -34,6 +34,12 @@ internal sealed class GeneratorManifest
 
     public string Engine { get; set; } = "unity_mono";
 
+    /// <summary>
+    /// 生成时 plan 的规范化指纹（<c>GalA11yForge.Core.Generation.PlanFingerprint.Compute</c>）。
+    /// CLI 的 <c>--reuse</c> 用它判断计划在生成后是否变过；旧 manifest 没有该字段，读出来是 null。
+    /// </summary>
+    public string? PlanFingerprint { get; set; }
+
     /// <summary>不含 manifest 自身，按 path 序数排序。</summary>
     public List<ManifestFileEntry> Files { get; set; } = new();
 

@@ -90,11 +90,38 @@ public static class CliApplication
         }
 
         var options = parsed.Options!;
+        if (options.Reuse && options.Command is not (CliCommand.Build or CliCommand.Install))
+        {
+            WriteError(
+                ForgeError.Create(
+                    ForgeErrorCodes.ArgumentInvalid,
+                    "--reuse 只能和 build 或 install 一起用。",
+                    "例如：forge build --game <游戏目录> --reuse。"),
+                stdout,
+                stderr,
+                options.Json);
+            return ExitCodes.ArgumentError;
+        }
+
+        if (options.Reuse && options.Force)
+        {
+            WriteError(
+                ForgeError.Create(
+                    ForgeErrorCodes.ArgumentInvalid,
+                    "--reuse 和 --force 不能同时用：一个要保留现有工程，一个要重新生成并覆盖。",
+                    "想保留手改：只用 --reuse；想重新生成：只用 --force（会先备份被改文件）。"),
+                stdout,
+                stderr,
+                options.Json);
+            return ExitCodes.ArgumentError;
+        }
+
         try
         {
             return options.Command switch
             {
                 CliCommand.Doctor => await RunDoctorAsync(options, stdout, stderr, cancellationToken).ConfigureAwait(false),
+                CliCommand.Diagnose => await DiagnoseCommand.RunAsync(options, stdout, stderr, cancellationToken).ConfigureAwait(false),
                 CliCommand.Tools => await RunToolsAsync(options, stdout, stderr).ConfigureAwait(false),
                 CliCommand.Detect => await RunDetectAsync(options, stdout, stderr, cancellationToken).ConfigureAwait(false),
                 CliCommand.Analyze or CliCommand.Plan or CliCommand.Generate
@@ -509,6 +536,57 @@ public static class CliApplication
                 : "可选：系统没有日语语音；日语台词会被按中文/英文念，或读不出来。可在 Windows 设置里的“时间和语言 → 语音”安装日语语音后重试。",
         });
 
+        // 0.2.87：语音后端检查。VoiceProbe 只看“系统有哪些语音”，
+        // Tolk/NVDA/争渡是随游戏加载的 DLL，只能查文件是否存在（不加载、不探测运行状态）。
+        var speechRoots = new List<string> { workspace.RootPath, AppContext.BaseDirectory };
+        var speechProcessDirectory = Path.GetDirectoryName(Environment.ProcessPath);
+        if (!string.IsNullOrWhiteSpace(speechProcessDirectory))
+        {
+            speechRoots.Add(speechProcessDirectory!);
+        }
+
+        if (!string.IsNullOrWhiteSpace(options.SpeechRuntimePath))
+        {
+            try
+            {
+                speechRoots.Add(Path.GetFullPath(options.SpeechRuntimePath));
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+            {
+                speechRoots.Add(options.SpeechRuntimePath!);
+            }
+        }
+
+        var tolk = FindFirstFile(speechRoots, "Tolk.dll");
+        var nvda = FindFirstFile(speechRoots, "nvdaControllerClient*.dll");
+        var zdsr = FindFirstFile(speechRoots, "ZDSRAPI*.dll");
+        var sapiCount = voices.AllVoices.Count;
+        var speechBackendAvailable = tolk is not null || nvda is not null || zdsr is not null || sapiCount > 0;
+        report.Checks.Add(new DoctorCheck
+        {
+            Name = "speech-backend",
+            Passed = speechBackendAvailable,
+            Detail = $"{DescribeSpeechBackends(tolk, nvda, zdsr, sapiCount)}"
+                + "（只查文件是否在场，未加载、未实际发声验证。）"
+                + (speechBackendAvailable
+                    ? string.Empty
+                    : " 都没有：先装 NVDA（或争渡），或把 Tolk.dll / nvdaControllerClient64.dll 放进 --speech-runtime 目录。"),
+        });
+
+        var frameworkDirectory = LocateFramework(workspace.RootPath);
+        var speechSource = frameworkDirectory is null ? null : FindFileRecursive(frameworkDirectory, "Speech.cs");
+        report.Checks.Add(new DoctorCheck
+        {
+            Name = "framework-source",
+            Passed = frameworkDirectory is not null && speechSource is not null,
+            Optional = true,
+            Detail = frameworkDirectory is not null
+                ? speechSource is not null
+                    ? $"可选：已找到 Framework 源（{frameworkDirectory}，Speech.cs={speechSource}）；从源码运行生成器的测试会用到它。"
+                    : $"可选：找到 Framework 目录（{frameworkDirectory}），但里面没有 Speech.cs；生成器可能无法复制语音平台代码。"
+                : "可选：没有找到 Framework 源；发布包用户不需要它（Framework 已随发布 zip 分发）。源码开发时可用 GALA11Y_FRAMEWORK_DIR 指定。",
+        });
+
         report.Ok = report.Checks.All(c => c.Passed || c.Optional);
         var data = new Dictionary<string, object?>
         {
@@ -712,6 +790,105 @@ public static class CliApplication
 
     private static string CommandText(CliCommand command) => command.ToString().ToLowerInvariant();
 
+    private static string DescribeSpeechBackends(string? tolk, string? nvda, string? zdsr, int sapiCount)
+    {
+        static string State(string name, string? path) => path is null ? $"{name}：没有" : $"{name}：有（{path}）";
+
+        var parts = new List<string>
+        {
+            State("Tolk", tolk),
+            State("NVDA 客户端", nvda),
+            State("争渡", zdsr),
+            sapiCount > 0 ? $"SAPI：{sapiCount} 个语音" : "SAPI：没有",
+        };
+        return string.Join("；", parts);
+    }
+
+    private static string? FindFirstFile(IEnumerable<string> roots, string pattern)
+    {
+        foreach (var root in roots)
+        {
+            if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root))
+            {
+                continue;
+            }
+
+            try
+            {
+                var match = Directory.EnumerateFiles(root, pattern, SearchOption.TopDirectoryOnly).FirstOrDefault();
+                if (match is not null)
+                {
+                    return match;
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DirectoryNotFoundException)
+            {
+                // doctor 是体检，不是审计：某个目录读不了就继续看下一个根。
+            }
+        }
+
+        return null;
+    }
+
+    private static string? FindFileRecursive(string root, string fileName)
+    {
+        try
+        {
+            return Directory.EnumerateFiles(root, fileName, SearchOption.AllDirectories).FirstOrDefault();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DirectoryNotFoundException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// 找 Framework 源目录：先看 GALA11Y_FRAMEWORK_DIR，再看 exe 所在目录及其上一级的 Framework/，
+    /// 最后看工作区里的 Framework/。发布包用户没有源码，所以 doctor 里是可选检查。
+    /// </summary>
+    private static string? LocateFramework(string workspaceRoot)
+    {
+        var explicitPath = Environment.GetEnvironmentVariable("GALA11Y_FRAMEWORK_DIR");
+        if (!string.IsNullOrWhiteSpace(explicitPath) && Directory.Exists(explicitPath))
+        {
+            return Path.GetFullPath(explicitPath);
+        }
+
+        var bases = new List<string> { AppContext.BaseDirectory };
+        var processDirectory = Path.GetDirectoryName(Environment.ProcessPath);
+        if (!string.IsNullOrWhiteSpace(processDirectory))
+        {
+            bases.Add(processDirectory!);
+        }
+
+        bases.Add(workspaceRoot);
+        foreach (var baseDirectory in bases)
+        {
+            if (string.IsNullOrWhiteSpace(baseDirectory))
+            {
+                continue;
+            }
+
+            var candidate = Path.Combine(baseDirectory, "Framework");
+            if (!Directory.Exists(candidate))
+            {
+                var parent = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(baseDirectory));
+                if (!string.IsNullOrWhiteSpace(parent))
+                {
+                    candidate = Path.Combine(parent, "Framework");
+                }
+            }
+
+            if (Directory.Exists(candidate))
+            {
+                return Path.GetFullPath(candidate);
+            }
+        }
+
+        return null;
+    }
+
+
     private static void WriteUsage(TextWriter writer)
     {
         writer.WriteLine($"{ForgeInfo.ProductName} {ForgeInfo.Version} — {ForgeInfo.ProductNameChinese}");
@@ -722,12 +899,13 @@ public static class CliApplication
         writer.WriteLine("  detect   识别游戏引擎（内置指纹库；只读）");
         writer.WriteLine("  analyze  分析文本管线，产出候选与覆盖声明（只读游戏目录）");
         writer.WriteLine("  plan     把分析结果变成补丁方案（含风险与人工待办）");
-        writer.WriteLine("  generate 生成补丁工程 Demo（默认写工作区 03-generate/）");
-        writer.WriteLine("  build    构建补丁（生成工程 Demo→dotnet build；只写工作区）");
-        writer.WriteLine("  install  安装补丁（写游戏目录前逐文件备份，可回滚）");
-        writer.WriteLine("  verify   安装后初检与回滚；--rollback 先按清单还原；--speech-log 顺手检查“有没有真的读出来”");
+        writer.WriteLine("  generate 生成补丁工程 Demo（默认写工作区 03-generate/；生成工程被手改时默认拒绝覆盖）");
+        writer.WriteLine("  build    构建补丁（生成工程 Demo→dotnet build；只写工作区；加 --reuse 复用已改好的生成工程）");
+        writer.WriteLine("  install  安装补丁（写游戏目录前逐文件备份，可回滚；加 --reuse 同上）");
+        writer.WriteLine("  verify   安装后初检与回滚；--rollback 先按清单还原；--speech-log 检查“有没有真的读出来”；未安装时报 E_NOT_INSTALLED（退出码 3）：先 forge install");
         writer.WriteLine("  report   汇总报告（JSON + Markdown + 人工待办）");
-        writer.WriteLine("  doctor   检查运行时、工作区与适配器注册表");
+        writer.WriteLine("  doctor   检查运行时、工作区、适配器注册表与语音后端");
+        writer.WriteLine("  diagnose 生成修复简报（reports/<slug>/repair-brief.json + REPAIR.md）；有 P0 时退出码 5");
         writer.WriteLine("  tools    检查 RE 工具（Il2CppDumper/pyghidra/Frida/dnSpyEx）是否找得到；只报告，不下载");
         writer.WriteLine();
         writer.WriteLine("选项：");
@@ -739,14 +917,23 @@ public static class CliApplication
         writer.WriteLine("  --speech-log <日志>  verify 用：检查运行日志里有没有真实朗读行（不含台词文本）；相对路径先按当前目录、再按游戏目录解析；不传则自动找默认日志");
         writer.WriteLine("  --option key=value  覆盖 profile.options 的运行时选项（可重复，例如 --option il2cpp.dumpPath=D:\\dump.cs）");
         writer.WriteLine("  --rollback          verify 时先按安装清单回滚");
-        writer.WriteLine("  --force             install/verify 时允许覆盖或强制回滚");
+        writer.WriteLine("  --reuse             build/install 时复用 03-generate 里已改好的工程，不重新生成；");
+        writer.WriteLine("                      要求现有工程带 forge.manifest.json 且计划指纹一致，否则报 E_GENERATE_STALE（退出码 5）");
+        writer.WriteLine("  --force             generate/build/install 时允许覆盖：被改动的生成工程先备份到");
+        writer.WriteLine("                      <工作区>/backup/generate-edits/<时间戳>/（在生成工程外，避免被 csproj 通配编译），");
+        writer.WriteLine("                      并移走被改文件，再重新生成（没有账本时整个目录移入备份）；");
+        writer.WriteLine("                      verify 时强制回滚。不能和 --reuse 同用");
         writer.WriteLine("  --json              输出机器可读 JSON");
         writer.WriteLine("  --dry-run           只做检查，不写盘（未实现命令仍返回未实现）");
         writer.WriteLine("  --verbose           输出更多诊断");
         writer.WriteLine("  --advanced          允许调用 Ghidra 等高级后端");
         writer.WriteLine("  --help, --version   帮助 / 版本");
         writer.WriteLine();
-        writer.WriteLine("退出码：0 成功，2 参数错误，3 依赖或能力缺失，4 引擎不支持，5 部分成功，1 内部错误。");
+        writer.WriteLine("退出码：0 成功，2 参数错误，3 依赖或能力缺失，4 引擎不支持，5 部分成功（含 E_GENERATE_EDITS /");
+        writer.WriteLine("        E_GENERATE_STALE / diagnose 发现 P0 阻断），1 内部错误。");
         writer.WriteLine("说明：未实现的命令返回 3 与 E_NOT_IMPLEMENTED，绝不假成功。");
+        writer.WriteLine("      生成工程被手改时默认拒绝覆盖；要保留改动用 --reuse（计划没变；generate 没有 --reuse，请用 build/install --reuse）");
+        writer.WriteLine("      或加 --force（先备份并移走被改文件再重新生成）。");
+        writer.WriteLine("      生成工程账本（forge.manifest.json）由生成器写出：Unity Mono 与 Ren'Py 都支持；旧/未知引擎没有账本时 --reuse 会报 E_GENERATE_STALE。");
     }
 }

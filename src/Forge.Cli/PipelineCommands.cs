@@ -2,15 +2,18 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using GalA11yForge.Build;
 using GalA11yForge.Core;
 using GalA11yForge.Core.Abstractions;
+using GalA11yForge.Core.Generation;
 using GalA11yForge.Core.Logging;
 using GalA11yForge.Core.Models;
 using GalA11yForge.Core.Profiles;
 using GalA11yForge.Core.Reports;
 using GalA11yForge.Core.Results;
 using GalA11yForge.Core.Serialization;
+using GalA11yForge.Core.Tuning;
 using GalA11yForge.Core.Workspaces;
 using GalA11yForge.Detection;
 using GalA11yForge.Detection.Fingerprints;
@@ -418,7 +421,7 @@ internal static class PipelineCommands
         CancellationToken cancellationToken)
     {
         var analysis = await AnalyzeAsync(resolved, options, cancellationToken).ConfigureAwait(false);
-        var plan = await PlanAsync(resolved, options, analysis, cancellationToken).ConfigureAwait(false);
+        var (plan, tuning) = await PlanAsync(resolved, options, analysis, stdout, cancellationToken).ConfigureAwait(false);
         await WarnIfNoTextHooksAsync(plan, stderr).ConfigureAwait(false);
         await WarnIfNoDialogueEntryAsync(plan, stderr).ConfigureAwait(false);
 
@@ -442,6 +445,7 @@ internal static class PipelineCommands
             ["risks"] = plan.Risks,
             ["manualTodo"] = plan.ManualTodo,
             ["noDialogueEntry"] = PlanQualityInspector.HasNoDialogueEntryRisk(plan),
+            ["tuning"] = tuning,
             ["dryRun"] = options.DryRun,
         };
 
@@ -485,7 +489,7 @@ internal static class PipelineCommands
         CancellationToken cancellationToken)
     {
         var analysis = await AnalyzeAsync(resolved, options, cancellationToken).ConfigureAwait(false);
-        var plan = await PlanAsync(resolved, options, analysis, cancellationToken).ConfigureAwait(false);
+        var (plan, _) = await PlanAsync(resolved, options, analysis, stdout, cancellationToken).ConfigureAwait(false);
         await WarnIfNoTextHooksAsync(plan, stderr).ConfigureAwait(false);
         await WarnIfNoDialogueEntryAsync(plan, stderr).ConfigureAwait(false);
 
@@ -504,6 +508,10 @@ internal static class PipelineCommands
             await stdout.WriteLineAsync($"[完成] dry-run：已得到方案，未写任何文件（计划 {plan.Artifacts.Count} 个生成物）。").ConfigureAwait(false);
             return await WriteSuccessAsync(commandText, "dry-run 完成，未写文件。", dryData, stdout, stderr, options.Json).ConfigureAwait(false);
         }
+
+        // generate 也会覆盖 03-generate：和 build/install 一样，手改必须有明确交代。
+        // generate 没有 --reuse，提示语会引导到 build --reuse / install --reuse。
+        RunGenerationEditsGate(resolved, options, outputDirectory, generateCommand: true, stdout);
 
         var generation = await GenerateProjectAsync(resolved, options, plan, outputDirectory, cancellationToken).ConfigureAwait(false);
         WriteStage(resolved, PipelineStage.Generate, "generation.json", generation, options.DryRun);
@@ -574,7 +582,7 @@ internal static class PipelineCommands
         CancellationToken cancellationToken)
     {
         var analysis = await AnalyzeAsync(resolved, options, cancellationToken).ConfigureAwait(false);
-        var plan = await PlanAsync(resolved, options, analysis, cancellationToken).ConfigureAwait(false);
+        var (plan, _) = await PlanAsync(resolved, options, analysis, stdout, cancellationToken).ConfigureAwait(false);
         await WarnIfNoTextHooksAsync(plan, stderr).ConfigureAwait(false);
         await WarnIfNoDialogueEntryAsync(plan, stderr).ConfigureAwait(false);
         EnsureLoaderCompat(resolved, stderr);
@@ -586,6 +594,7 @@ internal static class PipelineCommands
                 ["engine"] = resolved.Detection.Family,
                 ["route"] = plan.Route.ToString(),
                 ["artifacts"] = plan.Artifacts,
+                ["reuse"] = options.Reuse,
                 ["dryRun"] = true,
             };
             await stdout.WriteLineAsync("[完成] dry-run：分析与方案已完成；未生成、未构建。").ConfigureAwait(false);
@@ -615,20 +624,14 @@ internal static class PipelineCommands
                 $"[准备] IL2CPP interop 就绪：{interop.Value.InteropAssemblyCount} 个 DLL / {interop.Value.InteropTotalBytes:N0} B（{interop.Value.InteropDirectory}）。").ConfigureAwait(false);
         }
 
-        var generation = await GenerateProjectAsync(
-            resolved,
-            options,
-            plan,
-            ResolveGenerationDirectory(resolved, options),
-            cancellationToken).ConfigureAwait(false);
-        WriteStage(resolved, PipelineStage.Generate, "generation.json", generation, options.DryRun);
-
-        var build = await BuildOnceAsync(resolved, options, generation, cancellationToken).ConfigureAwait(false);
+        var buildGeneration = await PrepareGenerationAsync(resolved, options, plan, stdout, cancellationToken).ConfigureAwait(false);
+        var build = await BuildOnceAsync(resolved, options, buildGeneration, cancellationToken).ConfigureAwait(false);
         WriteStage(resolved, PipelineStage.Build, "build.json", build, options.DryRun);
 
         var data = new Dictionary<string, object?>
         {
             ["engine"] = resolved.Detection.Family,
+            ["reused"] = options.Reuse,
             ["outputDirectory"] = build.OutputDirectory,
             ["artifacts"] = build.Artifacts,
             ["logPath"] = build.LogPath,
@@ -659,7 +662,7 @@ internal static class PipelineCommands
         CancellationToken cancellationToken)
     {
         var analysis = await AnalyzeAsync(resolved, options, cancellationToken).ConfigureAwait(false);
-        var plan = await PlanAsync(resolved, options, analysis, cancellationToken).ConfigureAwait(false);
+        var (plan, _) = await PlanAsync(resolved, options, analysis, stdout, cancellationToken).ConfigureAwait(false);
         await WarnIfNoTextHooksAsync(plan, stderr).ConfigureAwait(false);
         await WarnIfNoDialogueEntryAsync(plan, stderr).ConfigureAwait(false);
         EnsureLoaderCompat(resolved, stderr);
@@ -670,6 +673,7 @@ internal static class PipelineCommands
             {
                 ["engine"] = resolved.Detection.Family,
                 ["route"] = plan.Route.ToString(),
+                ["reuse"] = options.Reuse,
                 ["dryRun"] = true,
                 ["note"] = "dry-run 不生成、不构建、不写游戏目录。",
             };
@@ -701,13 +705,7 @@ internal static class PipelineCommands
                 "先检查生成的 README-A11Y.txt；Unity Mono / IL2CPP 的 build/install 已接 CLI。"));
         }
 
-        var generation = await GenerateProjectAsync(
-            resolved,
-            options,
-            plan,
-            ResolveGenerationDirectory(resolved, options),
-            cancellationToken).ConfigureAwait(false);
-        WriteStage(resolved, PipelineStage.Generate, "generation.json", generation, options.DryRun);
+        var generation = await PrepareGenerationAsync(resolved, options, plan, stdout, cancellationToken).ConfigureAwait(false);
 
         // Ren'Py 覆盖层不需要编译：跳过 build，直接把生成物当部署来源。
         var build = isRenpy
@@ -803,6 +801,7 @@ internal static class PipelineCommands
         var data = new Dictionary<string, object?>
         {
             ["engine"] = resolved.Detection.Family,
+            ["reused"] = options.Reuse,
             ["deploymentId"] = deployedManifest.DeploymentId,
             ["manifestPath"] = manifestPath,
             ["backupDirectory"] = deployed.Value.BackupDirectory,
@@ -884,19 +883,20 @@ internal static class PipelineCommands
         {
             // 回滚后账本文件仍保留（用于追溯），所以不能只看清单存在与否；
             // 这里核对“清单中本工具新增的文件是否还在、且哈希一致”，再决定是否跑安装后自检。
+            // 没安装不是“通过”，也不能当“跳过”：必须以非 0 退出，否则脚本和 AI 会把空跑当成验收成功。
             var notInstalled = new Dictionary<string, object?>
             {
                 ["engine"] = resolved.Detection.Family,
                 ["mode"] = "install",
-                ["overall"] = "not_installed",
-                ["checks"] = 0,
-                ["failed"] = 0,
-                ["unverified"] = 1,
-                ["note"] = "没有检测到已安装的补丁（未安装或已回滚）；跳过安装后自检。",
+                ["installed"] = false,
+                ["manifestPath"] = manifestPath,
             };
-            await stdout.WriteLineAsync("[提示] 当前没有检测到已安装的补丁（可能未安装或已回滚），跳过安装后自检；这不等于通过。").ConfigureAwait(false);
-            await stdout.WriteLineAsync($"  清单：{manifestPath}").ConfigureAwait(false);
-            return await WriteSuccessAsync(commandText, "未安装补丁：跳过安装后自检。", notInstalled, stdout, stderr, options.Json).ConfigureAwait(false);
+            var error = ForgeError.Create(
+                CliErrorCodes.NotInstalled,
+                $"补丁尚未安装，无法验收（未安装不等于通过）：先运行 forge install 再跑 verify。清单：{manifestPath}",
+                "先运行一次 forge install（参数与本条 verify 相同）；如果刚刚回滚过，同样需要重新安装。未安装时 verify 不解析语音日志，也不会以 0 退出。",
+                new Dictionary<string, string>(StringComparer.Ordinal) { ["manifestPath"] = manifestPath });
+            return await WriteFailureAsync(error, commandText, stdout, stderr, options.Json, notInstalled).ConfigureAwait(false);
         }
 
         if (options.Rollback)
@@ -1394,7 +1394,7 @@ internal static class PipelineCommands
         {
             plan = resolved.Adapter.Planner is null
                 ? BuildAdapterlessPlan(resolved, analysis)
-                : await PlanAsync(resolved, options, analysis, cancellationToken).ConfigureAwait(false);
+                : (await PlanAsync(resolved, options, analysis, stdout, cancellationToken).ConfigureAwait(false)).Plan;
         }
 
         await WarnIfNoTextHooksAsync(plan, stderr).ConfigureAwait(false);
@@ -1550,10 +1550,15 @@ internal static class PipelineCommands
         return report;
     }
 
-    private static async Task<PatchPlan> PlanAsync(
+    /// <summary>
+    /// 规划 + 应用 tuning.json。返回实际用于后续生成的新 plan（tuning 的 addHooks/dropPoints/mainHook 已生效），
+    /// 以及可写进 plan.json/--json 的 tuning 摘要（没有 tuning.json 时为 null）。
+    /// </summary>
+    private static async Task<(PatchPlan Plan, TuningApplication? Tuning)> PlanAsync(
         Resolved resolved,
         CliOptions options,
         AnalysisReport analysis,
+        TextWriter stdout,
         CancellationToken cancellationToken)
     {
         var planner = resolved.Adapter.Planner ?? throw new CliFailure(ForgeError.Create(
@@ -1570,9 +1575,151 @@ internal static class PipelineCommands
                 null));
         }
 
-        var plan = result.Value;
-        WriteStage(resolved, PipelineStage.Plan, "plan.json", plan, options.DryRun);
-        return plan;
+        var applied = ApplyTuning(resolved, result.Value);
+        var plan = applied?.AppliedPlan ?? result.Value;
+        if (applied is not null)
+        {
+            await stdout.WriteLineAsync(
+                $"tuning 已应用：主钩子 {applied.MainHookPointId ?? "未改"}、新增 {applied.AddedPointIds.Count}、删除 {applied.DroppedPointIds.Count}。").ConfigureAwait(false);
+            foreach (var warning in applied.Warnings)
+            {
+                await stdout.WriteLineAsync($"  [tuning 提示] {warning}").ConfigureAwait(false);
+            }
+        }
+
+        WritePlanStage(resolved, options, plan, applied);
+        return (plan, applied);
+    }
+
+    /// <summary>读取并应用 tuning.json；没有该文件返回 null。任何解析/校验错误都按 E_PROFILE_INVALID 透传。</summary>
+    private static TuningApplication? ApplyTuning(Resolved resolved, PatchPlan plan)
+    {
+        var loaded = TuningStore.LoadForSlug(resolved.WorkspaceRoot, resolved.Slug);
+        if (!loaded.Ok)
+        {
+            throw new CliFailure(loaded.Error ?? ForgeError.Create(
+                ForgeErrorCodes.ProfileInvalid,
+                "读取 tuning.json 失败。",
+                null));
+        }
+
+        if (loaded.Value is null)
+        {
+            return null;
+        }
+
+        var applied = TuningApplier.Apply(plan, loaded.Value, resolved.Slug);
+        if (!applied.Ok || applied.Value is null)
+        {
+            throw new CliFailure(applied.Error ?? ForgeError.Create(
+                ForgeErrorCodes.ProfileInvalid,
+                "应用 tuning.json 失败。",
+                null));
+        }
+
+        return applied.Value;
+    }
+
+    /// <summary>
+    /// 写 02-decide/plan.json：plan 本体 + 可选的 tuning 摘要字段（附加字段，旧读者忽略）。
+    /// 只改 CLI，序列化在 CLI 侧组装，不动 PatchPlan 模型。
+    /// </summary>
+    private static void WritePlanStage(Resolved resolved, CliOptions options, PatchPlan plan, TuningApplication? tuning)
+    {
+        if (options.DryRun)
+        {
+            return;
+        }
+
+        var directory = resolved.Workspace.StageDirectory(resolved.Slug, PipelineStage.Plan);
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, "plan.json");
+        var node = JsonSerializer.SerializeToNode(plan, ForgeJson.Options) as JsonObject ?? new JsonObject();
+        if (tuning is not null)
+        {
+            node["tuning"] = JsonSerializer.SerializeToNode(tuning, ForgeJson.Options);
+        }
+
+        File.WriteAllText(path, node.ToJsonString(ForgeJson.Options), new UTF8Encoding(false));
+    }
+
+    /// <summary>
+    /// build/install 的生成前置：--reuse 走指纹校验并复用 03-generate；否则先做手改闸门再生成。
+    /// 生成结果统一写到 03-generate/generation.json。
+    /// </summary>
+    /// <summary>
+    /// 生成工程被手改时的 --force 备份根：放在工作区内的 backup/generate-edits/，
+    /// 不放进 03-generate（SDK 风格 csproj 的 **/*.cs 会通配编译备份出来的 .cs，导致 CS0101）。
+    /// </summary>
+    private static string GenerateEditsBackupRoot(Resolved resolved)
+        => Path.Combine(resolved.WorkspaceRoot, "backup", "generate-edits");
+
+    /// <summary>
+    /// generate/build/install 覆盖 03-generate 前的统一闸门：
+    /// 被手改且没给 --force → E_GENERATE_EDITS（退出码 5）；给了 --force → 先备份（失败即中止）再生成。
+    /// </summary>
+    private static void RunGenerationEditsGate(
+        Resolved resolved,
+        CliOptions options,
+        string projectDirectory,
+        bool generateCommand,
+        TextWriter stdout)
+    {
+        var edits = GenerationReuse.CheckEditsBeforeGenerate(
+            projectDirectory,
+            options.Force,
+            DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture),
+            out var ledgerMissing,
+            GenerateEditsBackupRoot(resolved),
+            generateCommand);
+        if (!edits.Ok)
+        {
+            throw new CliFailure(edits.Error
+                ?? ForgeError.Create(ForgeErrorCodes.GenerateEdits, "生成工程改动检查失败。"));
+        }
+
+        if (ledgerMissing)
+        {
+            stdout.WriteLine($"[提示] 生成工程没有改动账本（forge.manifest.json）：{projectDirectory}；这是旧版/无账本生成器的产物，本次无法检测手工修改，将按正常生成覆盖。Ren'Py 生成器可能因此拒绝；要强制覆盖请加 --force。");
+        }
+
+        if (!string.IsNullOrWhiteSpace(edits.Value))
+        {
+            stdout.WriteLine($"[备份] 已把原有/被改动的生成文件备份到：{edits.Value}（原文件已移走）；接下来重新生成。");
+        }
+    }
+
+    private static async Task<GenerationResult> PrepareGenerationAsync(
+        Resolved resolved,
+        CliOptions options,
+        PatchPlan plan,
+        TextWriter stdout,
+        CancellationToken cancellationToken)
+    {
+        var projectDirectory = ResolveGenerationDirectory(resolved, options);
+        GenerationResult generation;
+        if (options.Reuse)
+        {
+            var reused = GenerationReuse.ReadReused(plan, projectDirectory);
+            if (!reused.Ok || reused.Value is null)
+            {
+                throw new CliFailure(reused.Error
+                    ?? ForgeError.Create(ForgeErrorCodes.GenerateStale, "--reuse 失败：无法复用生成工程。"));
+            }
+
+            generation = reused.Value;
+            var fingerprint = generation.Metadata.TryGetValue("planFingerprint", out var value) ? value : string.Empty;
+            var shortFingerprint = fingerprint.Length > 8 ? fingerprint[..8] : fingerprint;
+            stdout.WriteLine($"[复用] 计划指纹一致（{shortFingerprint}…），跳过重新生成：{projectDirectory}");
+        }
+        else
+        {
+            RunGenerationEditsGate(resolved, options, projectDirectory, generateCommand: false, stdout);
+            generation = await GenerateProjectAsync(resolved, options, plan, projectDirectory, cancellationToken).ConfigureAwait(false);
+        }
+
+        WriteStage(resolved, PipelineStage.Generate, "generation.json", generation, options.DryRun);
+        return generation;
     }
 
     private static T? TryReadStage<T>(Resolved resolved, PipelineStage stage, string fileName)
@@ -1693,7 +1840,7 @@ internal static class PipelineCommands
         _ => "位数未识别",
     };
 
-    private static string SlugFrom(string gameDirectory)
+    internal static string SlugFrom(string gameDirectory)
     {
         var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(gameDirectory));
         if (string.IsNullOrWhiteSpace(name))

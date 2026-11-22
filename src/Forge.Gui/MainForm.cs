@@ -1,3 +1,4 @@
+using System.Windows.Forms.Automation;
 using GalA11yForge.Gui.Core;
 
 namespace GalA11yForge.Gui;
@@ -38,11 +39,12 @@ public sealed partial class MainForm : Form
     private Button _stopButton = null!;
     private Button _clearButton = null!;
     private Announcer _announcer = null!;
+    private INarrationSink _narration = null!;
     private CancellationTokenSource? _cts;
     private bool _busy;
     private ForgeCommandKind? _running;
 
-    public MainForm(GuiStartupOptions? startup = null)
+    public MainForm(GuiStartupOptions? startup = null, INarrationSink? narrationSink = null)
     {
         _startup = startup ?? new GuiStartupOptions();
 
@@ -51,6 +53,12 @@ public sealed partial class MainForm : Form
         ResumeLayout(performLayout: true);
 
         _announcer = new Announcer(_statusLabel);
+        // 状态行播报：生产实现写状态行、由 LiveSetting 自动念；测试可注入 RecordingNarrationSink 断言播报内容。
+        _narration = narrationSink ?? new StatusNarrationSink(_statusLabel);
+        AssignAutomationIds();
+        // 构造时先按空白输入算一遍按钮状态：否则窗口还没 Load 时按钮默认可用，
+        // 按 Alt+O 会被当成正常助记符、什么也不播报（本轮 P1 的另一半）。
+        RefreshAvailability();
         Load += OnFormLoad;
         Shown += OnFormShown;
         FormClosing += OnFormClosing;
@@ -58,6 +66,52 @@ public sealed partial class MainForm : Form
 
     /// <summary>最近一次执行记录；<see cref="Text"/> 是完整结果，供「回车调出」。</summary>
     private sealed record HistoryEntry(string Label, string Text, ForgeRunStatus Status);
+
+    /// <summary>
+    /// 给可交互控件补 AutomationId。WinForms 的 AutomationId 直接取 <see cref="Control.Name"/>，
+    /// 而 OnAccessibilityObject 是 internal、外部不能 override，所以只能在这里统一设 Name。
+    /// 只设 Name，不改 Text、不改 Alt 助记符、不增删控件，UIA 树里的 Name/数量保持原样。
+    /// </summary>
+    private void AssignAutomationIds()
+    {
+        _gamePathBox.Name = "GamePathBox";
+        _workspaceBox.Name = "WorkspaceBox";
+        _bepInExBox.Name = "BepInExBox";
+        _speechLogBox.Name = "SpeechLogBox";
+        _forgeExeBox.Name = "ForgeExeBox";
+        _ghidraExeBox.Name = "GhidraExeBox";
+        _dryRunCheck.Name = "DryRunCheck";
+        _advancedCheck.Name = "AdvancedCheck";
+        _forceCheck.Name = "ForceCheck";
+        _hintLabel.Name = "HintLabel";
+        _statusLabel.Name = "StatusLabel";
+        _progress.Name = "ProgressBar";
+        _resultBox.Name = "ResultBox";
+        _historyList.Name = "HistoryList";
+        _oneClickButton.Name = "ButtonOneClick";
+        _stopButton.Name = "ButtonStop";
+        _clearButton.Name = "ButtonClear";
+
+        foreach (var (kind, button) in _actionButtons)
+        {
+            button.Name = $"Button{kind}";
+        }
+
+        // 浏览按钮按输入区行顺序创建：游戏目录、工作区、BepInEx、forge.exe、语音日志、分析程序。
+        var browseNames = new[]
+        {
+            "BrowseGameFolderButton",
+            "BrowseWorkspaceButton",
+            "BrowseBepInExButton",
+            "BrowseForgeExeButton",
+            "BrowseSpeechLogButton",
+            "BrowseGhidraExeButton",
+        };
+        for (var i = 0; i < _browseButtons.Count && i < browseNames.Length; i++)
+        {
+            _browseButtons[i].Name = browseNames[i];
+        }
+    }
 
     private void BuildUi()
     {
@@ -83,7 +137,8 @@ public sealed partial class MainForm : Form
         };
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 332F));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 118F));
+        // 0.2.87：操作区从两行按钮变成三行（新增「复用构建」「诊断/修复简报」），留 150 像素。
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 150F));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 66F));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
 
@@ -322,7 +377,7 @@ public sealed partial class MainForm : Form
         {
             Dock = DockStyle.Fill,
             ColumnCount = 6,
-            RowCount = 2,
+            RowCount = 3,
             TabIndex = 0,
             AccessibleName = "操作按钮",
         };
@@ -331,60 +386,63 @@ public sealed partial class MainForm : Form
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 6F));
         }
 
-        grid.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
-        grid.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
+        grid.RowStyles.Add(new RowStyle(SizeType.Percent, 100F / 3F));
+        grid.RowStyles.Add(new RowStyle(SizeType.Percent, 100F / 3F));
+        grid.RowStyles.Add(new RowStyle(SizeType.Percent, 100F / 3F));
 
         var tabIndex = 0;
         AddActionButton(grid, ForgeCommandKind.Detect, 0, 0, ref tabIndex);
         AddActionButton(grid, ForgeCommandKind.Analyze, 1, 0, ref tabIndex);
         AddActionButton(grid, ForgeCommandKind.Generate, 2, 0, ref tabIndex);
         AddActionButton(grid, ForgeCommandKind.Build, 3, 0, ref tabIndex);
-        AddActionButton(grid, ForgeCommandKind.Report, 4, 0, ref tabIndex);
+        AddActionButton(grid, ForgeCommandKind.BuildReuse, 4, 0, ref tabIndex);
+        AddActionButton(grid, ForgeCommandKind.Report, 5, 0, ref tabIndex);
+
+        AddActionButton(grid, ForgeCommandKind.Install, 0, 1, ref tabIndex);
+        AddActionButton(grid, ForgeCommandKind.Verify, 1, 1, ref tabIndex);
+        AddActionButton(grid, ForgeCommandKind.Diagnose, 2, 1, ref tabIndex);
+        AddActionButton(grid, ForgeCommandKind.Doctor, 3, 1, ref tabIndex);
+        AddActionButton(grid, ForgeCommandKind.Rollback, 4, 1, ref tabIndex);
 
         _oneClickButton = new Button
         {
             Text = $"一键(&{ForgeShortcuts.OneClick})",
             Dock = DockStyle.Fill,
             TabIndex = tabIndex++,
-            AccessibleName = "一键：识别、分析、生成、构建",
+            AccessibleName = $"一键 (Alt+{ForgeShortcuts.OneClick})",
             AccessibleDescription =
-                "依次执行识别、分析、生成、构建四步；任一步失败就停下。不会安装到游戏目录。Alt 加 O。",
+                "依次执行识别、分析、生成、构建四步；Ren'Py 游戏没有构建步骤，改为生成后安装（会先弹确认框）再自检；任一步失败就停下。Alt 加 O。",
             Margin = new Padding(3),
         };
         _oneClickButton.Click += async (_, _) => await RunOneClickAsync();
-        _toolTip.SetToolTip(_oneClickButton, "依次执行识别→分析→生成→构建（不安装）。Alt+O");
-        grid.Controls.Add(_oneClickButton, 5, 0);
-
-        AddActionButton(grid, ForgeCommandKind.Install, 0, 1, ref tabIndex);
-        AddActionButton(grid, ForgeCommandKind.Verify, 1, 1, ref tabIndex);
-        AddActionButton(grid, ForgeCommandKind.Doctor, 2, 1, ref tabIndex);
-        AddActionButton(grid, ForgeCommandKind.Rollback, 3, 1, ref tabIndex);
+        _toolTip.SetToolTip(_oneClickButton, "依次执行识别→分析→生成→构建（不安装）。Ren'Py 游戏会改为生成→安装→自检。Alt+O");
+        grid.Controls.Add(_oneClickButton, 5, 1);
 
         _stopButton = new Button
         {
             Text = $"停止(&{ForgeShortcuts.Stop})",
             Dock = DockStyle.Fill,
             TabIndex = tabIndex++,
-            AccessibleName = "停止",
+            AccessibleName = $"停止 (Alt+{ForgeShortcuts.Stop})",
             AccessibleDescription = "中止正在执行的命令，连同它拉起的子进程一起结束。Esc 也可以停止。",
             Margin = new Padding(3),
         };
         _stopButton.Click += (_, _) => StopCurrent();
         _toolTip.SetToolTip(_stopButton, "中止正在执行的命令（Esc）。");
-        grid.Controls.Add(_stopButton, 4, 1);
+        grid.Controls.Add(_stopButton, 0, 2);
 
         _clearButton = new Button
         {
             Text = $"清空结果(&{ForgeShortcuts.ClearResult})",
             Dock = DockStyle.Fill,
             TabIndex = tabIndex,
-            AccessibleName = "清空结果",
+            AccessibleName = $"清空结果 (Alt+{ForgeShortcuts.ClearResult})",
             AccessibleDescription = "清空下方结果区的文本，执行记录保留。",
             Margin = new Padding(3),
         };
         _clearButton.Click += (_, _) => ClearResult();
         _toolTip.SetToolTip(_clearButton, "清空结果区文本（执行记录保留）。Alt+L");
-        grid.Controls.Add(_clearButton, 5, 1);
+        grid.Controls.Add(_clearButton, 1, 2);
 
         group.Controls.Add(grid);
         return group;
@@ -393,12 +451,14 @@ public sealed partial class MainForm : Form
     private void AddActionButton(TableLayoutPanel grid, ForgeCommandKind kind, int column, int row, ref int tabIndex)
     {
         var descriptor = ForgeCommands.Of(kind);
+        var mnemonic = ForgeShortcuts.MnemonicOf(kind);
         var button = new Button
         {
-            Text = $"{descriptor.Title}(&{ForgeShortcuts.MnemonicOf(kind)})",
+            Text = $"{descriptor.Title}(&{mnemonic})",
             Dock = DockStyle.Fill,
             TabIndex = tabIndex++,
-            AccessibleName = descriptor.Title,
+            // 读屏只念 Name：把动作和快捷键都放进去，用户听到就知道「按 Alt+字母 能直接执行」。
+            AccessibleName = $"{descriptor.Title} (Alt+{mnemonic})",
             AccessibleDescription = descriptor.AccessibleDescription,
             Margin = new Padding(3),
         };
@@ -439,6 +499,9 @@ public sealed partial class MainForm : Form
         _statusLabel.AutoSize = false;
         _statusLabel.TextAlign = ContentAlignment.MiddleLeft;
         _statusLabel.Text = "尚未执行。";
+        // 0.2.87 fix4：LiveSetting=Assertive 后，Label 文本变化会自动发 UIA LiveRegionChanged，
+        // 读屏会主动念出「开始 / 完成 / 失败 / 被禁用原因」；不需要再手发通知（会念两遍）。
+        _statusLabel.LiveSetting = AutomationLiveSetting.Assertive;
         _statusLabel.Font = new Font(Font, FontStyle.Bold);
         // 同上：可访问名跟随 Text，读屏能听到最新一行结论。
         _statusLabel.AccessibleDescription = "最近一次命令的一行结论；详细内容在结果区。";

@@ -10,7 +10,7 @@ public sealed record CommandShortcut(ForgeCommandKind Kind, char Mnemonic, strin
 /// </summary>
 public static class ForgeShortcuts
 {
-    /// <summary>「一键」：识别 → 分析 → 生成 → 构建。</summary>
+    /// <summary>「一键」：识别 → 分析 → 生成 → 构建；Ren'Py 游戏不需要构建，改为分析 → 生成 → 安装 → 自检（见 ForgeCommands.RenpyOneClickSequence）。</summary>
     public const char OneClick = 'O';
 
     /// <summary>停止当前执行（Esc 同样有效）。</summary>
@@ -22,16 +22,22 @@ public static class ForgeShortcuts
     /// <summary>重新朗读最近一次结果。</summary>
     public const char ReadResult = 'T';
 
-    /// <summary>按钮顺序与视觉顺序一致：第一行识别→分析→生成→构建→报告→一键，第二行安装→校验→自检→回滚→停止→清空。</summary>
+    /// <summary>
+    /// 按钮顺序与视觉顺序一致（读屏按 Tab 时听到的顺序）：
+    /// 第一行 识别→分析→生成→构建→复用构建→报告；
+    /// 第二行 安装→自检→诊断→环境自检→回滚→一键；第三行 停止→清空。
+    /// </summary>
     public static IReadOnlyList<CommandShortcut> Buttons { get; } = new[]
     {
         new CommandShortcut(ForgeCommandKind.Detect, 'D', "识别引擎（Alt+D）"),
         new CommandShortcut(ForgeCommandKind.Analyze, 'A', "分析文本（Alt+A）"),
         new CommandShortcut(ForgeCommandKind.Generate, 'G', "生成工程 Demo（Alt+G）"),
         new CommandShortcut(ForgeCommandKind.Build, 'B', "构建补丁（Alt+B）"),
+        new CommandShortcut(ForgeCommandKind.BuildReuse, 'U', "复用构建（Alt+U，沿用你改过的工程直接构建，不重新生成）"),
         new CommandShortcut(ForgeCommandKind.Report, 'P', "分析报告（Alt+P，只写工作区）"),
         new CommandShortcut(ForgeCommandKind.Install, 'I', "安装补丁（Alt+I，会写入游戏目录）"),
         new CommandShortcut(ForgeCommandKind.Verify, 'Y', "校验安装（Alt+Y）"),
+        new CommandShortcut(ForgeCommandKind.Diagnose, 'K', "诊断/修复简报（Alt+K，失败后定位问题，只写工作区）"),
         new CommandShortcut(ForgeCommandKind.Doctor, 'V', "环境自检（Alt+V，不需要游戏目录）"),
         new CommandShortcut(ForgeCommandKind.Rollback, 'R', "回滚补丁（Alt+R，会写入游戏目录）"),
     };

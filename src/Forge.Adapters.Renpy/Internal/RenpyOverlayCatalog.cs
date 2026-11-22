@@ -11,6 +11,12 @@ internal static class RenpyOverlayCatalog
 
     public const string DeployPlanFileName = "deploy_plan.json";
 
+    /// <summary>0.2.87 F1：与 UnityMono 同族的写盘账本，供 CLI --reuse 与防覆盖检测读取。</summary>
+    public const string ForgeManifestFileName = "forge.manifest.json";
+
+    /// <summary>账本里的生成器标识；Ren'Py 覆盖层方案用 renpy-overlay。</summary>
+    public const string ForgeManifestGenerator = "renpy-overlay";
+
     public static readonly string[] PlatformFileNames =
     {
         "00_contract.rpy",
@@ -70,6 +76,13 @@ internal static class RenpyOverlayCatalog
             Kind = ArtifactKind.Config,
             RelativePath = DeployPlanFileName,
             Description = "部署计划：mkdir/copy 步骤、冲突标记、只读 guard 与验收提示",
+        });
+        artifacts.Add(new GeneratedArtifact
+        {
+            Name = ForgeManifestFileName,
+            Kind = ArtifactKind.Other,
+            RelativePath = ForgeManifestFileName,
+            Description = "生成账本：planFingerprint 与 11 个生成文件的 SHA256，供 --reuse 与防覆盖检测",
         });
         return artifacts;
     }

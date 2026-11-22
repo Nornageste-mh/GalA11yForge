@@ -1,7 +1,9 @@
 ﻿#requires -Version 5.1
 <#
-  本脚本由 Gal 无障碍辅助 Demo 快速生成工具（GalA11y Demo）生成，生成器版本 0.2.86.0。
-  只做一件事：把当前目录的补丁工程编译成 dll。不会写入游戏目录。
+  本脚本由 Gal 无障碍辅助 Demo 快速生成工具（GalA11y Demo）生成，生成器版本 0.2.87.0。
+  只做一件事：把当前目录的补丁工程编译成 dll，不会写入游戏目录。
+  推荐：用发布包的 app\forge.exe build / install 完成生成→构建→安装（自动备份、可回滚）；
+  本脚本适合想手动控制编译过程、或离线构建的场景。
   用法：
     powershell -ExecutionPolicy Bypass -File .\build.ps1
     powershell -ExecutionPolicy Bypass -File .\build.ps1 -GameDir "D:\Games\xxx" -BepInExDir "D:\Games\xxx\BepInEx\core"
@@ -49,7 +51,7 @@ $project = Join-Path $root 'ForgeGolden.A11y.csproj'
 Write-Host "构建 $project"
 & $Dotnet build $project -c $Configuration "-p:GameDir=$GameDir" "-p:BepInExDir=$BepInExDir" -v minimal
 if ($LASTEXITCODE -ne 0) {
-    throw "构建失败（退出码 $LASTEXITCODE）。请把上面的报错原文发给补丁作者，不要自己改生成的代码。"
+    throw "构建失败（退出码 $LASTEXITCODE）。请把上面的报错原文发给补丁作者，或运行 forge.exe diagnose 生成修复简报；改动生成代码后请用 build --reuse 重新构建。"
 }
 
 $dll = Join-Path $root "bin\$Configuration\ForgeGolden.A11y.dll"
@@ -61,7 +63,7 @@ Write-Host ''
 Write-Host '构建成功。生成的插件：'
 Write-Host "  $dll"
 Write-Host ''
-Write-Host '安装（手动两步，脚本不替你写游戏目录）：'
-Write-Host "  1) 在游戏目录下新建 BepInEx\plugins\ForgeGolden.A11y\"
-Write-Host "  2) 把上面这个 dll 复制进去，然后启动游戏"
-Write-Host '卸载：删掉 BepInEx\plugins\ForgeGolden.A11y\ 这个文件夹；配置文件是 BepInEx\config\09789c27-ba82-2a51-abdf-195685135660.cfg'
+Write-Host '推荐安装（自动逐文件备份、可回滚）：在发布包根目录运行'
+Write-Host '  .\app\forge.exe install --game "<游戏目录>"'
+Write-Host '手动安装（不推荐）：把上面的 dll 复制到 BepInEx\plugins\ForgeGolden.A11y\，然后启动游戏。'
+Write-Host '卸载：用 forge.exe verify --rollback 回滚；或删掉 BepInEx\plugins\ForgeGolden.A11y\ 文件夹（配置文件是 BepInEx\config\09789c27-ba82-2a51-abdf-195685135660.cfg）。'

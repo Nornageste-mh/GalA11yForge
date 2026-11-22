@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using GalA11yForge.Core;
 using GalA11yForge.Core.Abstractions;
+using GalA11yForge.Core.Generation;
 using GalA11yForge.Core.Models;
 using GalA11yForge.Core.Results;
 using GalA11yForge.Core.Serialization;
@@ -691,7 +692,7 @@ public sealed class UnityMonoGenerator : ICodeGenerator
             return false;
         }
 
-        files.Add(BuildManifest(settings, bridge, fingerprint, files));
+        files.Add(BuildManifest(settings, plan, bridge, fingerprint, files));
         return true;
     }
 
@@ -918,6 +919,11 @@ public sealed class UnityMonoGenerator : ICodeGenerator
             PluginGuid = settings.PluginGuid,
             PluginVersion = settings.PluginVersion,
             FrameworkFingerprint = fingerprint,
+            Settings = new ProfileSettings
+            {
+                // 主朗读出口（AutoSpeak 在 TryBuildHooks 里已保证只有一个）：写进 profile 便于 verify/diagnose 对照。
+                PrimaryHookPointId = settings.Hooks.FirstOrDefault(h => h.AutoSpeak)?.Point.Id.Trim(),
+            },
             Hooks = settings.Hooks
                 .Select(h => new ProfileHookEntry
                 {
@@ -927,11 +933,9 @@ public sealed class UnityMonoGenerator : ICodeGenerator
                     Confidence = h.Point.Confidence,
                     Status = h.ChoiceList
                         ? "choices"
-                        : h.AutoSpeak
-                            ? "speaks"
-                            : h.TextParameter is not null || h.TextPropertyChain.Count > 0 || h.InstanceTextFields.Count > 0
-                                ? "buffered"
-                                : "skeleton_unwired",
+                        : h.TextParameter is not null || h.TextPropertyChain.Count > 0 || h.InstanceTextFields.Count > 0
+                            ? h.AutoSpeak ? "speaks" : "buffered"
+                            : "skeleton_unwired",
                 })
                 .ToList(),
             SkippedPatchPoints = settings.Skipped
@@ -965,6 +969,7 @@ public sealed class UnityMonoGenerator : ICodeGenerator
 
     private static GeneratedFile BuildManifest(
         GeneratorSettings settings,
+        PatchPlan plan,
         IReadOnlyList<VoiceBridgeFile> bridge,
         string fingerprint,
         IReadOnlyList<GeneratedFile> filesWithoutManifest)
@@ -978,6 +983,8 @@ public sealed class UnityMonoGenerator : ICodeGenerator
             PluginGuid = settings.PluginGuid,
             PluginVersion = settings.PluginVersion,
             Engine = settings.Engine,
+            // plan 指纹：CLI 的 --reuse 靠它判断「生成后计划是否变过」（旧 manifest 没有该字段时读出 null）。
+            PlanFingerprint = PlanFingerprint.Compute(plan),
             Files = filesWithoutManifest
                 .OrderBy(f => f.RelativePath, StringComparer.Ordinal)
                 .Select(f => new ManifestFileEntry

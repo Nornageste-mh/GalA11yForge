@@ -261,4 +261,104 @@ public sealed class ArgumentBuilderTests
 
         Assert.DoesNotContain(args, argument => argument.Contains("ghidra.executablePath", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void BuildReuse_UsesBuildWithReuseFlag()
+    {
+        var args = ForgeArgumentBuilder.Build(new ForgeRequest
+        {
+            Command = ForgeCommandKind.BuildReuse,
+            GamePath = Game,
+        });
+
+        Assert.Equal(new[] { "build", "--game", Game, "--reuse", "--json" }, args);
+    }
+
+    [Fact]
+    public void BuildReuse_WithWorkspaceAndChinesePath_KeepsReuseBeforeJson()
+    {
+        var args = ForgeArgumentBuilder.Build(new ForgeRequest
+        {
+            Command = ForgeCommandKind.BuildReuse,
+            GamePath = @"D:\Games\五月 雨",
+            WorkspacePath = @"D:\工作 区",
+        });
+
+        Assert.Equal(
+            new[] { "build", "--game", @"D:\Games\五月 雨", "--workspace", @"D:\工作 区", "--reuse", "--json" },
+            args);
+    }
+
+    [Fact]
+    public void BuildReuse_DoesNotCarrySpeechLog()
+    {
+        var args = ForgeArgumentBuilder.Build(new ForgeRequest
+        {
+            Command = ForgeCommandKind.BuildReuse,
+            GamePath = Game,
+            SpeechLogPath = @"D:\log.txt",
+        });
+
+        Assert.DoesNotContain("--speech-log", args);
+    }
+
+    [Fact]
+    public void Diagnose_BuildsGameWorkspaceAndSpeechLog()
+    {
+        var log = @"D:\Games\五月雨\a11y_speech.log";
+        var args = ForgeArgumentBuilder.Build(new ForgeRequest
+        {
+            Command = ForgeCommandKind.Diagnose,
+            GamePath = Game,
+            WorkspacePath = @"D:\工作 区",
+            SpeechLogPath = log,
+        });
+
+        Assert.Equal(
+            new[] { "diagnose", "--game", Game, "--workspace", @"D:\工作 区", "--speech-log", log, "--json" },
+            args);
+    }
+
+    [Fact]
+    public void Diagnose_WithoutSpeechLog_DoesNotEmitFlag()
+    {
+        var args = ForgeArgumentBuilder.Build(new ForgeRequest
+        {
+            Command = ForgeCommandKind.Diagnose,
+            GamePath = Game,
+        });
+
+        Assert.Equal(new[] { "diagnose", "--game", Game, "--json" }, args);
+    }
+
+    [Fact]
+    public void Diagnose_DropsBepInExAndDryRun()
+    {
+        // diagnose 的契约里没有 --bepinex/--dry-run：多传会被 CLI 当未知参数，整条命令白跑。
+        var args = ForgeArgumentBuilder.Build(new ForgeRequest
+        {
+            Command = ForgeCommandKind.Diagnose,
+            GamePath = Game,
+            BepInExPath = @"D:\pkg\BepInEx.zip",
+            DryRun = true,
+            Verbose = true,
+        });
+
+        Assert.Equal(new[] { "diagnose", "--game", Game, "--verbose", "--json" }, args);
+    }
+
+    [Fact]
+    public void Diagnose_IgnoresAdvancedAndForce()
+    {
+        var args = ForgeArgumentBuilder.Build(new ForgeRequest
+        {
+            Command = ForgeCommandKind.Diagnose,
+            GamePath = Game,
+            Advanced = true,
+            Force = true,
+        });
+
+        Assert.DoesNotContain("--advanced", args);
+        Assert.DoesNotContain("--force", args);
+    }
 }

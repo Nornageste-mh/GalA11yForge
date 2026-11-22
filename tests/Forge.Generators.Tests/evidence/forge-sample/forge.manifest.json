@@ -1,32 +1,33 @@
 {
   "schemaVersion": 1,
   "generator": "unity_mono",
-  "generatorVersion": "0.2.86.0",
+  "generatorVersion": "0.2.87.0",
   "frameworkFingerprint": "6df64c9ac3a3247493ed29bebdc73b4b3417579cd201d09c7c559677a9aa00b2",
   "gameSlug": "forge-golden",
   "namespace": "GalA11y.ForgeGolden",
   "pluginGuid": "09789c27-ba82-2a51-abdf-195685135660",
-  "pluginVersion": "0.2.86.0",
+  "pluginVersion": "0.2.87.0",
   "engine": "unity_mono",
+  "planFingerprint": "b9bfeb980d6dfe8e68555704cfe6b5f00e29e49765c577d0f767d361804418e8",
   "files": [
     {
       "path": "ForgeGolden.A11y.csproj",
-      "sha256": "c7a789611f626cb56a31781afbfba01e8a547f596a2282571e5fbd598867efd0",
+      "sha256": "f3239e3bd2568f6488bea9aca6e421de96f4d8ccb13c6b8f4b2ed0ba7627a79e",
       "kind": "project"
     },
     {
       "path": "Hooks/Hook_advance_on_click.cs",
-      "sha256": "4983a4d10e6d4932d69661bec929c0581ac698d2f1b2130d985824120b2059e8",
+      "sha256": "274b6eb1de4ea6c80d562f20c6b7ac9c3e02c80e163a05f027f1332911585cbf",
       "kind": "source"
     },
     {
       "path": "Hooks/Hook_dialogue_set_text.cs",
-      "sha256": "675ad57ff1b74322dabf61724f8385583cf1cc0d89b7201cc7f30379726f5537",
+      "sha256": "3f78c1325959f9e065f7d63872f444d8b52819f2290c4fb03015e91c714193ff",
       "kind": "source"
     },
     {
       "path": "NOTICE.md",
-      "sha256": "e44a0d6e075a39f15667bee13ba4f256070568d9a34f96eb60fd7d015080b582",
+      "sha256": "ed60b41edaa96d55a1dc1cb52970155c34dba4d158db1ba1e34ddf5d811d0262",
       "kind": "documentation"
     },
     {
@@ -36,7 +37,7 @@
     },
     {
       "path": "Platform/MethodResolver.cs",
-      "sha256": "1abed7e1ec318386a266708b7929071b996bfe6d6b2c6737503855b6ee4d3929",
+      "sha256": "625d42a9266287dfd2ac682194425ef32a1345e4c8b7fbe8756e1d19c9d85ff4",
       "kind": "source"
     },
     {
@@ -46,37 +47,37 @@
     },
     {
       "path": "Platform/SpeechGate.cs",
-      "sha256": "327edd3144f1d0033ebfb67c8860970c391a880b0cc4e9d0720b40e060c9c315",
+      "sha256": "dbb263a564bd9d3db4875ccd15744ad07a2fd4ef0a4a33a818628866182d56ec",
       "kind": "source"
     },
     {
       "path": "Plugin.cs",
-      "sha256": "d685a164f4a5ef98cda62cb668a7916964a27bd093e6b1a3885749d868271f8c",
+      "sha256": "b32557f2753828cdd2177589d9c45539480f222ed75217c8f9a3e3d87f588886",
       "kind": "source"
     },
     {
       "path": "README.md",
-      "sha256": "e0a27bc33ff1371bc9b2e72c9fbc79a9166c7d86fe5104365303e9636d0f3f15",
+      "sha256": "c2986336f8b76cb9f607d72bba3ad739110f7e8b3a0b141d9e121af7b2ffed36",
       "kind": "documentation"
     },
     {
       "path": "build.ps1",
-      "sha256": "3e19af0511b598db96f827caaf1a737eae5e1897d4e154fac03d806b0bc7961d",
+      "sha256": "8db10043df1d6a44a7dc1faaa93f52540bcefe3e9e77dc52981dbfe406e6faf5",
       "kind": "script"
     },
     {
       "path": "profile.json",
-      "sha256": "d6f0f2eee1bc46f7c20d75c60ef545ba344194c748056a80e943c9a5f8cad2c4",
+      "sha256": "51dcaf20a4b861327cc76a31a3dcd8555a964d5e05f4a18c012f9d51ea2f28bb",
       "kind": "config"
     },
     {
       "path": "卸载说明.md",
-      "sha256": "c2fb1b54892f3623decde71b7c958cf37db96766236f950baac708c97f639422",
+      "sha256": "fc7e78a8001eae3c48a973eed2ffaaa3f92ea50d7f864c1eb05437209d7b856f",
       "kind": "documentation"
     },
     {
       "path": "安装说明.md",
-      "sha256": "8da5f092bf5c4c0e8de192ff778cf8fa3a9fad6167782589b1c8c7fa37e542b3",
+      "sha256": "12d6bb6cf08bb3a0e72a28b2d47d0e71a34865a79bd800509074cda47274c628",
       "kind": "documentation"
     }
   ],

@@ -98,4 +98,29 @@ public sealed class ShortcutTests
         Assert.Equal(new[] { "--rollback" }, ForgeCommands.Rollback.FixedArguments);
         Assert.Empty(ForgeCommands.Verify.FixedArguments);
     }
+
+    [Fact]
+    public void NewCommands_UseUAndK()
+    {
+        Assert.Equal('U', ForgeShortcuts.MnemonicOf(ForgeCommandKind.BuildReuse));
+        Assert.Equal('K', ForgeShortcuts.MnemonicOf(ForgeCommandKind.Diagnose));
+
+        Assert.Contains(ForgeShortcuts.Buttons, shortcut => shortcut.Kind == ForgeCommandKind.BuildReuse && shortcut.Mnemonic == 'U');
+        Assert.Contains(ForgeShortcuts.Buttons, shortcut => shortcut.Kind == ForgeCommandKind.Diagnose && shortcut.Mnemonic == 'K');
+        // 新键必须真的空闲：在全部助记符里各只出现一次（唯一性检查的聚焦版）。
+        var all = ForgeShortcuts.AllMnemonics();
+        Assert.Equal(1, all.Count(mnemonic => mnemonic == 'U'));
+        Assert.Equal(1, all.Count(mnemonic => mnemonic == 'K'));
+        Assert.Equal(all.Count, all.Distinct().Count());
+    }
+
+    [Fact]
+    public void EveryShortcutHasReadableTooltipWithItsAltKey()
+    {
+        foreach (var shortcut in ForgeShortcuts.Buttons)
+        {
+            Assert.False(string.IsNullOrWhiteSpace(shortcut.Tooltip), shortcut.Kind.ToString());
+            Assert.Contains($"Alt+{shortcut.Mnemonic}", shortcut.Tooltip, StringComparison.Ordinal);
+        }
+    }
 }

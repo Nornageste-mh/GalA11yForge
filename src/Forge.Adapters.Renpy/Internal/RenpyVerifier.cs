@@ -63,7 +63,7 @@ internal sealed class RenpyVerifier
             return Task.FromResult(ForgeResult<VerificationReport>.Failure(
                 ForgeErrorCodes.ArtifactMissing,
                 $"生成目录不存在：{root}",
-                "先运行 generate 生成 11 个文件，再运行 verify。"));
+                "先运行 generate 生成 12 个文件（含 forge.manifest.json 账本），再运行 verify。"));
         }
 
         var gameDirectory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(context.GameDirectory));

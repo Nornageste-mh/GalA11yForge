@@ -1,0 +1,13 @@
+NAME: 01-version
+CMD: "C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\releases\v0.2.87\app\forge.exe" --version
+CWD: C:\Users\user\Documents\deepseek-harness\default-workspace
+EXIT: 0
+ELAPSED_MS: 10230
+TIMED_OUT: False
+STDOUT_LEN: 46
+STDERR_LEN: 0
+===== STDOUT =====
+GalA11y Demo 0.2.87.0（Gal 无障碍辅助 Demo 快速生成工具）
+
+===== STDERR =====
+

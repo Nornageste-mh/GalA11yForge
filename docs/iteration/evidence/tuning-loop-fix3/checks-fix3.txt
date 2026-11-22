@@ -1,0 +1,46 @@
+T23 修复复验（0.2.87 新 exe）—— 断言与实测值汇总
+被测: src/releases/v0.2.87/app/forge.exe
+  sha256 87BDC00EFB38A32F0E427C392642AA2BB9C303A9AC99D75E6EF4B2AA8488C9C6
+  size 69,742,360 B ; FileVersion=ProductVersion 0.2.87.0
+  `--version` exit 0，stdout「GalA11y Demo 0.2.87.0（Gal 无障碍辅助 Demo 快速生成工具）」→ logs/01-version.log:4/10
+现场: out/iteration-e2e/games/fivedays + out/iteration-e2e/ws-tuning（T14/T21 现场）
+
+A1 diagnose 坏 csproj ................ PASS
+  logs/02-diagnose-bad-csproj.log:4 EXIT: 5 ; :5 ELAPSED_MS: 1881
+  :10 [完成] 修复简报：卡在 生成 阶段，3 个问题（P0 2、P1 1）
+  repair-brief-diagnose-bad-csproj.json problems[] 含 {"id":"generated-project-invalid","severity":"P0"}
+  证据文案（REPAIR.md:50 / brief problems[1].evidence[2]）：
+    「建议：手改修复该 csproj；或 `forge build --force` 重新生成（会先把被改文件备份到
+      `<工作区>/backup/generate-edits/<时间戳>/`，不会直接丢改动）。」
+  → 使用 <工作区>/<时间戳> 占位形式，非写死绝对路径；brief/REPAIR.md 中 `_edits_backup` 出现次数均 0
+
+A2 REPAIR.md「最小修改面」片段可执行 .. PASS
+  REPAIR.md:120「## 最小修改面」；:127 说明「追加到现有 games/<slug>/tuning.json 的 addHooks，不要整体覆盖」
+  片段 3 条（REPAIR.md:133-142 / 问题段 :93-102）：
+    target=UIText:PushButton            signature=System.Void UIText::PushButton(System.Boolean isSpace)
+    target=UIText:UnDisplayMessageBox   signature=System.Void UIText::UnDisplayMessageBox()
+    target=UIText:UnDisplayTalkBox      signature=System.Void UIText::UnDisplayTalkBox()
+  格式断言：target 含 `dll!/` 的条数 0；signature 含 `[` 前缀的条数 0
+  追加到现有 tuning addHooks（保留 mainHook=hook-004 / dropPoints=[hook-006]）后：
+    logs/03-plan-with-repair-snippet.log:4 EXIT: 0 ; :10「tuning 已应用：主钩子 hook-004、新增 4、删除 1。」
+    摘要「9 个补丁点，17 个生成物」；片段抽取件 repair-snippet.json
+
+A3 最小修改面与修复提示 ............... PASS
+  REPAIR.md:120 存在「## 最小修改面」；:126 修法：「改回合法 XML；或重新 generate（`forge build --force`
+  会先把被改文件备份到 `<工作区>/backup/generate-edits/<时间戳>/`）」——N-1/N-3 文案已修
+
+A4 台词/CG/用户名泄漏 ................ PASS
+  REPAIR-diagnose-bad-csproj.md 与 repair-brief-diagnose-bad-csproj.json 双文件：
+    「秘密台词-不应泄漏-12345」False；「secret-cg-67890」False；「C:\Users\」False；「\user\」False
+
+A5 现场还原 .......................... PASS
+  tuning.json 已用 tuning-baseline-backup.json 还原，sha256 一致 E67F8DC8DA4D295953003488C6F0008EC3FB42CD53AC4E5F82120E13841C30E6
+  csproj 已用 csproj-baseline-backup.csproj 还原：logs/04-plan-restored.log:4 EXIT 0（:10 tuning 新增 1/删除 1）
+  logs/05-build-reuse-restored.log:4 EXIT 0；:11「[复用] 计划指纹一致（4e09ba5d…）」，产出 Fivedays.A11y.dll
+  manifest.planFingerprint 仍为 4e09ba5da46c69919256e99203cfe914f763f85b5308e02127bf0401f25c1207
+  03-generate 与基线哈希：27/28 一致；唯一差异 generation.json 的 metadata.reused 由 false 变 true
+  （构建记录字段，非生成内容；planFingerprint 仍 4e09ba5d，其余 27 文件逐字节一致）
+
+约束：未跑 dotnet build/test（只用发布 exe；forge build 内部 dotnet 属产品行为）；
+未写 Steam/%LOCALAPPDATA%/D:\DSHWorkSpace；未改代码；仅写 src/docs/iteration/evidence/tuning-loop-fix3、
+src/docs/iteration/12-fix3-evidence.md 与 out/iteration-e2e/ws-tuning。

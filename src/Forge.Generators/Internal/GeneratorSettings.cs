@@ -92,8 +92,10 @@ internal sealed partial class GeneratorSettings
     [GeneratedRegex("^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$", RegexOptions.CultureInvariant)]
     private static partial Regex NamespacePattern();
 
-    // 证据文本里的形状：「完整签名（Cecil）：[Assembly-CSharp.dll] System.Void UIText::AnimateText(...)」
-    [GeneratedRegex(@"完整签名（Cecil）：\s*\[[^\]]+\]\s*[^\(\)]+\((?<args>[^\(\)]*)\)", RegexOptions.CultureInvariant)]
+    // 证据文本里的形状：「完整签名（Cecil）：[Assembly-CSharp.dll] System.Void UIText::AnimateText(...)」。
+    // tuning.json 的 addHooks 签名不带 [程序集]（docs/iteration/06-0.2.87-design.md §3），
+    // 这里把方括号段做成可选：两种格式都认，args 捕获组语义不变。
+    [GeneratedRegex(@"完整签名（Cecil）：\s*(?:\[[^\]]+\]\s*)?[^\(\)]+\((?<args>[^\(\)]*)\)", RegexOptions.CultureInvariant)]
     private static partial Regex CecilSignaturePattern();
 
     // 证据文本里的形状：「类型文本字段：mainText/mainName。」（无 string 参数时的兜底朗读来源）
@@ -404,6 +406,14 @@ internal sealed partial class GeneratorSettings
 
             if (point.Kind != PatchPointKind.Hook)
             {
+                if (point.IsPrimary)
+                {
+                    error = GeneratorErrors.Argument(
+                        $"tuning.json mainHook 指定的点不能用：补丁点「{id}」是 kind={KindToSnake(point.Kind)}，不是 Hook，不能作为主朗读出口。",
+                        "把 tuning.json 的 mainHook 指向一个 kind=hook 的补丁点（看 plan.json 的 patchPoints），或删掉 mainHook 改用默认启发式。");
+                    return false;
+                }
+
                 skipped.Add(new SkippedSetting { Id = id, Kind = point.Kind });
                 continue;
             }
@@ -411,7 +421,9 @@ internal sealed partial class GeneratorSettings
             if (!HookTargetParser.TryParse(point.Target, out var target, out var why))
             {
                 error = GeneratorErrors.Argument(
-                    $"补丁点「{id}」的钩子目标不合法：{why}",
+                    point.IsPrimary
+                        ? $"tuning.json mainHook 指定的点不能用：补丁点「{id}」的钩子目标不合法：{why}"
+                        : $"补丁点「{id}」的钩子目标不合法：{why}",
                     "Unity Mono 的目标必须来自反编译证据，写成「命名空间.类型:方法」；不要写猜测的类名或台词。");
                 return false;
             }
@@ -451,9 +463,21 @@ internal sealed partial class GeneratorSettings
             return false;
         }
 
-        // 主朗读出口只设一个：优先属性链钩子（已知正文入口，如 Utage 的 Text.OriginalText），
-        // 其次字符串参数钩子，最后实例文本字段钩子。
-        var primary = hooks.FirstOrDefault(h => h.TextPropertyChain.Count > 0)
+        // 主朗读出口只设一个：tuning.json 的 mainHook 声明（IsPrimary）优先；
+        // 计划里同时声明多个时无法判断谁说主通道，直接报错而不是悄悄取第一个。
+        var declared = hooks.Where(h => h.Point.IsPrimary).ToList();
+        if (declared.Count > 1)
+        {
+            error = GeneratorErrors.Argument(
+                $"plan 里有 {declared.Count} 个主朗读钩子（isPrimary=true）：{string.Join("、", declared.Select(h => h.Point.Id.Trim()))}，但主朗读出口只能有一个。",
+                "tuning.json 只能写一个 mainHook；手改 plan.json 时也请只保留一个 isPrimary=true。");
+            return false;
+        }
+
+        // 其次沿用旧启发式：属性链钩子（已知正文入口，如 Utage 的 Text.OriginalText）→
+        // 字符串参数钩子 → 实例文本字段钩子。
+        var primary = declared.FirstOrDefault()
+            ?? hooks.FirstOrDefault(h => h.TextPropertyChain.Count > 0)
             ?? hooks.FirstOrDefault(h => h.TextParameter is not null)
             ?? hooks.FirstOrDefault(h => h.InstanceTextFields.Count > 0);
         if (primary is not null)

@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """163 邮箱收发工具（GalA11y Forge 项目通信通道）。
 
+账号与收件人不写入仓库（公开历史里的个人邮箱已脱敏，见 docs/iteration/03-repo-health.md）：
+  - 发件账号：环境变量 GALA11Y_MAIL_USER（或用 --user 覆盖；缺失时报错，无内置默认值）
+  - 授权码：环境变量 MAIL163_PASS；或环境变量 GALA11Y_MAIL_KEY_FILE 指向的密钥文件
+    （文件里一行是 "163"，下一行是授权码）
+
 用法:
-  python mail163.py send --to 385254598@qq.com --subject "主题" --body "正文"
+  python mail163.py send --to <地址> --subject "主题" --body "正文"
   python mail163.py check [--limit 10] [--mark-seen] [--all]
   python mail163.py check --json
-
-授权码从环境变量 MAIL163_PASS 读取；缺省时回退读取 D:\\DSHWorkSpace\\k.txt.txt 的 163 段。
-账号固定 18357873105@163.com（可用 --user 覆盖）。
 """
 import argparse
 import email
@@ -21,14 +23,16 @@ import smtplib
 import sys
 from email.message import EmailMessage
 
-DEFAULT_USER = "18357873105@163.com"
-KEY_FILE = r"D:\DSHWorkSpace\k.txt.txt"
+DEFAULT_USER = os.environ.get("GALA11Y_MAIL_USER", "").strip()
+KEY_FILE = os.environ.get("GALA11Y_MAIL_KEY_FILE", "").strip()
 
 
 def read_pass():
     pw = os.environ.get("MAIL163_PASS")
     if pw:
         return pw.strip()
+    if not KEY_FILE:
+        return None
     try:
         with open(KEY_FILE, "r", encoding="utf-8-sig", errors="ignore") as f:
             lines = [x.strip() for x in f.read().splitlines()]
@@ -38,6 +42,18 @@ def read_pass():
     except OSError:
         pass
     return None
+
+
+def resolve_user(args):
+    """发件账号只从环境变量/参数来，仓库里不内置任何账号。"""
+    user = (getattr(args, "user", "") or DEFAULT_USER or "").strip()
+    if not user:
+        print(json.dumps({
+            "ok": False,
+            "error": "缺少发件账号：请设置环境变量 GALA11Y_MAIL_USER（或用 --user 指定）",
+        }, ensure_ascii=False))
+        return None
+    return user
 
 
 def decode_hdr(value):
@@ -77,9 +93,15 @@ def body_text(msg):
 
 
 def cmd_send(args):
+    user = resolve_user(args)
+    if not user:
+        return 2
     pw = read_pass()
     if not pw:
-        print(json.dumps({"ok": False, "error": "缺少授权码（MAIL163_PASS 或 k.txt.txt 163 段）"}, ensure_ascii=False))
+        print(json.dumps({
+            "ok": False,
+            "error": "缺少授权码：请设置 MAIL163_PASS（或 GALA11Y_MAIL_KEY_FILE 指向的密钥文件，内含 163 段）",
+        }, ensure_ascii=False))
         return 2
     body = args.body
     if getattr(args, "body_file", None):
@@ -89,14 +111,14 @@ def cmd_send(args):
         print(json.dumps({"ok": False, "error": "正文为空：需要 --body 或 --body-file"}, ensure_ascii=False))
         return 2
     msg = EmailMessage()
-    msg["From"] = args.user
+    msg["From"] = user
     msg["To"] = args.to
     msg["Subject"] = args.subject
     msg["Date"] = email.utils.formatdate(localtime=True)
     msg.set_content(body, charset="utf-8")
     try:
         with smtplib.SMTP_SSL("smtp.163.com", 465, timeout=30) as s:
-            s.login(args.user, pw)
+            s.login(user, pw)
             s.send_message(msg)
     except Exception as exc:  # noqa: BLE001
         print(json.dumps({"ok": False, "error": f"{type(exc).__name__}: {exc}"}, ensure_ascii=False))
@@ -113,7 +135,7 @@ def imap_connect(user, pw):
         conn._simple_command(
             "ID",
             '("name" "GalA11yForge" "version" "0.1" "vendor" "dsh" '
-            '"support-email" "18357873105@163.com")',
+            '"support-email" "' + user + '")',
         )
     except Exception:  # noqa: BLE001
         pass
@@ -122,12 +144,18 @@ def imap_connect(user, pw):
 
 
 def cmd_check(args):
+    user = resolve_user(args)
+    if not user:
+        return 2
     pw = read_pass()
     if not pw:
-        print(json.dumps({"ok": False, "error": "缺少授权码"}, ensure_ascii=False))
+        print(json.dumps({
+            "ok": False,
+            "error": "缺少授权码：请设置 MAIL163_PASS（或 GALA11Y_MAIL_KEY_FILE 指向的密钥文件，内含 163 段）",
+        }, ensure_ascii=False))
         return 2
     try:
-        conn = imap_connect(args.user, pw)
+        conn = imap_connect(user, pw)
     except Exception as exc:  # noqa: BLE001
         print(json.dumps({"ok": False, "error": f"{type(exc).__name__}: {exc}"}, ensure_ascii=False))
         return 3
@@ -180,7 +208,7 @@ def main():
     except Exception:  # noqa: BLE001
         pass
     ap = argparse.ArgumentParser()
-    ap.add_argument("--user", default=DEFAULT_USER)
+    ap.add_argument("--user", default="", help="发件账号；缺省读环境变量 GALA11Y_MAIL_USER（无内置默认值）")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sp = sub.add_parser("send")
     sp.add_argument("--to", required=True)

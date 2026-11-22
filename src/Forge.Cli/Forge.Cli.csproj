@@ -21,4 +21,8 @@
     <ProjectReference Include="..\Forge.Verify\Forge.Verify.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Forge.Cli.Tests" />
+  </ItemGroup>
+
 </Project>

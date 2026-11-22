@@ -19,27 +19,11 @@ public sealed partial class MainForm
 
     private void OnFormShown(object? sender, EventArgs e)
     {
-        var message = new List<string> { "界面已就绪。" };
-        if (File.Exists(_forgeExeBox.Text.Trim()))
-        {
-            message.Add("命令工具已找到。");
-        }
-        else
-        {
-            message.Add("没找到 forge.exe，请用 Alt+4 指定路径。");
-        }
-
-        if (!SnapshotInputs().HasGamePath)
-        {
-            message.Add("先按 Alt+1 填写游戏目录。");
-        }
-
-        foreach (var problem in _startup.Problems)
-        {
-            message.Add(problem);
-        }
-
-        Announce(string.Join(string.Empty, message));
+        // 状态行 + LiveSetting 会自动念；测试注入 RecordingNarrationSink 时能断言这句话。
+        _narration.Announce(NarrationMessages.Ready(
+            File.Exists(_forgeExeBox.Text.Trim()),
+            SnapshotInputs().HasGamePath,
+            _startup.Problems));
     }
 
     private void ApplyStartupOptions()
@@ -104,6 +88,13 @@ public sealed partial class MainForm
             _advancedCheck.Checked ? TryGetFileSize(_ghidraExeBox.Text) : null,
             _forceCheck.Checked);
 
+    /// <summary>把「工作区」输入框变成可传给播报逻辑的路径；留空返回 null（CLI 会用默认工作区）。</summary>
+    private string? WorkspacePathOrNull()
+    {
+        var path = _workspaceBox.Text.Trim();
+        return path.Length == 0 ? null : path;
+    }
+
     private void RefreshAvailability()
     {
         var inputs = SnapshotInputs();
@@ -124,9 +115,11 @@ public sealed partial class MainForm
         var oneClick = GuiStateMachine.EvaluateOneClick(inputs);
         _oneClickButton.Enabled = oneClick.Enabled;
         _oneClickButton.AccessibleDescription = oneClick.Enabled
-            ? "依次执行识别、分析、生成、构建四步；任一步失败就停下。不会安装到游戏目录。Alt 加 O。"
+            ? "依次执行识别、分析、生成、构建四步；Ren'Py 游戏没有构建步骤，改为生成后安装（会先弹确认框）再自检；任一步失败就停下。Alt 加 O。"
             : $"一键当前不可用：{oneClick.Reason}";
-        _toolTip.SetToolTip(_oneClickButton, oneClick.Enabled ? "依次执行识别→分析→生成→构建（不安装）。Alt+O" : oneClick.Reason ?? string.Empty);
+        _toolTip.SetToolTip(_oneClickButton, oneClick.Enabled
+            ? "依次执行识别→分析→生成→构建（不安装）。Ren'Py 游戏会改为生成→安装→自检。Alt+O"
+            : oneClick.Reason ?? string.Empty);
 
         var stop = GuiStateMachine.EvaluateStop(inputs);
         _stopButton.Enabled = stop.Enabled;
@@ -237,7 +230,7 @@ public sealed partial class MainForm
         inputs = SnapshotInputs();
         if (_busy)
         {
-            Announce("正在执行其他操作，请等它完成或按 Esc 停止。");
+            _narration.Announce(NarrationMessages.BusyRejected());
             return false;
         }
 
@@ -251,8 +244,7 @@ public sealed partial class MainForm
         var descriptor = ForgeCommands.Of(kind);
         if (descriptor.RequiresConfirmation && !inputs.DryRun && !ConfirmWrite(descriptor, inputs))
         {
-            _statusLabel.Text = $"{descriptor.Title}：已取消，没有执行。";
-            Announce(_statusLabel.Text);
+            _narration.Announce(NarrationMessages.Canceled(descriptor.Title));
             return false;
         }
 
@@ -264,7 +256,7 @@ public sealed partial class MainForm
         inputs = SnapshotInputs();
         if (_busy)
         {
-            Announce("正在执行其他操作，请等它完成或按 Esc 停止。");
+            _narration.Announce(NarrationMessages.BusyRejected());
             return false;
         }
 
@@ -281,15 +273,34 @@ public sealed partial class MainForm
     private async Task RunSequenceAsync(IReadOnlyList<ForgeCommandKind> sequence, GuiInputs inputs)
     {
         var multiStep = sequence.Count > 1;
+        var steps = new List<ForgeCommandKind>(sequence);
         var allGood = true;
         var adapterlessStop = false;
+        var renpyRoute = false;
+        var installDeclined = false;
         _cts = new CancellationTokenSource();
 
         try
         {
-            for (var index = 0; index < sequence.Count; index++)
+            for (var index = 0; index < steps.Count; index++)
             {
-                var kind = sequence[index];
+                var kind = steps[index];
+                var descriptor = ForgeCommands.Of(kind);
+
+                // 多步里碰到要写游戏目录的步骤（Ren'Py 一键会走到「安装」）照样先问一句，默认「否」。
+                if (multiStep
+                    && descriptor.RequiresConfirmation
+                    && !inputs.DryRun
+                    && !ConfirmWrite(descriptor, inputs))
+                {
+                    installDeclined = true;
+                    allGood = false;
+                    _narration.Announce(NarrationMessages.Canceled(descriptor.Title));
+                    break;
+                }
+
+                // 开始也要说一声：盲人用户按完 Alt+O 后，第一件事就是确认「它动了没有」。
+                _narration.Announce(NarrationMessages.CommandStarted(descriptor.Title, index + 1, steps.Count));
                 SetBusy(true, kind);
                 var outcome = await ExecuteOneAsync(kind, inputs, _cts.Token).ConfigureAwait(true);
                 PresentOutcome(kind, outcome, append: multiStep);
@@ -321,12 +332,25 @@ public sealed partial class MainForm
                         var explanation = AdapterlessFlow.Explain(family);
                         _hintLabel.Text = explanation;
                         _toolTip.SetToolTip(_hintLabel, explanation);
-                        Announce(explanation);
+                        _narration.Announce(explanation);
                         break;
                     }
 
                     allGood = false;
                     break;
+                }
+
+                // 识别完才知道引擎家族：Ren'Py 没有 dotnet 构建器，继续构建必然失败，
+                // 所以把后面的步骤换成「生成→安装→自检」，让一键在 Ren'Py 上也能走完。
+                if (multiStep && !renpyRoute && index == 0 && kind == ForgeCommandKind.Detect)
+                {
+                    var family = AdapterlessFlow.TryGetEngineFamily(outcome.Envelope);
+                    if (ForgeCommands.IsRenpy(family))
+                    {
+                        renpyRoute = true;
+                        steps = new List<ForgeCommandKind>(ForgeCommands.RenpyOneClickSequence);
+                        index = 0; // 两个序列都以「识别」开头，下一轮自然从「分析」继续
+                    }
                 }
 
                 if (_cts.IsCancellationRequested)
@@ -341,8 +365,7 @@ public sealed partial class MainForm
             allGood = false;
             _resultBox.Text = $"【界面错误】执行中断{Environment.NewLine}{Environment.NewLine}{ex.GetType().Name}：{ex.Message}{Environment.NewLine}";
             _resultBox.SelectionStart = 0;
-            _statusLabel.Text = "界面错误：执行中断（详见结果区）";
-            Announce("界面错误，执行中断。请到结果区查看错误信息。");
+            _narration.Announce(NarrationMessages.InterfaceError());
         }
         finally
         {
@@ -361,10 +384,16 @@ public sealed partial class MainForm
 
         if (multiStep && !adapterlessStop)
         {
-            var summary = allGood ? "一键完成：识别、分析、生成、构建都成功。" : "一键已停止：有步骤未成功，结果区里保留了每一步的输出。";
+            var summary = installDeclined
+                ? "一键已停止：工程已生成，但没有安装（你取消了确认）。要安装请按 Alt+I，装完按 Alt+Y 自检。"
+                : allGood
+                    ? (renpyRoute
+                        ? "一键完成：识别、分析、生成、安装、自检都成功。"
+                        : "一键完成：识别、分析、生成、构建都成功。")
+                    : "一键已停止：有步骤未成功，结果区里保留了每一步的输出。";
             _hintLabel.Text = summary;
             _toolTip.SetToolTip(_hintLabel, summary);
-            Announce(summary);
+            _narration.Announce(summary);
         }
     }
 
@@ -431,15 +460,11 @@ public sealed partial class MainForm
         _resultBox.SelectionLength = 0;
         _resultBox.ScrollToCaret();
 
-        var headline = ForgeResultTextBuilder.BuildHeadline(outcome);
-        _statusLabel.Text = headline;
-
         AddHistory(kind, descriptor, outcome, text);
 
-        var announcement = outcome.IsGood
-            ? headline
-            : headline + "。按 Tab 到结果区听详细信息。";
-        Announce(announcement);
+        // 播报统一走 DiagnoseFlow：成功念结论；失败念错误码并提示「按 Alt+K 诊断」；
+        // 诊断命令自己则念「已生成修复简报：<路径>」。状态行走 LiveSetting，读屏会自动念。
+        _narration.Announce(DiagnoseFlow.Announcement(kind, outcome, WorkspacePathOrNull()));
 
         if (Visible)
         {
@@ -469,7 +494,7 @@ public sealed partial class MainForm
         var index = _historyList.SelectedIndex;
         if (index < 0 || index >= _history.Count)
         {
-            Announce("没有选中执行记录。");
+            _narration.Announce(NarrationMessages.NoHistorySelected());
             return;
         }
 
@@ -478,8 +503,7 @@ public sealed partial class MainForm
         _resultBox.SelectionStart = 0;
         _resultBox.SelectionLength = 0;
         _resultBox.ScrollToCaret();
-        _statusLabel.Text = entry.Label;
-        Announce($"已调出记录：{entry.Label}。");
+        _narration.Announce(NarrationMessages.HistoryRecalled(entry.Label));
     }
 
     private void OnHistoryKeyDown(object? sender, KeyEventArgs e)
@@ -526,7 +550,7 @@ public sealed partial class MainForm
         {
             _hintLabel.Text = "当前没有正在执行的操作。";
             _toolTip.SetToolTip(_hintLabel, _hintLabel.Text);
-            Announce("当前没有正在执行的操作。");
+            _narration.Announce(NarrationMessages.StopIdle());
             return;
         }
 
@@ -546,7 +570,7 @@ public sealed partial class MainForm
             cts.Cancel();
             _hintLabel.Text = "正在停止……（连同子进程一起结束）";
             _toolTip.SetToolTip(_hintLabel, _hintLabel.Text);
-            Announce("正在停止。");
+            _narration.Announce(NarrationMessages.StopRequested());
         }
         catch (ObjectDisposedException)
         {
@@ -558,7 +582,7 @@ public sealed partial class MainForm
     {
         _resultBox.Text = "（结果已清空。执行记录仍然保留在下方列表里，选中后按回车可以调回来。）";
         _resultBox.SelectionStart = 0;
-        Announce("结果区已清空，执行记录还在。");
+        _narration.Announce(NarrationMessages.Cleared());
     }
 
     private void AnnounceAgain()
@@ -581,10 +605,10 @@ public sealed partial class MainForm
     private void ShowBlocked(ForgeCommandKind kind, string reason)
     {
         var title = ForgeCommands.Of(kind).Title;
-        _statusLabel.Text = $"{title}：现在不能执行。";
+        // 原因必须进状态行并念出来：盲人用户按了 Alt+字母 却什么都不响，会以为界面卡死。
+        _narration.Announce(NarrationMessages.CommandBlocked(title, reason));
         _hintLabel.Text = reason;
         _toolTip.SetToolTip(_hintLabel, reason);
-        Announce($"{title}现在不能执行：{reason}");
 
         var availability = GuiStateMachine.Evaluate(kind, SnapshotInputs());
         switch (availability.BlockingKind)
@@ -633,6 +657,63 @@ public sealed partial class MainForm
 
     private void Announce(string? text) => _announcer.Announce(text);
 
+    /// <summary>
+    /// Alt+字母 的兜底：按钮可用时返回 false，交给 WinForms 正常触发助记符；
+    /// 按钮被禁用时当场把原因念出来并返回 true。
+    /// 原因：禁用控件不响应助记符，原来按 Alt+O 一点声音都没有，盲人用户会以为界面卡死。
+    /// </summary>
+    internal bool HandleMnemonicWhenUnavailable(char letter)
+    {
+        var mnemonic = char.ToUpperInvariant(letter);
+        if (!char.IsAsciiLetter(mnemonic))
+        {
+            return false;
+        }
+
+        if (mnemonic == ForgeShortcuts.OneClick)
+        {
+            var availability = GuiStateMachine.EvaluateOneClick(SnapshotInputs());
+            if (availability.Enabled)
+            {
+                return false;
+            }
+
+            ShowBlocked(ForgeCommandKind.Detect, availability.Reason ?? "一键现在不能执行。");
+            return true;
+        }
+
+        if (mnemonic == ForgeShortcuts.Stop)
+        {
+            if (_busy)
+            {
+                return false;
+            }
+
+            _narration.Announce(NarrationMessages.StopIdle());
+            return true;
+        }
+
+        foreach (var shortcut in ForgeShortcuts.Buttons)
+        {
+            if (shortcut.Mnemonic != mnemonic)
+            {
+                continue;
+            }
+
+            if (!_actionButtons.TryGetValue(shortcut.Kind, out var button) || button.Enabled)
+            {
+                return false;
+            }
+
+            var reason = GuiStateMachine.Evaluate(shortcut.Kind, SnapshotInputs()).Reason
+                         ?? $"{ForgeCommands.Of(shortcut.Kind).Title}现在不能执行。";
+            ShowBlocked(shortcut.Kind, reason);
+            return true;
+        }
+
+        return false;
+    }
+
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
         switch (keyData)
@@ -652,9 +733,16 @@ public sealed partial class MainForm
             case Keys.Control | Keys.L:
                 ClearResult();
                 return true;
-
-            default:
-                return base.ProcessCmdKey(ref msg, keyData);
         }
+
+        // 只有 Alt（不带 Ctrl/Shift）+ 字母 才走「按了必须有回应」的兜底；其它组合交回 WinForms。
+        if ((keyData & Keys.Modifiers) == Keys.Alt
+            && (keyData & Keys.KeyCode) is >= Keys.A and <= Keys.Z
+            && HandleMnemonicWhenUnavailable((char)(keyData & Keys.KeyCode)))
+        {
+            return true;
+        }
+
+        return base.ProcessCmdKey(ref msg, keyData);
     }
 }

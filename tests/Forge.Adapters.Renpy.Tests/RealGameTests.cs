@@ -43,7 +43,7 @@ public sealed class RealGameTests
         var plan = await _adapter.PlanAsync(context, analysis.Value, CancellationToken.None);
         Assert.True(plan.Ok, plan.Error?.Message);
         Assert.Equal(PlanRoute.Automatic, plan.Value!.Route);
-        Assert.Equal(11, plan.Value.Artifacts.Count);
+        Assert.Equal(12, plan.Value.Artifacts.Count);
         if (slug == "real-obe")
         {
             Assert.Contains(plan.Value.PatchPoints, p => p.Id == "pp-009");
@@ -53,7 +53,7 @@ public sealed class RealGameTests
         var output = Path.Combine(temp.Workspace, "generated");
         var generated = await _adapter.GenerateAsync(context, plan.Value, output, CancellationToken.None);
         Assert.True(generated.Ok, generated.Error?.Message);
-        Assert.Equal(11, Directory.GetFiles(output, "*", SearchOption.AllDirectories).Length);
+        Assert.Equal(12, Directory.GetFiles(output, "*", SearchOption.AllDirectories).Length);
 
         var verified = await _adapter.VerifyDirectoryAsync(context, output, CancellationToken.None);
         Assert.True(verified.Ok, verified.Error?.Message);

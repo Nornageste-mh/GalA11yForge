@@ -25,7 +25,7 @@ internal static class NoticeTemplate
 
 | 组件 | 许可 | 说明 |
 |---|---|---|
-| BepInEx 5.4.x | MIT | 用户自行下载安装；本工程只引用其 DLL 编译 |
+| BepInEx 5.4.x | LGPL-2.1 | 用户自行下载安装；本工程只引用其 DLL 编译，不随附也不修改 BepInEx 本体 |
 | HarmonyX | MIT | 随 BepInEx 5 提供 |
 | NVDA Controller Client | LGPL-2.1 | 不随附；装了 NVDA 时由系统提供 |
 | Tolk | LGPL-3.0 | 不随附；需要时由用户自行安装 |
@@ -40,6 +40,8 @@ internal static class NoticeTemplate
 ## 免责
 
 本工程是辅助工具，按现状提供，不保证对所有文本、所有版本生效。因游戏更新、第三方组件变更
-或使用方式导致的任何问题，由使用者自行承担；发现问题请附日志反馈，不要自行修改生成的代码。
+或使用方式导致的任何问题，由使用者自行承担。发现问题时请附上日志与 `forge.exe diagnose` 生成的
+`REPAIR.md` 一起反馈；生成代码可以按 README 的「AI 改造指南」修改，改完用 `forge.exe build --reuse`
+保留你的改动重新构建（计划没变的前提下），不要直接手工覆盖游戏目录里的旧 dll。
 """;
 }

@@ -1,13 +1,14 @@
 using System.Windows.Forms.Automation;
+using GalA11yForge.Gui.Core;
 
 namespace GalA11yForge.Gui;
 
 /// <summary>
-/// 读屏播报通道。用 UIA 通知（RaiseAutomationNotification）把「执行完成 / 失败原因」推给 NVDA 等读屏，
+/// 读屏播报通道。用 UIA 通知（RaiseAutomationNotification）把「执行完成 / 失败原因 / 重读」推给 NVDA 等读屏，
 /// 不抢焦点、不弹窗。没有读屏或系统太旧时通知会静默失败，这里全部吞掉异常：
 /// 播报是增强，永远不能让它把主流程带崩。
 /// </summary>
-public sealed class Announcer
+public sealed class Announcer : INarrationSink
 {
     private readonly Control _anchor;
 

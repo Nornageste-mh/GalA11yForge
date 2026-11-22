@@ -1,0 +1,14 @@
+NAME: 08-plan-repair-snippet
+CMD: "C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\releases\v0.2.87\app\forge.exe" plan --game C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\games\fivedays --workspace C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\ws-tuning
+CWD: C:\Users\user\Documents\deepseek-harness\default-workspace
+EXIT: 2
+ELAPSED_MS: 2642
+TIMED_OUT: False
+STDOUT_LEN: 0
+STDERR_LEN: 333
+===== STDOUT =====
+
+===== STDERR =====
+错误 [E_PROFILE_INVALID]：tuning.json 校验失败（games/fivedays/tuning.json）：字段 "addHooks[0].target" 与 plan 中已有补丁点的 Target 重复（Assembly-CSharp.dll!/UIText:PushButton）。修正示例：{"addHooks":[{"target":"Game.Choice:Show","signature":"System.Void Game.Choice:Show(System.String text)"}]}
+建议：按示例修正 games/fivedays/tuning.json 后重试；不需要微调时删除该文件即可使用默认方案。
+

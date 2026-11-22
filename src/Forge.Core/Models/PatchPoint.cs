@@ -25,4 +25,7 @@ public sealed class PatchPoint
     public double Confidence { get; set; }
 
     public string Description { get; set; } = string.Empty;
+
+    /// <summary>tuning.json 指定的主朗读出口（生成器优先用它）。</summary>
+    public bool IsPrimary { get; set; }
 }

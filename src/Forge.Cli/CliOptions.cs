@@ -27,12 +27,21 @@ public static class ExitCodes
                 or ForgeErrorCodes.AdapterInvalid or ForgeErrorCodes.Io
                 => DependencyMissing,
             ForgeErrorCodes.EngineUnsupported => EngineUnsupported,
+            CliErrorCodes.NotInstalled => DependencyMissing,
             ForgeErrorCodes.Partial or ForgeErrorCodes.ArtifactMissing or ForgeErrorCodes.ArtifactInvalid
+                or ForgeErrorCodes.GenerateEdits or ForgeErrorCodes.GenerateStale
                 => PartialSuccess,
             ForgeErrorCodes.GameWriteDenied => ArgumentError,
             _ => InternalError,
         };
     }
+}
+
+/// <summary>CLI 层自己的错误码（不属于 Core 契约，但需要在 --json 里给出稳定代码）。</summary>
+public static class CliErrorCodes
+{
+    /// <summary>verify 时没有检测到已安装的补丁：先 install，不能当成功/跳过。</summary>
+    public const string NotInstalled = "E_NOT_INSTALLED";
 }
 
 public enum CliCommand
@@ -47,6 +56,7 @@ public enum CliCommand
     Verify,
     Report,
     Doctor,
+    Diagnose,
     Tools,
     Help,
     Version,
@@ -91,6 +101,12 @@ public sealed class CliOptions
 
     /// <summary>install --force：允许覆盖已存在的部署（默认拒绝二次部署）。</summary>
     public bool Force { get; init; }
+
+    /// <summary>
+    /// build/install --reuse：不重新生成，复用 03-generate 里已改过代码的工程。
+    /// 只会校验计划指纹；计划（tuning/profile）变了会报 E_GENERATE_STALE。
+    /// </summary>
+    public bool Reuse { get; init; }
 
     /// <summary>--option key=value：覆盖 profile.options 的运行时选项（可重复）。</summary>
     public Dictionary<string, string> OptionOverrides { get; init; } = new(StringComparer.OrdinalIgnoreCase);

@@ -1,0 +1,64 @@
+T21 修复复验 —— 断言与实测值汇总
+被测: src/releases/v0.2.87/app/forge.exe
+  sha256 CB4D502297D126241A0AFE60CAE654FB1C3B7FCCC9DE9041F8FE93E1DA9E7806
+  size 69,741,848 B ; FileVersion 0.2.87.0 ; `--version` 输出 GalA11y Demo 0.2.87.0（退出 0）
+现场: out/iteration-e2e/games/fivedays（Build=5omeday 副本） + out/iteration-e2e/ws-tuning
+tuning: mainHook=hook-004 / dropPoints=[hook-006] / addHooks=[UIText:DisplayMessageBox]
+plan 指纹（manifest.planFingerprint）: 4e09ba5da46c69919256e99203cfe914f763f85b5308e02127bf0401f25c1207
+
+A1 generate --force 备份 ................ PASS
+  logs/02-generate-force-edited.log:4 EXIT: 0 ; :5 ELAPSED_MS: 2344
+  :11 备份路径 ...\ws-tuning\backup\generate-edits\20261122-150801
+  备份内容 Hooks\Hook_hook_001.cs 1,147 B sha256 2B1B2680F3F253D6F114873FC1F7C359007B899EC7160A94D2398A3180B3B935（= 手改后哈希），手改标记可读
+  03-generate 内 _edits_backup 目录数（递归）= 0
+  重新生成后 Hook_hook_001.cs sha256 1332A81F3DBBBBC250465D7F5C743CE5FD4FEDEE5064EF9FB482A5417D9D276D（= 基线）
+  生成 27 个文件
+
+A2 generate 无 flag 遇手改 ............ PASS
+  logs/03-generate-noreuse-edited.log:4 EXIT: 5 ; :5 ELAPSED_MS: 2799
+  :13 错误 [E_GENERATE_EDITS] ... 1 个文件被手工改过
+  :14 建议：generate 没有 --reuse 选项；想保留改动继续，请改用 forge build --reuse 或 forge install --reuse ... 加 --force（会先把被改文件备份到 ...backup\generate-edits\20261122-150832\）
+  :17 详情 editedFiles：Hooks/Hook_hook_002.cs
+
+A3 build --force 备份+构建 ............ PASS
+  logs/04-build-force-edited.log:4 EXIT: 0 ; :5 ELAPSED_MS: 8211
+  :11 备份路径 ...\ws-tuning\backup\generate-edits\20261122-150850（工程树外）
+  :12 [完成] 构建完成 ...work\build-20261122-070850-060713a8（1 个产物）
+  备份 Hooks\Hook_hook_002.cs 1,294 B sha256 2C80FF5D8B4CC5AC6F444367CD75BF13335667FC05E199EC34E931A59E753A4B，标记可读
+  dotnet 构建日志 logs/build-force-dotnet.log：CS0101 出现 0 次；" error " 0 次；warning CS8632 56 次
+  产物 work\build-20261122-070850-060713a8\Fivedays.A11y.dll 57,344 B（另有 .pdb/.deps.json）
+
+A4 diagnose 坏 csproj ................. PASS
+  logs/06-diagnose-bad-csproj.log:4 EXIT: 5 ; :5 ELAPSED_MS: 1065
+  :10 [完成] 修复简报：卡在 生成 阶段，3 个问题（P0 2、P1 1）
+  :13 - [P0] 生成工程文件损坏，构建会失败：games/fivedays/03-generate/Fivedays.A11y.csproj
+  :14 - [P0] 计划 6 个钩子，日志只挂载 5 个（缺少 1 个）：UIText::DisplayMessageBox
+  repair-brief-diagnose-bad-csproj.json problems[] 含 {"id":"generated-project-invalid","severity":"P0",...}
+  REPAIR-diagnose-bad-csproj.md:120 有字面「## 最小修改面」小节
+  泄漏检查（REPAIR.md 与 repair-brief.json 双文件）：
+    「秘密台词-不应泄漏-12345」False；「secret-cg-67890」False；「C:\Users\」False；「\user\」False
+  简报 8,910 B；REPAIR.md 7,477 B
+
+A5 build --reuse 回归 ................ PASS
+  logs/01-build-reuse-baseline.log:4 EXIT: 0 ; :5 ELAPSED_MS: 7180 ; :11 复用指纹 4e09ba5d…
+  logs/05-build-reuse-after-force.log:4 EXIT: 0 ; :5 ELAPSED_MS: 8414 ; :11 复用指纹 4e09ba5d…
+  logs/12-build-reuse-final.log:4 EXIT: 0 ; :5 ELAPSED_MS: 11373 ; :11 复用指纹 4e09ba5d…
+
+恢复检查
+  03-generate 与基线 28 个文件哈希逐一比对：ALL 28 BASELINE FILES MATCH
+  tuning.json 已还原至 T14 现场（备份 tuning-baseline-backup.json）
+  03-generate 内 _edits_backup 递归目录数 = 0
+
+新增问题（本轮发现，未修代码，仅记录）
+  N-1 中：repair-brief 的 generated-project-invalid 证据文案仍写旧路径 `03-generate/_edits_backup/`
+      （见 repair-brief-diagnose-bad-csproj.json problems[1].evidence[2]），与 T19 新路径
+      `<workspace>/backup/generate-edits/<时间戳>/` 不一致 → 按建议去旧路径找不到备份。
+  N-2 中：REPAIR.md「最小修改面」的 tuning JSON 片段不可直接运行：
+      logs/08-plan-repair-snippet.log:4 EXIT 2 / :12 E_PROFILE_INVALID（target 用 plan 展示形式
+      `Assembly-CSharp.dll!/UIText:PushButton` → 与已有补丁点 Target 重复）；
+      logs/09-plan-repair-snippet-merged.log:4 同样 EXIT 2（补了 dropPoints 仍失败）；
+      改为 `UIText:PushButton` + `System.Void UIText::PushButton(System.Boolean isSpace)` 后
+      logs/10-plan-repair-snippet-noprefix.log:4 EXIT 0（tuning 已应用：新增 1、删除 1）。
+      另：片段未含 dropPoints，整体覆盖 tuning.json 时会因 hook-006 仍存在而重复。
+  N-3 低：最小修改面未给 generated-project-invalid 的具体手改/恢复步骤（只有目标文件与第 3 行第 3 列定位；
+      其证据文案的 --force 备份路径错误见 N-1）。

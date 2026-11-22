@@ -1,0 +1,3 @@
+exe sha: CB4D502297D126241A0AFE60CAE654FB1C3B7FCCC9DE9041F8FE93E1DA9E7806
+fileVersion: 0.2.87.0 productVersion: 0.2.87.0
+GalA11y Demo 0.2.87.0（Gal 无障碍辅助 Demo 快速生成工具）

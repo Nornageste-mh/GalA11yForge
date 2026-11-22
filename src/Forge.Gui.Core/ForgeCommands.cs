@@ -14,6 +14,12 @@ public enum ForgeCommandKind
     Doctor = 6,
     Rollback = 7,
     Report = 8,
+
+    /// <summary>0.2.87：沿用 03-generate 里被改过的工程直接构建（CLI `build --reuse`）。</summary>
+    BuildReuse = 9,
+
+    /// <summary>0.2.87：失败后生成修复简报（CLI `diagnose`）。</summary>
+    Diagnose = 10,
 }
 
 /// <summary>一条命令的可读描述与安全属性。WritesToGame 决定是否需要二次确认。</summary>
@@ -29,9 +35,12 @@ public sealed record ForgeCommandDescriptor(
     string AccessibleDescription)
 {
     /// <summary>命令 + 固定追加参数，用于构造命令行。</summary>
-    public IReadOnlyList<string> FixedArguments => Kind == ForgeCommandKind.Rollback
-        ? new[] { "--rollback" }
-        : Array.Empty<string>();
+    public IReadOnlyList<string> FixedArguments => Kind switch
+    {
+        ForgeCommandKind.Rollback => new[] { "--rollback" },
+        ForgeCommandKind.BuildReuse => new[] { "--reuse" },
+        _ => Array.Empty<string>(),
+    };
 }
 
 public static class ForgeCommands
@@ -80,6 +89,19 @@ public static class ForgeCommands
         Description: "生成工程 Demo 并 dotnet build，产物留在工作区。",
         AccessibleDescription: "构建补丁：只写工作区，需要本机 .NET SDK。Alt 加 B。");
 
+    /// <summary>0.2.87：生成工程被改过之后，用这个入口直接构建，不再重新生成覆盖改动。</summary>
+    public static readonly ForgeCommandDescriptor BuildReuse = new(
+        ForgeCommandKind.BuildReuse,
+        "build",
+        "复用构建",
+        RequiresGame: true,
+        WritesToGame: false,
+        RequiresConfirmation: false,
+        SupportsForce: false,
+        Description: "沿用 03-generate 里你改过的工程直接构建，不重新生成（CLI：build --reuse）。",
+        AccessibleDescription:
+            "复用构建：沿用你改过的生成工程直接构建，不重新生成、不覆盖改动；构建产物只写工作区。Alt 加 U。");
+
     public static readonly ForgeCommandDescriptor Install = new(
         ForgeCommandKind.Install,
         "install",
@@ -113,6 +135,19 @@ public static class ForgeCommands
         Description: "安装后的初检：检查部署清单、备份与插件文件是否就位。",
         AccessibleDescription: "安装后自检：检查部署结果，不修改游戏目录。Alt 加 Y。");
 
+    /// <summary>0.2.87：失败后读工作区阶段产物（和可选的语音日志），产出修复简报。</summary>
+    public static readonly ForgeCommandDescriptor Diagnose = new(
+        ForgeCommandKind.Diagnose,
+        "diagnose",
+        "诊断/修复简报",
+        RequiresGame: true,
+        WritesToGame: false,
+        RequiresConfirmation: false,
+        SupportsForce: false,
+        Description: "读取工作区阶段产物与可选的语音日志，生成修复简报（REPAIR.md）与下一步命令；只写工作区。",
+        AccessibleDescription:
+            "诊断/修复简报：执行失败后用它定位问题，产出修复简报和下一步命令；只写工作区，不改游戏目录。Alt 加 K。");
+
     public static readonly ForgeCommandDescriptor Doctor = new(
         ForgeCommandKind.Doctor,
         "doctor",
@@ -135,10 +170,20 @@ public static class ForgeCommands
         Description: "按安装清单从游戏目录移除补丁并还原备份。",
         AccessibleDescription: "回滚补丁：会改写游戏目录，执行前需要确认。Alt 加 R。");
 
-    /// <summary>界面按钮顺序（与 Tab 顺序一致）。</summary>
+    /// <summary>界面按钮顺序（与 Tab 顺序一致）：第一行识别→分析→生成→构建→复用构建→报告；第二行安装→自检→诊断→环境自检→回滚。</summary>
     public static IReadOnlyList<ForgeCommandDescriptor> AllOrdered { get; } = new[]
     {
-        Detect, Analyze, Generate, Build, Report, Install, Verify, Doctor, Rollback,
+        Detect,
+        Analyze,
+        Generate,
+        Build,
+        BuildReuse,
+        Report,
+        Install,
+        Verify,
+        Diagnose,
+        Doctor,
+        Rollback,
     };
 
     /// <summary>「一键」只跑不写游戏目录的四步，避免误装。</summary>
@@ -149,6 +194,28 @@ public static class ForgeCommands
         ForgeCommandKind.Generate,
         ForgeCommandKind.Build,
     };
+
+    /// <summary>
+    /// Ren'Py 的一键序列：生成之后不需要构建（Ren'Py 走覆盖层部署），
+    /// 继续构建只会得到「没有 dotnet 构建器」的错误；所以改成 生成 → 安装 → 自检。
+    /// 安装仍会先弹确认框（默认「否」），不确认就不写游戏目录。
+    /// </summary>
+    public static IReadOnlyList<ForgeCommandKind> RenpyOneClickSequence { get; } = new[]
+    {
+        ForgeCommandKind.Detect,
+        ForgeCommandKind.Analyze,
+        ForgeCommandKind.Generate,
+        ForgeCommandKind.Install,
+        ForgeCommandKind.Verify,
+    };
+
+    /// <summary>引擎家族是否 Ren'Py（大小写不敏感；未知/null 返回 false）。</summary>
+    public static bool IsRenpy(string? engineFamily)
+        => string.Equals(engineFamily?.Trim(), "renpy", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>按引擎挑一键序列：Ren'Py 跳过 Build 步，其它引擎保持原四步。</summary>
+    public static IReadOnlyList<ForgeCommandKind> OneClickSequenceFor(string? engineFamily)
+        => IsRenpy(engineFamily) ? RenpyOneClickSequence : OneClickSequence;
 
     public static ForgeCommandDescriptor Of(ForgeCommandKind kind) => kind switch
     {
@@ -161,6 +228,8 @@ public static class ForgeCommands
         ForgeCommandKind.Verify => Verify,
         ForgeCommandKind.Doctor => Doctor,
         ForgeCommandKind.Rollback => Rollback,
+        ForgeCommandKind.BuildReuse => BuildReuse,
+        ForgeCommandKind.Diagnose => Diagnose,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "未知命令。"),
     };
 }

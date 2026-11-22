@@ -16,6 +16,7 @@ public static class CommandLineParser
     private static readonly HashSet<string> FlagOptions = new(StringComparer.OrdinalIgnoreCase)
     {
         "--json", "--dry-run", "--verbose", "--advanced", "--help", "-h", "--version", "-V", "--rollback", "--force",
+        "--reuse",
     };
 
     public static CliParseResult Parse(IReadOnlyList<string> args)
@@ -38,6 +39,7 @@ public static class CommandLineParser
         var advanced = false;
         var rollback = false;
         var force = false;
+        var reuse = false;
         var help = false;
         var version = false;
         var positionals = new List<string>();
@@ -92,6 +94,9 @@ public static class CommandLineParser
                     case "--force":
                         force = true;
                         break;
+                    case "--reuse":
+                        reuse = true;
+                        break;
                     case "--help":
                     case "-h":
                         help = true;
@@ -107,7 +112,7 @@ public static class CommandLineParser
 
             if (!ValueOptions.Contains(name))
             {
-                return Error($"未知参数：{name}。", "可用参数：--game --out --json --dry-run --verbose --advanced --workspace --bepinex --speech-runtime --speech-log --option --rollback --force --help --version。");
+                return Error($"未知参数：{name}。", "可用参数：--game --out --json --dry-run --verbose --advanced --workspace --bepinex --speech-runtime --speech-log --option --rollback --force --reuse --help --version。");
             }
 
             string value;
@@ -193,7 +198,7 @@ public static class CommandLineParser
         var parsedCommand = ParseCommand(commandText);
         if (parsedCommand == CliCommand.None)
         {
-            return Error($"未知命令：{commandText}。", "可用命令：detect analyze plan generate build install verify report doctor tools。");
+            return Error($"未知命令：{commandText}。", "可用命令：detect analyze plan generate build install verify report doctor diagnose tools。");
         }
 
         if (help && parsedCommand is not (CliCommand.Help or CliCommand.Version))
@@ -201,6 +206,7 @@ public static class CommandLineParser
             return new CliParseResult
             {
                 Options = new CliOptions { Command = parsedCommand, Json = json },
+                HelpRequested = true,
             };
         }
 
@@ -221,6 +227,7 @@ public static class CommandLineParser
                 SpeechLogPath = speechLog,
                 Rollback = rollback,
                 Force = force,
+                Reuse = reuse,
                 OptionOverrides = optionOverrides,
             },
             HelpRequested = help,
@@ -239,6 +246,7 @@ public static class CommandLineParser
         "verify" => CliCommand.Verify,
         "report" => CliCommand.Report,
         "doctor" => CliCommand.Doctor,
+        "diagnose" => CliCommand.Diagnose,
         "tools" => CliCommand.Tools,
         "help" => CliCommand.Help,
         "version" => CliCommand.Version,

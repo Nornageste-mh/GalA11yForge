@@ -8,7 +8,7 @@ namespace GalA11yForge.Adapters.Renpy.Internal;
 
 /// <summary>
 /// 步骤五：离线静态校验。纯 C# 实现，不调用 python、不启动游戏、不写游戏目录。
-/// 覆盖 Python 原型的 A1–A3、B1–B12、C1–C6，并额外检查编码、文件齐全、路径安全与占位符残留。
+/// 覆盖 Python 原型的 A1–A3、B1–B12、C1–C7，并额外检查编码、文件齐全、路径安全与占位符残留。
 /// 注意：A3 只是结构自检（括号/引号/缩进/代码块），不等同 CPython 编译；README 已写明。
 /// </summary>
 internal sealed class RenpyStaticLinter
@@ -234,14 +234,20 @@ internal sealed class RenpyStaticLinter
 
         Add("C6 无 >1MB 文件（不含游戏资源）", big.Count == 0, string.Join(", ", big.Take(3)));
 
+        // 0.2.87 F1：--reuse 与防覆盖依赖账本（planFingerprint + 文件哈希），生成后必须自洽。
+        var c7 = CheckForgeManifest(root);
+        Add("C7 生成账本（forge.manifest.json）可复用", c7.Ok, c7.Detail);
+
         var expectedArtifacts = RenpyOverlayCatalog.CreateArtifacts()
             .Select(a => a.RelativePath)
             .ToList();
         var missingArtifacts = expectedArtifacts
             .Where(p => !File.Exists(Path.Combine(root, p.Replace('/', Path.DirectorySeparatorChar))))
             .ToList();
-        Add("D1 11 个生成物齐全", missingArtifacts.Count == 0,
-            missingArtifacts.Count == 0 ? "11/11" : "缺少: " + string.Join(", ", missingArtifacts));
+        Add($"D1 {expectedArtifacts.Count} 个生成物齐全", missingArtifacts.Count == 0,
+            missingArtifacts.Count == 0
+                ? $"{expectedArtifacts.Count}/{expectedArtifacts.Count}"
+                : "缺少: " + string.Join(", ", missingArtifacts));
 
         var encodingProblems = new List<string>();
         foreach (var file in RenpyOverlayCatalog.ContentFiles)
@@ -452,6 +458,98 @@ internal sealed class RenpyStaticLinter
         {
             return (false, $"清单不是合法 JSON: {ex.Message}");
         }
+    }
+
+    /// <summary>
+    /// C7：0.2.87 F1 的生成账本自洽检查——planFingerprint 必须是 64 位小写 hex（CLI 的
+    /// --reuse 会拿它比 plan），且 files 覆盖 9 个内容文件 + a11y_manifest.json + deploy_plan.json，
+    /// 每个文件都在、SHA256 与磁盘一致。账本缺失/坏掉时 --reuse 必报 E_GENERATE_STALE、
+    /// 非 --reuse 时手改文件会被静默覆盖，所以这里必须拦。
+    /// </summary>
+    private static (bool Ok, string Detail) CheckForgeManifest(string root)
+    {
+        var path = Path.Combine(root, RenpyOverlayCatalog.ForgeManifestFileName);
+        if (!File.Exists(path))
+        {
+            return (false, "缺少 forge.manifest.json（--reuse 与防覆盖检测需要它）");
+        }
+
+        var text = RenpySupport.ReadTextOrNull(path);
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return (false, "账本是空文件");
+        }
+
+        RenpyForgeManifest? manifest;
+        try
+        {
+            manifest = RenpyManifestJson.Deserialize<RenpyForgeManifest>(text);
+        }
+        catch (JsonException ex)
+        {
+            return (false, $"账本不是合法 JSON: {ex.Message}");
+        }
+
+        if (manifest is null)
+        {
+            return (false, "账本不是 JSON 对象");
+        }
+
+        if (manifest.SchemaVersion != RenpyForgeManifest.CurrentSchemaVersion)
+        {
+            return (false, $"schemaVersion={manifest.SchemaVersion}，期望 {RenpyForgeManifest.CurrentSchemaVersion}");
+        }
+
+        if (!string.Equals(manifest.Generator, RenpyOverlayCatalog.ForgeManifestGenerator, StringComparison.Ordinal))
+        {
+            return (false, $"generator={manifest.Generator}，期望 {RenpyOverlayCatalog.ForgeManifestGenerator}");
+        }
+
+        if (manifest.PlanFingerprint.Length != 64
+            || !manifest.PlanFingerprint.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f'))
+        {
+            return (false, $"planFingerprint 不是 64 位小写 hex: {manifest.PlanFingerprint}");
+        }
+
+        var expectedCount = RenpyOverlayCatalog.ContentFiles.Length + 2;
+        var bad = new List<string>();
+        if (manifest.Files.Count != expectedCount)
+        {
+            bad.Add($"文件数 {manifest.Files.Count}，期望 {expectedCount}");
+        }
+
+        if (manifest.Files.Any(f => string.Equals(f.Path, RenpyOverlayCatalog.ForgeManifestFileName, StringComparison.Ordinal)))
+        {
+            bad.Add("账本不应包含自身");
+        }
+
+        foreach (var file in manifest.Files)
+        {
+            if (string.IsNullOrWhiteSpace(file.Path) || string.IsNullOrWhiteSpace(file.Sha256))
+            {
+                bad.Add("存在空 path/sha256");
+                continue;
+            }
+
+            var target = Path.Combine(root, file.Path.Replace('/', Path.DirectorySeparatorChar));
+            if (!File.Exists(target))
+            {
+                bad.Add($"{file.Path}:缺文件");
+                continue;
+            }
+
+            var actual = RenpySupport.Sha256Hex(File.ReadAllBytes(target));
+            if (!string.Equals(actual, file.Sha256, StringComparison.OrdinalIgnoreCase))
+            {
+                bad.Add($"{file.Path}:哈希不符");
+            }
+        }
+
+        var ok = bad.Count == 0;
+        return (ok, ok
+            ? $"planFingerprint={manifest.PlanFingerprint[..8]}…，{manifest.Files.Count} 个文件哈希对得上"
+            : $"planFingerprint={manifest.PlanFingerprint[..Math.Min(8, manifest.PlanFingerprint.Length)]}…；"
+              + string.Join("; ", bad.Take(3)));
     }
 
     private static (bool Ok, string Detail) CheckDeployPlan(string deployPath)

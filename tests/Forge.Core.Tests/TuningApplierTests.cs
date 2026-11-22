@@ -1,0 +1,484 @@
+using GalA11yForge.Core.Models;
+using GalA11yForge.Core.Results;
+using GalA11yForge.Core.Serialization;
+using GalA11yForge.Core.Tuning;
+
+namespace GalA11yForge.Core.Tests;
+
+public sealed class TuningApplierTests
+{
+    private static TuningHook Hook(string target = "Game.Text:SetText", string signature = "System.Void Game.Text:SetText(System.String text)")
+        => new() { Target = target, Signature = signature };
+
+    private static PatchPlan PlanWithSecondHook()
+    {
+        var plan = TestData.Plan();
+        plan.PatchPoints.Add(new PatchPoint
+        {
+            Id = "pp-002",
+            Kind = PatchPointKind.Hook,
+            Target = "ChoiceManager::Show",
+            CandidateId = "tc-002",
+            Confidence = 0.6,
+            Description = "选择支显示时朗读选项",
+        });
+        return plan;
+    }
+
+    [Fact]
+    public void Apply_EmptyTuning_ReturnsNewPlanWithoutChanges()
+    {
+        var plan = TestData.Plan();
+
+        var result = TuningApplier.Apply(plan, new TuningDocument(), "sample-game");
+
+        Assert.True(result.Ok);
+        var application = result.Value!;
+        Assert.Equal("games/sample-game/tuning.json", application.SourcePath);
+        Assert.Null(application.MainHookPointId);
+        Assert.Empty(application.AddedPointIds);
+        Assert.Empty(application.DroppedPointIds);
+        Assert.Empty(application.Warnings);
+        Assert.NotNull(application.AppliedPlan);
+        Assert.NotSame(plan, application.AppliedPlan);
+        Assert.Equal(plan.PatchPoints.Count, application.AppliedPlan!.PatchPoints.Count);
+    }
+
+    [Fact]
+    public void Apply_DoesNotMutateInputPlan()
+    {
+        var plan = TestData.Plan();
+        var tuning = new TuningDocument
+        {
+            AddHooks = new List<TuningHook> { Hook() },
+        };
+
+        var result = TuningApplier.Apply(plan, tuning, "sample-game");
+
+        Assert.True(result.Ok);
+        Assert.Single(plan.PatchPoints);
+        Assert.NotSame(plan.PatchPoints[0], result.Value!.AppliedPlan!.PatchPoints[0]);
+        Assert.Equal(2, result.Value.AppliedPlan.PatchPoints.Count);
+    }
+
+    [Fact]
+    public void Apply_RejectsUnsupportedSchemaVersion()
+    {
+        var tuning = new TuningDocument { SchemaVersion = 2 };
+
+        var result = TuningApplier.Apply(TestData.Plan(), tuning, "sample-game");
+
+        Assert.False(result.Ok);
+        Assert.Equal("E_PROFILE_INVALID", result.Error!.Code);
+        Assert.Contains("schemaVersion", result.Error.Message);
+        Assert.Contains("修正示例", result.Error.Message);
+        Assert.Contains("tuning.json", result.Error.Message);
+    }
+
+    [Fact]
+    public void Apply_AddHooks_GeneratesDeterministicCecilPoints()
+    {
+        var tuning = new TuningDocument
+        {
+            AddHooks = new List<TuningHook>
+            {
+                Hook("Game.Text:SetText", "System.Void Game.Text:SetText(System.String text)"),
+                Hook("Game.Choice:Show", "System.Void Game.Choice:Show(System.String text)"),
+            },
+        };
+
+        var first = TuningApplier.Apply(TestData.Plan(), tuning, "sample-game");
+        var second = TuningApplier.Apply(TestData.Plan(), tuning, "sample-game");
+
+        Assert.True(first.Ok);
+        Assert.True(second.Ok);
+        var application = first.Value!;
+        Assert.Equal(new[] { "tuning_001", "tuning_002" }, application.AddedPointIds);
+        Assert.Equal(new[] { "tuning_001", "tuning_002" }, second.Value!.AddedPointIds);
+
+        var applied = application.AppliedPlan!;
+        Assert.Equal(3, applied.PatchPoints.Count);
+        var added = applied.PatchPoints.Skip(1).ToList();
+        Assert.All(added, point => Assert.Equal(PatchPointKind.Hook, point.Kind));
+        Assert.All(added, point => Assert.Equal(0.9, point.Confidence));
+        Assert.All(added, point => Assert.StartsWith(TuningApplier.CecilSignaturePrefix, point.Description));
+        Assert.Equal(
+            TuningApplier.CecilSignaturePrefix + "System.Void Game.Text:SetText(System.String text)",
+            added[0].Description);
+    }
+
+    [Fact]
+    public void Apply_AddHooks_SkipsIdsAlreadyUsedByPlan()
+    {
+        var plan = TestData.Plan();
+        plan.PatchPoints.Add(new PatchPoint
+        {
+            Id = "tuning_001",
+            Kind = PatchPointKind.Config,
+            Target = "BepInEx/config.cfg",
+            Description = "已有配置点",
+        });
+        var tuning = new TuningDocument
+        {
+            AddHooks = new List<TuningHook> { Hook("Game.X:Y", "System.Void Game.X:Y()") },
+        };
+
+        var result = TuningApplier.Apply(plan, tuning, "sample-game");
+
+        Assert.True(result.Ok);
+        Assert.Equal(new[] { "tuning_002" }, result.Value!.AddedPointIds);
+    }
+
+    [Fact]
+    public void Apply_AddHooks_DuplicateTargetsAmongThemselves_ReturnsProfileError()
+    {
+        var tuning = new TuningDocument
+        {
+            AddHooks = new List<TuningHook>
+            {
+                Hook("Game.X:Y", "System.Void Game.X:Y()"),
+                Hook("Game.X:Y", "System.Void Game.X:Y(System.String text)"),
+            },
+        };
+
+        var result = TuningApplier.Apply(TestData.Plan(), tuning, "sample-game");
+
+        Assert.False(result.Ok);
+        Assert.Equal("E_PROFILE_INVALID", result.Error!.Code);
+        Assert.Contains("addHooks[1].target", result.Error.Message);
+        Assert.Contains("重复", result.Error.Message);
+        Assert.Contains("addHooks", result.Error.Message);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("Game.Text SetText")]
+    [InlineData("Game.Text")]
+    [InlineData("Game..Text:SetText")]
+    public void Apply_RejectsInvalidAddHookTarget(string target)
+    {
+        var tuning = new TuningDocument
+        {
+            AddHooks = new List<TuningHook> { Hook(target, "System.Void Game.X:Y(System.String text)") },
+        };
+
+        var result = TuningApplier.Apply(TestData.Plan(), tuning, "sample-game");
+
+        Assert.False(result.Ok);
+        Assert.Equal("E_PROFILE_INVALID", result.Error!.Code);
+        Assert.Contains("addHooks[0].target", result.Error.Message);
+        Assert.Contains("修正示例", result.Error.Message);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("System.Void Game.X:Y")]
+    [InlineData("System.Void Game.X:Y(System.String text")]
+    [InlineData("System.Void Game.X:Y)(System.String text")]
+    [InlineData("(System.String text)")]
+    public void Apply_RejectsInvalidAddHookSignature(string signature)
+    {
+        var tuning = new TuningDocument
+        {
+            AddHooks = new List<TuningHook> { Hook("Game.X:Y", signature) },
+        };
+
+        var result = TuningApplier.Apply(TestData.Plan(), tuning, "sample-game");
+
+        Assert.False(result.Ok);
+        Assert.Equal("E_PROFILE_INVALID", result.Error!.Code);
+        Assert.Contains("addHooks[0].signature", result.Error.Message);
+    }
+
+    [Fact]
+    public void Apply_RejectsAddHookTargetDuplicatingPlanTarget()
+    {
+        var tuning = new TuningDocument
+        {
+            AddHooks = new List<TuningHook> { Hook("DialogueManager::ShowText") },
+        };
+
+        var result = TuningApplier.Apply(TestData.Plan(), tuning, "sample-game");
+
+        Assert.False(result.Ok);
+        Assert.Equal("E_PROFILE_INVALID", result.Error!.Code);
+        Assert.Contains("重复", result.Error.Message);
+    }
+
+    [Fact]
+    public void Apply_DropPoints_MatchesIdCaseInsensitively()
+    {
+        var tuning = new TuningDocument
+        {
+            DropPoints = new List<string> { "PP-001" },
+        };
+
+        var result = TuningApplier.Apply(PlanWithSecondHook(), tuning, "sample-game");
+
+        Assert.True(result.Ok);
+        Assert.Equal(new[] { "pp-001" }, result.Value!.DroppedPointIds);
+        var remaining = Assert.Single(result.Value.AppliedPlan!.PatchPoints);
+        Assert.Equal("pp-002", remaining.Id);
+    }
+
+    [Fact]
+    public void Apply_DropPoints_MatchesCandidateIdCaseInsensitively()
+    {
+        var tuning = new TuningDocument
+        {
+            DropPoints = new List<string> { "TC-001" },
+        };
+
+        var result = TuningApplier.Apply(PlanWithSecondHook(), tuning, "sample-game");
+
+        Assert.True(result.Ok);
+        Assert.Equal(new[] { "pp-001" }, result.Value!.DroppedPointIds);
+        var remaining = Assert.Single(result.Value.AppliedPlan!.PatchPoints);
+        Assert.Equal("pp-002", remaining.Id);
+    }
+
+    [Fact]
+    public void Apply_DropPoints_UnknownIdReturnsProfileError_WithAvailableIds()
+    {
+        var tuning = new TuningDocument
+        {
+            DropPoints = new List<string> { "pp-999" },
+        };
+
+        var result = TuningApplier.Apply(TestData.Plan(), tuning, "sample-game");
+
+        Assert.False(result.Ok);
+        Assert.Equal("E_PROFILE_INVALID", result.Error!.Code);
+        Assert.Contains("dropPoints", result.Error.Message);
+        Assert.Contains("pp-999", result.Error.Message);
+        Assert.Contains("pp-001", result.Error.Message);
+        Assert.Contains("可用 id", result.Error.Message);
+        Assert.Contains("修正示例", result.Error.Message);
+    }
+
+    [Fact]
+    public void Apply_EmptyDropPointItem_AddsWarning()
+    {
+        var tuning = new TuningDocument
+        {
+            DropPoints = new List<string> { "  " },
+        };
+
+        var result = TuningApplier.Apply(TestData.Plan(), tuning, "sample-game");
+
+        Assert.True(result.Ok);
+        Assert.Empty(result.Value!.DroppedPointIds);
+        Assert.Contains(result.Value.Warnings, warning => warning.Contains("dropPoints[0]"));
+    }
+
+    [Fact]
+    public void Apply_DroppingAllHooks_ReturnsProfileError()
+    {
+        var tuning = new TuningDocument
+        {
+            DropPoints = new List<string> { "pp-001" },
+        };
+
+        var result = TuningApplier.Apply(TestData.Plan(), tuning, "sample-game");
+
+        Assert.False(result.Ok);
+        Assert.Equal("E_PROFILE_INVALID", result.Error!.Code);
+        Assert.Contains("tuning 把钩子全删了", result.Error.Message);
+        Assert.Contains("没有可生成内容", result.Error.Message);
+    }
+
+    [Fact]
+    public void Apply_MainHookByPointId_SetsPrimaryAndClearsOthers()
+    {
+        var plan = PlanWithSecondHook();
+        plan.PatchPoints[1].IsPrimary = true;
+        var tuning = new TuningDocument
+        {
+            MainHook = new TuningMainHook { PointId = "pp-001" },
+        };
+
+        var result = TuningApplier.Apply(plan, tuning, "sample-game");
+
+        Assert.True(result.Ok);
+        var application = result.Value!;
+        Assert.Equal("pp-001", application.MainHookPointId);
+        Assert.True(application.AppliedPlan!.PatchPoints[0].IsPrimary);
+        Assert.False(application.AppliedPlan.PatchPoints[1].IsPrimary);
+        // 纯函数：入参里的 IsPrimary 不被改动
+        Assert.True(plan.PatchPoints[1].IsPrimary);
+        Assert.False(plan.PatchPoints[0].IsPrimary);
+    }
+
+    [Fact]
+    public void Apply_MainHookByTarget_SetsPrimary()
+    {
+        var tuning = new TuningDocument
+        {
+            MainHook = new TuningMainHook { Target = "DialogueManager::ShowText" },
+        };
+
+        var result = TuningApplier.Apply(TestData.Plan(), tuning, "sample-game");
+
+        Assert.True(result.Ok);
+        Assert.Equal("pp-001", result.Value!.MainHookPointId);
+        Assert.True(result.Value.AppliedPlan!.PatchPoints[0].IsPrimary);
+    }
+
+    [Fact]
+    public void Apply_MainHookPointIdTakesPrecedenceOverTarget()
+    {
+        var tuning = new TuningDocument
+        {
+            MainHook = new TuningMainHook { PointId = "pp-001", Target = "Missing::Target" },
+        };
+
+        var result = TuningApplier.Apply(TestData.Plan(), tuning, "sample-game");
+
+        Assert.True(result.Ok);
+        Assert.Equal("pp-001", result.Value!.MainHookPointId);
+    }
+
+    [Fact]
+    public void Apply_MainHookNotFound_ReportsAvailablePoints()
+    {
+        var tuning = new TuningDocument
+        {
+            MainHook = new TuningMainHook { PointId = "pp-999" },
+        };
+
+        var result = TuningApplier.Apply(TestData.Plan(), tuning, "sample-game");
+
+        Assert.False(result.Ok);
+        Assert.Equal("E_PROFILE_INVALID", result.Error!.Code);
+        Assert.Contains("mainHook.pointId", result.Error.Message);
+        Assert.Contains("pp-999", result.Error.Message);
+        Assert.Contains("pp-001", result.Error.Message);
+    }
+
+    [Fact]
+    public void Apply_MainHookEmpty_ReturnsError()
+    {
+        var tuning = new TuningDocument
+        {
+            MainHook = new TuningMainHook(),
+        };
+
+        var result = TuningApplier.Apply(TestData.Plan(), tuning, "sample-game");
+
+        Assert.False(result.Ok);
+        Assert.Equal("E_PROFILE_INVALID", result.Error!.Code);
+        Assert.Contains("mainHook", result.Error.Message);
+    }
+
+    [Fact]
+    public void Apply_EmptySlug_UsesPlainSourcePath()
+    {
+        var result = TuningApplier.Apply(TestData.Plan(), new TuningDocument(), string.Empty);
+
+        Assert.True(result.Ok);
+        Assert.Equal("tuning.json", result.Value!.SourcePath);
+    }
+
+    [Fact]
+    public void AppliedPlan_SerializesPrimaryFlagAsCamelCase()
+    {
+        var tuning = new TuningDocument
+        {
+            MainHook = new TuningMainHook { Target = "DialogueManager::ShowText" },
+        };
+        var result = TuningApplier.Apply(TestData.Plan(), tuning, "sample-game");
+        Assert.True(result.Ok);
+
+        var json = ForgeJson.Serialize(result.Value!.AppliedPlan);
+
+        Assert.Contains("\"isPrimary\": true", json);
+        Assert.DoesNotContain("\"IsPrimary\"", json);
+    }
+
+    [Fact]
+    public void Apply_DropPoints_CanDropAddedTuningPoints()
+    {
+        var tuning = new TuningDocument
+        {
+            AddHooks = new List<TuningHook>
+            {
+                Hook("Game.A:One", "System.Void Game.A:One()"),
+                Hook("Game.B:Two", "System.Void Game.B:Two()"),
+            },
+            DropPoints = new List<string> { "tuning_002" },
+        };
+
+        var result = TuningApplier.Apply(TestData.Plan(), tuning, "sample-game");
+
+        Assert.True(result.Ok);
+        var application = result.Value!;
+        Assert.Equal(new[] { "tuning_001" }, application.AddedPointIds);
+        Assert.Equal(new[] { "tuning_002" }, application.DroppedPointIds);
+        Assert.Equal(2, application.AppliedPlan!.PatchPoints.Count);
+        Assert.DoesNotContain(application.AppliedPlan.PatchPoints, point => point.Id == "tuning_002");
+    }
+
+    [Fact]
+    public void Apply_DropPoints_UnknownIdListsTuningIdsToo()
+    {
+        var tuning = new TuningDocument
+        {
+            AddHooks = new List<TuningHook> { Hook("Game.A:One", "System.Void Game.A:One()") },
+            DropPoints = new List<string> { "tuning_999" },
+        };
+
+        var result = TuningApplier.Apply(TestData.Plan(), tuning, "sample-game");
+
+        Assert.False(result.Ok);
+        Assert.Equal("E_PROFILE_INVALID", result.Error!.Code);
+        Assert.Contains("tuning_999", result.Error.Message);
+        Assert.Contains("pp-001", result.Error.Message);
+        Assert.Contains("tuning_001", result.Error.Message);
+    }
+
+    [Fact]
+    public void Apply_DropAndAdd_SameTargetIsAllowedWhenOldPointDropped()
+    {
+        var tuning = new TuningDocument
+        {
+            DropPoints = new List<string> { "pp-001" },
+            AddHooks = new List<TuningHook> { Hook("DialogueManager::ShowText") },
+        };
+
+        var result = TuningApplier.Apply(TestData.Plan(), tuning, "sample-game");
+
+        Assert.True(result.Ok);
+        var application = result.Value!;
+        var point = Assert.Single(application.AppliedPlan!.PatchPoints);
+        Assert.Equal("tuning_001", point.Id);
+        Assert.Equal("DialogueManager::ShowText", point.Target);
+        Assert.Equal(new[] { "pp-001" }, application.DroppedPointIds);
+        Assert.Equal(new[] { "tuning_001" }, application.AddedPointIds);
+    }
+
+    [Fact]
+    public void Apply_AddHooks_DuplicateWithRemainingPlanPoint_ReturnsProfileError()
+    {
+        var tuning = new TuningDocument
+        {
+            DropPoints = new List<string> { "pp-001" },
+            AddHooks = new List<TuningHook> { Hook("ChoiceManager::Show") },
+        };
+
+        var result = TuningApplier.Apply(PlanWithSecondHook(), tuning, "sample-game");
+
+        Assert.False(result.Ok);
+        Assert.Equal("E_PROFILE_INVALID", result.Error!.Code);
+        Assert.Contains("pp-002", result.Error.Message);
+        Assert.Contains("重复", result.Error.Message);
+        Assert.Contains("dropPoints", result.Error.Message);
+    }
+
+    [Fact]
+    public void Apply_NullArguments_Throw()
+    {
+        Assert.Throws<ArgumentNullException>(() => TuningApplier.Apply(null!, new TuningDocument(), "sample-game"));
+        Assert.Throws<ArgumentNullException>(() => TuningApplier.Apply(TestData.Plan(), null!, "sample-game"));
+    }
+}

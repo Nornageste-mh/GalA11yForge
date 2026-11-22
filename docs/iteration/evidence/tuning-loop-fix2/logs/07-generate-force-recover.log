@@ -1,0 +1,26 @@
+NAME: 07-generate-force-recover
+CMD: "C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\releases\v0.2.87\app\forge.exe" generate --game C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\games\fivedays --workspace C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\ws-tuning --force
+CWD: C:\Users\user\Documents\deepseek-harness\default-workspace
+EXIT: 0
+ELAPSED_MS: 2453
+TIMED_OUT: False
+STDOUT_LEN: 1036
+STDERR_LEN: 0
+===== STDOUT =====
+tuning 已应用：主钩子 hook-004、新增 1、删除 1。
+[备份] 已把原有/被改动的生成文件备份到：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\ws-tuning\backup\generate-edits\20261122-151043（原文件已移走）；接下来重新生成。
+[完成] 已生成补丁工程 Demo：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\ws-tuning\games\fivedays\03-generate（27 个文件）。
+    Fivedays.A11y.csproj  插件工程（netstandard2.1，BepInEx 5 / HarmonyX）
+    Hooks/Hook_hook_001.cs  Hook：UIText::AnimateText
+    Hooks/Hook_hook_002.cs  Hook：UIText::DOText
+    Hooks/Hook_hook_003.cs  Hook：UIText::Choice
+    Hooks/Hook_hook_004.cs  Hook：UIText::HandleMessageText
+    Hooks/Hook_hook_005.cs  Hook：UIText::HandleMainText
+    Hooks/Hook_tuning_001.cs  Hook：UIText::DisplayMessageBox
+    NOTICE.md  第三方来源与许可
+    Platform/A11yHost.cs  内嵌语音桥（Framework/contract/A11yHost.cs）
+    Platform/ChoiceReader.cs  选项朗读与数字键选择通道（选项期间游戏禁用鼠标，必须由补丁代选）
+  下一步：forge build（Unity Mono 需要 BepInEx 离线包）→ forge install → forge verify。
+
+===== STDERR =====
+

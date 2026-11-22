@@ -27,6 +27,11 @@ public sealed class SpeechLogInspectorTests
             Assert.Equal(2, summary.HookMountedLines);
             Assert.Equal(1, summary.HookResolveErrorLines);
             Assert.Equal(1, summary.ValidLines);
+
+            // 0.2.86：挂载目标要按出现顺序记下来，s-06 才能报出少的是哪个钩子。
+            Assert.Equal(2, summary.MountedHookTargets.Count);
+            Assert.Equal("Utage.AdvMessageWindow::PageTextChange", summary.MountedHookTargets[0]);
+            Assert.Equal("Utage.SystemUiDialog2Button::Open", summary.MountedHookTargets[1]);
         }
         finally
         {

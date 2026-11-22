@@ -1,0 +1,53 @@
+[1/8] 检查版本常量...
+[2/8] 定位 Framework 源（随包硬依赖；找不到直接失败）...
+  Framework 源：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\Framework（83 个文件）
+[3/8] 已跳过测试（-SkipTests）。
+[4/8] 发布 CLI + 复制 Framework/BepInEx...
+  正在确定要还原的项目…
+  所有项目均是最新的，无法还原。
+  Forge.Core -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Core\bin\Release\net8.0\Forge.Core.dll
+  Forge.Analyzers.Ghidra -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Analyzers.Ghidra\bin\Release\net8.0\Forge.Analyzers.Ghidra.dll
+  Forge.Detection -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Detection\bin\Release\net8.0\Forge.Detection.dll
+  Forge.Generators -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Generators\bin\Release\net8.0\Forge.Generators.dll
+  Forge.Adapters.Renpy -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Adapters.Renpy\bin\Release\net8.0\Forge.Adapters.Renpy.dll
+  Forge.Adapters.Il2Cpp -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Adapters.Il2Cpp\bin\Release\net8.0\Forge.Adapters.Il2Cpp.dll
+  Forge.Adapters.UnityMono -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Adapters.UnityMono\bin\Release\net8.0\Forge.Adapters.UnityMono.dll
+  Forge.Verify -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Verify\bin\Release\net8.0\Forge.Verify.dll
+  Forge.Build -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Build\bin\Release\net8.0\Forge.Build.dll
+  Forge.Cli -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Cli\bin\Release\net8.0\win-x64\forge.dll
+  Forge.Cli -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\releases\v0.2.87\app\
+警告: Framework 源缺少 NOTICE（建议补齐；当前仍继续打包）。
+[5/8] 发布 GUI...
+  正在确定要还原的项目…
+  所有项目均是最新的，无法还原。
+  Forge.Gui.Core -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Gui.Core\bin\Release\net8.0\Forge.Gui.Core.dll
+  Forge.Gui -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Gui\bin\Release\net8.0-windows\win-x64\Forge.Gui.dll
+  Forge.Gui -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\releases\v0.2.87\gui\
+[6/8] 断言 PE 版本并计算校验和...
+  app\forge.exe  FileVersion=0.2.87.0  ProductVersion=0.2.87.0
+  gui\Forge.Gui.exe  FileVersion=0.2.87.0  ProductVersion=0.2.87.0
+  5380FA1BCE78770F81EBAE57EC62680E2F0EEBED68670618C8D45932E63F2749  app/forge.exe
+  0E1D5C46ACB5077B3D480FDF91A3DD067C7B8F82CCC548EE79431B7694CCD403  app/Fingerprints/engine-fingerprints.json
+  B58D4CCEA00776295E6637481C2C8280D2FA877392E87C9033B14F3B81FBEC1C  gui/Forge.Gui.exe
+  82F9878551030F54657792C0740D9D51A09500EEAE1FBA21106B0C441E6732C4  app/bepinex/BepInEx_win_x64_5.4.23.5.zip
+  F4CC496BD098A0DF4164B81E3737297707F13A47C2478DBA2F60EEFAB784817A  app/bepinex6/BepInEx_win_x64_6.0.0-be.788.zip
+  全文件清单：SHA256SUMS.all.txt（97 个文件，含 Framework）
+[7/8] 打成整包 zip（保留 app/ gui/ Framework/ 目录结构）...
+  整包：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\releases\v0.2.87\GalA11yForge-v0.2.87-win-x64.zip（123.7 MB）
+  SHA256：D2C17071C847EEF7660E96A1CDBC32EF28931B2461B952292115420303AC0ABB
+[8/8] 发布后自检（解包 → 版本/Framework/清单复算）...
+  forge --version => GalA11y Demo 0.2.87.0（Gal 无障碍辅助 Demo 快速生成工具）
+  SHA256SUMS.txt 校验通过（5 个文件）
+  SHA256SUMS.all.txt 校验通过（97 个文件）
+  Framework 布局：Framework\ 与 app\、gui\ 同级；无论从 app\forge.exe 还是 gui\Forge.Gui.exe 向上搜索，第一层父目录即命中。
+
+PASS：发布包自检通过（版本 0.2.87.0，Framework 83 个文件，zip SHA256 D2C17071C847EEF7660E96A1CDBC32EF28931B2461B952292115420303AC0ABB）
+
+完成：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\releases\v0.2.87
+产物：GalA11yForge-v0.2.87-win-x64.zip（整包，含 app/、gui/、Framework/、SHA256SUMS*.txt）
+下一步（手动）：
+  1. 写 releases/v0.2.87/README.md（包内文件、快速开始、本版要点、合规、已知限制）；
+     若 README 在打包后才写，请重跑本脚本（-AllowOverwrite）或手动更新 zip。
+  2. 更新 docs/20 发布说明、docs/12/19 测试数、docs/18 使用指南
+  3. 用真实游戏跑一次发布版 detect/analyze（确认 Fingerprints 在包内可用）
+  4. 通知用户：地址见 README 反馈渠道（也可用 -NotifyTo 指定，不内置任何个人邮箱）

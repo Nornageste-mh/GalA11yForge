@@ -69,15 +69,15 @@ public static class ForgeArgumentBuilder
         }
 
         var bepInEx = Clean(request.BepInExPath);
-        if (bepInEx is not null)
+        if (bepInEx is not null && request.Command != ForgeCommandKind.Diagnose)
         {
             args.Add("--bepinex");
             args.Add(bepInEx);
         }
 
-        // 只有 verify 接受 --speech-log；其它命令带上会被 CLI 当成未知参数。
+        // verify 与 diagnose 接受 --speech-log；其它命令带上会被 CLI 当成未知参数。
         var speechLog = Clean(request.SpeechLogPath);
-        if (speechLog is not null && request.Command == ForgeCommandKind.Verify)
+        if (speechLog is not null && request.Command is ForgeCommandKind.Verify or ForgeCommandKind.Diagnose)
         {
             args.Add("--speech-log");
             args.Add(speechLog);
@@ -102,7 +102,7 @@ public static class ForgeArgumentBuilder
             args.Add("ghidra.executablePath=" + ghidraExe);
         }
 
-        if (request.DryRun)
+        if (request.DryRun && request.Command != ForgeCommandKind.Diagnose)
         {
             args.Add("--dry-run");
         }

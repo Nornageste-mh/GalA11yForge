@@ -8,6 +8,14 @@ internal static class UninstallGuideTemplate
 
 卸载只删本插件新增的文件，不碰游戏本体。
 
+## 0. 推荐：按安装清单回滚（最稳）
+
+发布包里的工具会按安装时记录的清单还原，不用自己找文件：
+
+```powershell
+.\app\forge.exe verify --rollback --game "D:\Games\你的游戏"
+```
+
 ## 1. 删除插件
 
 删除整个目录：

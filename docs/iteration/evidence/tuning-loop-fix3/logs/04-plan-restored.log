@@ -1,0 +1,25 @@
+NAME: 04-plan-restored
+CMD: "C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\releases\v0.2.87\app\forge.exe" plan --game C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\games\fivedays --workspace C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\ws-tuning
+CWD: C:\Users\user\Documents\deepseek-harness\default-workspace
+EXIT: 0
+ELAPSED_MS: 3380
+TIMED_OUT: False
+STDOUT_LEN: 843
+STDERR_LEN: 0
+===== STDOUT =====
+tuning 已应用：主钩子 hook-004、新增 1、删除 1。
+[完成] 补丁方案：route=automaticwithconfirmation，6 个补丁点，17 个生成物。
+  目标：unity_mono 6000.0.49f1（64 位），规划置信度 79%
+    hook-001 hook 90%  Assembly-CSharp.dll!/UIText:AnimateText
+    hook-002 hook 85%  Assembly-CSharp.dll!/UIText:DOText
+    hook-003 hook 85%  Assembly-CSharp.dll!/UIText:Choice
+    hook-004 hook 80%  Assembly-CSharp.dll!/UIText:HandleMessageText
+    hook-005 hook 70%  Assembly-CSharp.dll!/UIText:HandleMainText
+    tuning_001 hook 90%  UIText:DisplayMessageBox
+  人工待办：6 条（阻断 2 条）
+  风险：4 条（高风险 1 条）
+    [R-101] 静态计划未验证运行期调用顺序/参数非空；本计划 6 个入口（UIText::AnimateText、UIText::DOText、UIText::Choice、UIText::HandleMessageText）需在 manual 模式复核。
+  输出：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\ws-tuning\games\fivedays\02-decide\plan.json
+
+===== STDERR =====
+

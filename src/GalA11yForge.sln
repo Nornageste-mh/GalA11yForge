@@ -39,6 +39,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Forge.Analyzers.Ghidra", "F
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Forge.Analyzers.Ghidra.Tests", "..\tests\Forge.Analyzers.Ghidra.Tests\Forge.Analyzers.Ghidra.Tests.csproj", "{FE90D087-5F2D-46BF-BA8A-4FC73EF0412C}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Forge.Cli.Tests", "..\tests\Forge.Cli.Tests\Forge.Cli.Tests.csproj", "{5DF562F6-7EDA-47D0-AFDA-FCDB5E23DA07}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -120,5 +122,9 @@ Global
 		{FE90D087-5F2D-46BF-BA8A-4FC73EF0412C}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{FE90D087-5F2D-46BF-BA8A-4FC73EF0412C}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{FE90D087-5F2D-46BF-BA8A-4FC73EF0412C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5DF562F6-7EDA-47D0-AFDA-FCDB5E23DA07}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5DF562F6-7EDA-47D0-AFDA-FCDB5E23DA07}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5DF562F6-7EDA-47D0-AFDA-FCDB5E23DA07}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5DF562F6-7EDA-47D0-AFDA-FCDB5E23DA07}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

@@ -19,5 +19,12 @@ public static class ForgeErrorCodes
     public const string ProfileInvalid = "E_PROFILE_INVALID";
     public const string ArtifactMissing = "E_ARTIFACT_MISSING";
     public const string ArtifactInvalid = "E_ARTIFACT_INVALID";
+
+    /// <summary>生成工程里有被改过的文件；不静默覆盖，给 --reuse / --force 两条路。</summary>
+    public const string GenerateEdits = "E_GENERATE_EDITS";
+
+    /// <summary>--reuse 时 plan 指纹与生成工程记录的不一致（或旧工程没有指纹）。</summary>
+    public const string GenerateStale = "E_GENERATE_STALE";
+
     public const string Internal = "E_INTERNAL";
 }

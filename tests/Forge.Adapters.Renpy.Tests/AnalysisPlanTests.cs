@@ -59,7 +59,7 @@ public sealed class AnalysisPlanTests
     }
 
     [Fact]
-    public async Task Plan_AutomaticWithEightPatchPointsAndElevenArtifacts()
+    public async Task Plan_AutomaticWithEightPatchPointsAndTwelveArtifacts()
     {
         using var fixture = new RenpyFixture("8.5");
         var context = fixture.Context();
@@ -74,7 +74,7 @@ public sealed class AnalysisPlanTests
         Assert.Equal("renpy", plan.Target.Engine);
         Assert.Equal("8.5.2.26010301", plan.Target.EngineVersion);
         Assert.Equal(8, plan.PatchPoints.Count);
-        Assert.Equal(11, plan.Artifacts.Count);
+        Assert.Equal(12, plan.Artifacts.Count);
         Assert.Contains(plan.PatchPoints, p => p.Target == "game/a11y_platform/00_contract.rpy" && p.Kind == PatchPointKind.Script);
         Assert.Contains(plan.PatchPoints, p => p.Target == "a11y_say.vbs" && p.Kind == PatchPointKind.Asset);
         Assert.Contains(plan.PatchPoints, p => p.Id == "pp-008" && p.Description.Contains("不覆盖", StringComparison.Ordinal));

@@ -86,7 +86,9 @@ internal static class SpeechLogChecks
 
         // 0.2.85：把「计划里有几个钩子」和「日志里挂载了几个」对齐。plan.json 读不到时返回 null，
         // 只按日志侧判断，不做对照（旧工作区/手工验证不受影响）。
-        var plannedHooks = TryCountPlannedHooks(context);
+        // 0.2.86：不再只数个数，还把计划里的 Target 与日志里的 Type::Method 对照，报出没挂上的具体钩子。
+        var plannedHookTargets = TryReadPlannedHookTargets(context);
+        var plannedHooks = plannedHookTargets?.Count;
         if (plannedHooks is int plannedHooksMetric)
         {
             run.Metric("speechPlannedHooks", plannedHooksMetric);
@@ -191,11 +193,14 @@ internal static class SpeechLogChecks
         else if (plannedHooks is int expected && expected > summary.HookMountedLines)
         {
             // 计划里更多、日志里更少，而且没有解析失败行：说明有钩子静默没挂上（或日志不是这次安装产生的）。
+            // 0.2.86：能对上名字时把“少的是哪个”也写出来，省得用户自己翻 plan.json 比。
+            var missing = DescribeMissingHooks(plannedHookTargets, summary.MountedHookTargets);
             run.Fail(
                 "s-06",
                 "钩子没有解析失败",
                 VerifyPriority.P1,
                 $"计划 {expected} 个钩子，日志只挂载 {summary.HookMountedLines} 个（少 {expected - summary.HookMountedLines} 个），而且没有解析失败行："
+                + (missing is null ? string.Empty : $"日志里没看到的钩子：{missing}。")
                 + "可能有钩子静默没挂上、对应文本读不到；若日志不是本次安装后产生的，请重跑一次验证。",
                 new[] { relative });
         }
@@ -241,8 +246,8 @@ internal static class SpeechLogChecks
             new[] { relative });
     }
 
-    /// <summary>读工作区里的 plan.json，数 Hook 类补丁点；读不到/解析失败返回 null（不据此判失败）。</summary>
-    private static int? TryCountPlannedHooks(PreparedContext context)
+    /// <summary>读工作区里的 plan.json，取 Hook 类补丁点的 Target；读不到/解析失败返回 null（不据此判失败）。</summary>
+    private static IReadOnlyList<string>? TryReadPlannedHookTargets(PreparedContext context)
     {
         try
         {
@@ -259,12 +264,100 @@ internal static class SpeechLogChecks
                 return null;
             }
 
-            return plan.PatchPoints.Count(point => point.Kind == PatchPointKind.Hook);
+            return plan.PatchPoints
+                .Where(point => point.Kind == PatchPointKind.Hook && !string.IsNullOrWhiteSpace(point.Target))
+                .Select(point => point.Target!)
+                .ToArray();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// 把计划里的 Target（形如 <c>Assembly-CSharp.dll!/Type:Method</c>）与日志里的 <c>Type::Method</c> 对照，
+    /// 返回没挂上的前 3 个；对不上名字（旧日志没有 →）时返回 null，不猜。
+    /// </summary>
+    internal static string? DescribeMissingHooks(IReadOnlyList<string>? planned, IReadOnlyList<string> mounted)
+    {
+        var missing = FindMissingHookTargets(planned, mounted);
+        if (missing.Count == 0)
+        {
+            return null;
+        }
+
+        var shown = string.Join("、", missing.Take(3));
+        return missing.Count > 3 ? $"{shown} 等 {missing.Count} 个" : shown;
+    }
+
+    /// <summary>
+    /// 返回「计划里有、日志里没挂上」的钩子（<c>Type::Method</c> 形式，按计划顺序去重）。
+    /// 日志完全没有挂载行（旧日志/插件没加载）时返回空列表，不猜。
+    /// </summary>
+    internal static List<string> FindMissingHookTargets(IReadOnlyList<string>? planned, IReadOnlyList<string> mounted)
+    {
+        var missing = new List<string>();
+        if (planned is null || planned.Count == 0 || mounted.Count == 0)
+        {
+            return missing;
+        }
+
+        var mountedFull = new HashSet<string>(mounted, StringComparer.OrdinalIgnoreCase);
+        var mountedSimple = new HashSet<string>(mounted.Select(SimpleHookName), StringComparer.OrdinalIgnoreCase);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var raw in planned)
+        {
+            var normalized = NormalizeHookTarget(raw);
+            if (normalized.Length == 0)
+            {
+                continue;
+            }
+
+            if (mountedFull.Contains(normalized) || mountedSimple.Contains(SimpleHookName(normalized)))
+            {
+                continue;
+            }
+
+            if (seen.Add(normalized))
+            {
+                missing.Add(normalized);
+            }
+        }
+
+        return missing;
+    }
+
+    internal static string NormalizeHookTarget(string raw)
+    {
+        var value = raw.Trim();
+        var bang = value.LastIndexOf("!/", StringComparison.Ordinal);
+        if (bang >= 0)
+        {
+            value = value[(bang + 2)..];
+        }
+
+        var colon = value.LastIndexOf(':');
+        if (colon <= 0 || colon == value.Length - 1)
+        {
+            return string.Empty;
+        }
+
+        return value[..colon].Trim() + "::" + value[(colon + 1)..].Trim();
+    }
+
+    private static string SimpleHookName(string target)
+    {
+        var parts = target.Split("::", 2);
+        if (parts.Length != 2)
+        {
+            return target;
+        }
+
+        var typeName = parts[0];
+        var dot = typeName.LastIndexOf('.');
+        var simpleType = dot >= 0 ? typeName[(dot + 1)..] : typeName;
+        return simpleType + "::" + parts[1];
     }
 
     private static string? ResolveLogPath(PreparedContext context, VerifyOptions options)

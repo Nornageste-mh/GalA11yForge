@@ -282,4 +282,21 @@ public sealed class ButtonStateTests
         Assert.Contains("将分析你指定的程序：SenrenBanka.exe", hint);
         Assert.DoesNotContain("按文件大小粗估", hint);
     }
+
+    [Fact]
+    public void NewCommands_FollowGameRequirement()
+    {
+        // 复用构建与诊断都要游戏目录；没填时必须说清「先按 Alt+1」，而不是把按钮灰着不说话。
+        foreach (var kind in new[] { ForgeCommandKind.BuildReuse, ForgeCommandKind.Diagnose })
+        {
+            var blocked = GuiStateMachine.Evaluate(kind, Inputs(game: null, gameExists: false));
+            Assert.False(blocked.Enabled, kind.ToString());
+            Assert.Equal(BlockingKind.MissingGamePath, blocked.BlockingKind);
+            Assert.Contains("Alt+1", blocked.Reason!, StringComparison.Ordinal);
+
+            var allowed = GuiStateMachine.Evaluate(kind, Inputs());
+            Assert.True(allowed.Enabled, kind.ToString());
+            Assert.Null(allowed.Reason);
+        }
+    }
 }

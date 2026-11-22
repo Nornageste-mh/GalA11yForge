@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using GalA11yForge.Core.Generation;
 using GalA11yForge.Core.Models;
 using GalA11yForge.Core.Results;
 using GalA11yForge.Core.Workspaces;
@@ -8,7 +9,8 @@ using GalA11yForge.Core.Workspaces;
 namespace GalA11yForge.Adapters.Renpy.Internal;
 
 /// <summary>
-/// 步骤四：把 9 个模板渲染到工作区目录，并生成 a11y_manifest.json / deploy_plan.json。
+/// 步骤四：把 9 个模板渲染到工作区目录，并生成 a11y_manifest.json / deploy_plan.json /
+/// forge.manifest.json（0.2.87 F1 的 --reuse 与防覆盖账本）。
 /// 只写 outputDirectory；不写游戏目录，不覆盖已存在的同名覆盖层文件。
 /// </summary>
 internal sealed class RenpyGenerator
@@ -218,6 +220,13 @@ internal sealed class RenpyGenerator
                 Path.Combine(outputRoot, RenpyOverlayCatalog.DeployPlanFileName),
                 RenpyManifestJson.Serialize(planJson));
 
+            // 0.2.87 F1：账本必须最后写——它要记录上面 11 个文件落盘后的实测哈希。
+            // 不含自身；CLI 的 --reuse 读 planFingerprint，非 --reuse 的防覆盖读 files[].sha256。
+            var forgeManifest = BuildForgeManifest(context, settings, plan, now, outputRoot);
+            WriteText(
+                Path.Combine(outputRoot, RenpyOverlayCatalog.ForgeManifestFileName),
+                RenpyManifestJson.Serialize(forgeManifest));
+
             var result = new GenerationResult
             {
                 ProjectDirectory = outputRoot,
@@ -235,6 +244,8 @@ internal sealed class RenpyGenerator
                     ["templateSource"] = "embedded",
                     ["manifest"] = Path.Combine(outputRoot, RenpyOverlayCatalog.ManifestFileName),
                     ["deployPlan"] = Path.Combine(outputRoot, RenpyOverlayCatalog.DeployPlanFileName),
+                    ["forgeManifest"] = Path.Combine(outputRoot, RenpyOverlayCatalog.ForgeManifestFileName),
+                    ["planFingerprint"] = forgeManifest.PlanFingerprint,
                     ["skippedExisting"] = skipped.ToString(CultureInfo.InvariantCulture),
                     ["overwrittenExisting"] = overwritten.ToString(CultureInfo.InvariantCulture),
                 },
@@ -364,6 +375,69 @@ internal sealed class RenpyGenerator
         return manifest;
     }
 
+    /// <summary>
+    /// 生成 <c>forge.manifest.json</c> 账本用的 DTO（0.2.87 F1）。
+    /// 最后写：此时 9 个内容文件、a11y_manifest.json、deploy_plan.json 都已落盘，取磁盘实测哈希。
+    /// 不含自身；files 按 path 序数排序，保证相同 plan 跨进程字节一致。
+    /// </summary>
+    private static RenpyForgeManifest BuildForgeManifest(
+        GameContext context,
+        RenpyGenerationSettings settings,
+        PatchPlan plan,
+        DateTimeOffset now,
+        string outputRoot)
+    {
+        var manifest = new RenpyForgeManifest
+        {
+            GameSlug = context.Slug ?? string.Empty,
+            PatchVersion = settings.PatchVersion,
+            CreatedAt = now.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture),
+            PlanFingerprint = PlanFingerprint.Compute(plan),
+        };
+
+        foreach (var file in RenpyOverlayCatalog.ContentFiles)
+        {
+            manifest.Files.Add(ForgeManifestEntry(outputRoot, file.RelativePath, KindToSnake(file.Kind), file.Role));
+        }
+
+        // 清单本身也纳入哈希（用户手改清单同样要能被发现）；但不含本账本自身。
+        manifest.Files.Add(ForgeManifestEntry(
+            outputRoot, RenpyOverlayCatalog.ManifestFileName, KindToSnake(ArtifactKind.Config), "manifest"));
+        manifest.Files.Add(ForgeManifestEntry(
+            outputRoot, RenpyOverlayCatalog.DeployPlanFileName, KindToSnake(ArtifactKind.Config), "deploy-plan"));
+
+        manifest.Files.Sort(static (left, right) => string.CompareOrdinal(left.Path, right.Path));
+        return manifest;
+    }
+
+    private static RenpyForgeManifestFile ForgeManifestEntry(
+        string outputRoot,
+        string relativePath,
+        string kind,
+        string? role)
+    {
+        var bytes = File.ReadAllBytes(TargetPath(outputRoot, relativePath));
+        return new RenpyForgeManifestFile
+        {
+            Path = relativePath,
+            Sha256 = RenpySupport.Sha256Hex(bytes),
+            Bytes = bytes.LongLength,
+            Kind = kind,
+            Role = role,
+        };
+    }
+
+    private static string KindToSnake(ArtifactKind kind) => kind switch
+    {
+        ArtifactKind.Source => "source",
+        ArtifactKind.Project => "project",
+        ArtifactKind.Config => "config",
+        ArtifactKind.Script => "script",
+        ArtifactKind.Binary => "binary",
+        ArtifactKind.Documentation => "documentation",
+        _ => "other",
+    };
+
     private static RenpyDeployPlan BuildDeployPlan(RenpyGameFacts facts, RenpyOverlayManifest manifest)
     {
         var plan = new RenpyDeployPlan
@@ -382,7 +456,7 @@ internal sealed class RenpyGenerator
             },
             Verify =
             {
-                "离线静态检查：forge verify（校验 11 个文件、manifest SHA256 与 .rpy 结构，不启动游戏）",
+                "离线静态检查：forge verify（校验 12 个生成物（含 forge.manifest.json 账本）、manifest SHA256 与 .rpy 结构，不启动游戏）",
                 "人工真机：启动游戏，确认游戏根目录 a11y_speech.log 出现「覆盖层已加载」",
                 "人工真机：NVDA 下检查对话、旁白、选项、主菜单、存读档，以及 F5/F8/F9/F10/F11",
                 "卸载演练：在游戏副本上运行 uninstall.ps1，确认只删除清单内且哈希一致的文件，"

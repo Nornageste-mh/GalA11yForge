@@ -1,0 +1,18 @@
+NAME: 04-build-force-edited
+CMD: "C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\releases\v0.2.87\app\forge.exe" build --game C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\games\fivedays --workspace C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\ws-tuning --force
+CWD: C:\Users\user\Documents\deepseek-harness\default-workspace
+EXIT: 0
+ELAPSED_MS: 8211
+TIMED_OUT: False
+STDOUT_LEN: 798
+STDERR_LEN: 0
+===== STDOUT =====
+tuning 已应用：主钩子 hook-004、新增 1、删除 1。
+[备份] 已把原有/被改动的生成文件备份到：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\ws-tuning\backup\generate-edits\20261122-150850（原文件已移走）；接下来重新生成。
+[完成] 构建完成：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\ws-tuning\work\build-20261122-070850-060713a8（1 个产物）。
+    C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\ws-tuning\work\build-20261122-070850-060713a8\Fivedays.A11y.dll
+  日志：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\ws-tuning\logs\build-20261122-070850-e9b12833.log
+  下一步：forge install（需要 BepInEx 离线包）→ forge verify。
+
+===== STDERR =====
+

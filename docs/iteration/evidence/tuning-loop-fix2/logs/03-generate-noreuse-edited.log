@@ -1,0 +1,18 @@
+NAME: 03-generate-noreuse-edited
+CMD: "C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\releases\v0.2.87\app\forge.exe" generate --game C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\games\fivedays --workspace C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\ws-tuning
+CWD: C:\Users\user\Documents\deepseek-harness\default-workspace
+EXIT: 5
+ELAPSED_MS: 2799
+TIMED_OUT: False
+STDOUT_LEN: 36
+STDERR_LEN: 721
+===== STDOUT =====
+tuning 已应用：主钩子 hook-004、新增 1、删除 1。
+
+===== STDERR =====
+错误 [E_GENERATE_EDITS]：生成工程里有 1 个文件被手工改过，和生成时记录不一致；为免覆盖你的改动，这次拒绝重新生成：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\ws-tuning\games\fivedays\03-generate。
+建议：generate 没有 --reuse 选项；想保留改动继续，请改用 forge build --reuse 或 forge install --reuse（直接复用现有生成工程）。确实要重新生成：加 --force（会先把被改文件备份到 C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\ws-tuning\backup\generate-edits\20261122-150832\）。
+详情 projectDirectory：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\ws-tuning\games\fivedays\03-generate
+详情 editedCount：1
+详情 editedFiles：Hooks/Hook_hook_002.cs
+

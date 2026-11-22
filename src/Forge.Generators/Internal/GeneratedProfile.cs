@@ -92,4 +92,7 @@ internal sealed class ProfileSettings
     public string RepeatHotkey { get; set; } = "=";
 
     public string SpeechBackend { get; set; } = "auto";
+
+    /// <summary>主朗读出口的补丁点 id（tuning.json 的 mainHook，或旧启发式选出的那个）；没有则为 null。</summary>
+    public string? PrimaryHookPointId { get; set; }
 }

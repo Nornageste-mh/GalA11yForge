@@ -1,0 +1,16 @@
+{
+  "addHooks": [
+    {
+      "target": "UIText:PushButton",
+      "signature": "System.Void UIText::PushButton(System.Boolean isSpace)"
+    },
+    {
+      "target": "UIText:UnDisplayMessageBox",
+      "signature": "System.Void UIText::UnDisplayMessageBox()"
+    },
+    {
+      "target": "UIText:UnDisplayTalkBox",
+      "signature": "System.Void UIText::UnDisplayTalkBox()"
+    }
+  ]
+}

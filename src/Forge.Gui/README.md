@@ -52,7 +52,11 @@ D:\dotnet\dotnet.exe build src\Forge.Gui\Forge.Gui.csproj -c Release
 | `Alt+2` | 跳到「工作区」输入框 |
 | `Alt+3` | 跳到「BepInEx 包」输入框 |
 | `Alt+4` | 跳到「forge.exe」输入框 |
-| `Alt+5` | 勾选/取消「演练模式」 |
+| `Alt+5` | 跳到「语音日志」输入框（自检/诊断时用，可留空） |
+| `Alt+6` | 勾选/取消「演练模式」 |
+| `Alt+7` | 勾选/取消「高级分析」 |
+| `Alt+8` | 跳到「分析程序（Ghidra）」输入框 |
+| `Alt+9` | 勾选/取消「允许强制」 |
 
 ### 2.2 执行
 
@@ -62,14 +66,24 @@ D:\dotnet\dotnet.exe build src\Forge.Gui\Forge.Gui.csproj -c Release
 | `Alt+A` | 分析文本 | 不写 |
 | `Alt+G` | 生成补丁工程 Demo | 不写 |
 | `Alt+B` | 构建补丁 | 不写 |
-| `Alt+O` | 一键：识别 → 分析 → 生成 → 构建 | 不写 |
+| `Alt+U` | 复用构建（`build --reuse`）：你改过生成工程后，保留改动直接重新构建 | 不写 |
+| `Alt+O` | 一键：识别 → 分析 → 生成 → 构建（Ren'Py 游戏改为 识别 → 分析 → 生成 → 安装 → 自检） | 仅 Ren'Py 的安装步写（有确认框） |
 | `Alt+I` | 安装补丁 | **写**（有确认框） |
 | `Alt+Y` | 安装后自检 | 不写 |
+| `Alt+K` | 诊断 / 生成修复简报 | 不写 |
 | `Alt+V` | 环境自检（不需要游戏目录） | 不写 |
 | `Alt+R` | 回滚补丁 | **写**（有确认框） |
 | `Alt+X` / `Esc` | 停止当前命令 | — |
 | `Alt+L` | 清空结果区（执行记录保留） | — |
 | `F5` | 一键（不用按 Alt，从任何地方都能触发） | 不写 |
+
+说明：
+
+- 构建/安装前如果发现 `03-generate` 里的工程被你改过，界面会念出 `E_GENERATE_EDITS` 和两条路：
+  按 `Alt+U` 复用你的改动继续构建，或者在确认框里选「是」用 `--force` 重新生成
+  （旧改动会备份到 `03-generate/_edits_backup/<时间>/`，不会静默丢掉）。
+- `Alt+O` 在 Ren'Py 游戏上没有「构建」这步，所以它改成生成后安装、再自检；
+  中间的安装确认框默认「否」，取消后一键会说清「工程已生成，但没有安装」。
 
 ### 2.3 读结果
 
@@ -83,6 +97,19 @@ D:\dotnet\dotnet.exe build src\Forge.Gui\Forge.Gui.csproj -c Release
 命令执行期间：进度条滚动、所有操作按钮变灰（读屏会念出「当前不可用：原因」），
 停止按钮保持可用；按 `Esc` 会连同 `forge.exe` 子进程一起结束。
 
+### 2.4 诊断 / 修复简报（`Alt+K`）
+
+跑完一条命令后如果「没成功」，最想知道的是**下一步改哪里**。按 `Alt+K` 会：
+
+1. 调 `forge diagnose`，读工作区里已有的阶段产物（`profile.json`、`plan.json`、`generation.json`、
+   安装清单、自检报告等）和可选的语音日志；
+2. 在 `reports/<游戏 slug>/` 下写出 `repair-brief.json` 与给人看的 `REPAIR.md`；
+3. 结果区第一行仍是人话结论，并且播报里会念出「已生成修复简报：<完整路径>」——
+   路径可以直接拿去打开，不需要你在文件管理器里找。
+
+简报里可能只有「需要人工确认」的条目，这时退出码是 0；如果里面有阻断问题，退出码是 5，
+播报会加一句「里面有阻断问题」。诊断本身只读工作区，**不写游戏目录**。
+
 ---
 
 ## 3. 读屏预期
@@ -90,13 +117,18 @@ D:\dotnet\dotnet.exe build src\Forge.Gui\Forge.Gui.csproj -c Release
 - 窗口是标准 WinForms 窗口，走 **UI Automation**：窗口 → 分组（输入区 / 操作区 / 状态区 / 结果区）
   → 文本框、按钮、复选框、列表、只读文本框。每个控件都有可朗读的名称，例如
   「游戏目录」「浏览游戏目录」「环境自检」「执行结果」「执行记录」。
-- 名称来自 `Text` 或 `AccessibleName`；**AutomationId 全部为空**（WinForms 的既有行为），
-  所以自动化脚本要靠名称定位，不要指望 id。
-- 结果区是**只读多行文本框**，读屏可以用「编辑/文本」模式逐行读；失败时焦点会自动移到这里，
-  读屏通常会立刻念出第一行结论（例如「【安装补丁】失败」）。
-- 每完成一条命令，界面会通过 `RaiseAutomationNotification` 主动播报一句摘要
-  （成功/失败 + 退出码）。**这条通道要 NVDA 2019+ / 讲述人才会被念出来**，
-  没有装读屏时它什么也不做，不会报错。
+- 名称来自 `Text` 或 `AccessibleName`。可交互控件（输入框、按钮、复选框、执行记录）另外有
+  稳定的 `Control.Name`，WinForms 的 UIA `AutomationId` 直接取它（例如 `GamePathBox`、
+  `ButtonOneClick`、`ButtonDiagnose`、`ResultBox`），自动化脚本可以按 id 定位；显示文本与
+  Alt 助记符没有改动。
+- 状态区（「最近一次命令的一行结论」）是 **Assertive live region**：状态行文字一变，WinForms
+  自己就会发 UIA `LiveRegionChanged`，读屏会自动念出来（开始、完成、失败、被禁用原因都走这里）。
+  所以一条命令结束后不需要用户再去找结果区。
+- 按钮被禁用时，`AccessibleDescription` 里有「当前不可用：原因」；**直接按 Alt+字母 也会播报原因**
+  （例如没选游戏目录按 Alt+O →「一键现在不能执行：没有找到 forge.exe……」），不会静默。
+- 结果区是**只读多行文本框**，读屏可以用「编辑/文本」模式逐行读；失败时焦点会自动移到这里。
+- `Ctrl+Shift+R` 会重读状态行与结果区开头；这条长句走 `RaiseAutomationNotification`，
+  **要 NVDA 2019+ / 讲述人才会被念出来**，没有装读屏时它什么也不做，不会报错。
 - 进度条设置了 `TabStop=false`，Tab 不会停在它上面。
 - 忙碌时输入框变为只读，避免边跑边改路径。
 
@@ -144,19 +176,25 @@ D:\dotnet\dotnet.exe build src\Forge.Gui\Forge.Gui.csproj -c Release
 
 ## 5. 已知限制
 
-1. **没有用真实屏幕阅读器做过播报验收**：本机 UIA 树、控件名称、焦点顺序都已实测，
-   但「NVDA / 讲述人 会不会念出 `RaiseAutomationNotification` 的播报」未实测。
+1. **没有用真实屏幕阅读器做过人耳验收**：本机 UIA 树、控件名称、焦点顺序、状态行是
+   Assertive live region（`LiveSetting`）都已用反射/单测确认，但「NVDA / 争渡 / 讲述人 实际
+   念出来是什么语气、会不会漏句」仍未人耳实测；旧读屏若不支持 UIA live region，退化为
+   手动按 `Ctrl+Shift+R` 重读。
 2. 进度条是滚动条样式（Marquee），读屏只能听到「进度」两个字，听不到百分比——
    因为 CLI 不输出进度百分比，界面不编造。
-3. 「一键」只做 **识别 → 分析 → 生成 → 构建**，**不包含安装**：安装会改游戏目录，
-   必须单独按 `Alt+I` 并在确认框里选「是」。
+3. 「一键」默认只做 **识别 → 分析 → 生成 → 构建**，**不包含安装**：安装会改游戏目录，
+   必须单独按 `Alt+I` 并在确认框里选「是」。唯一的例外是 Ren'Py 游戏——它没有构建步骤，
+   一键会接着走「安装 → 自检」，安装前照样弹确认框（默认「否」）。
 4. 确认框是系统 `MessageBox`，默认按钮是「否」；它可被读屏朗读，但不是自定义无障碍对话框。
 5. 「环境自检」不要求游戏目录，但界面仍会把已填的游戏目录传给 CLI（CLI 会忽略），
    属于无害的多余参数。
 6. 执行记录最多保留 50 条，存在内存里，关掉窗口就没了。
 7. 界面只做中文；没有英文/日文版本。
-8. 没有做补丁工程的预览、日志浏览、差异查看——这些仍然要看工作区里的文件。
+8. 没有做补丁工程的预览、日志浏览、差异查看——这些仍然要看工作区里的文件
+   （`Alt+K` 的修复简报是唯一例外：它会指到具体文件和字段）。
 9. 停止是「杀整个进程树」，不支持「跑完这一步再停」。
+10. 「复用构建」「诊断」依赖 CLI 的 0.2.87 新参数（`build --reuse`、`diagnose`）；
+    用旧版 `forge.exe` 时会报参数错误，界面会照原样念出错误码和建议。
 
 ---
 
@@ -164,7 +202,7 @@ D:\dotnet\dotnet.exe build src\Forge.Gui\Forge.Gui.csproj -c Release
 
 ```powershell
 D:\dotnet\dotnet.exe build src\Forge.Gui\Forge.Gui.csproj -c Release   # 0 警告 0 错误
-D:\dotnet\dotnet.exe test  tests\Forge.Gui.Tests                        # 138 个测试
+D:\dotnet\dotnet.exe test  tests\Forge.Gui.Tests                        # 197 个测试
 ```
 
 代码分工：
