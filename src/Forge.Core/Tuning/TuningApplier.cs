@@ -26,10 +26,6 @@ public static class TuningApplier
         "{\"addHooks\":[{\"target\":\"Game.Text:SetText\","
         + "\"signature\":\"System.Void Game.Text:SetText(System.String text)\"}]}";
 
-    private const string MainHookExample = "{\"mainHook\":{\"pointId\":\"pp-001\"}}";
-
-    private const string DropExample = "{\"dropPoints\":[\"pp-001\"]}";
-
     private static readonly JsonSerializerOptions ExampleJsonOptions = new()
     {
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
@@ -211,7 +207,7 @@ public static class TuningApplier
 
             var duplicate = points.FirstOrDefault(p =>
                 !string.Equals(p.Id, candidate.Id, StringComparison.OrdinalIgnoreCase)
-                && string.Equals(p.Target, candidate.Target, StringComparison.Ordinal));
+                && TargetsEqual(p.Target, candidate.Target));
             if (duplicate is null)
             {
                 continue;
@@ -261,7 +257,11 @@ public static class TuningApplier
             var target = tuning.MainHook.Target?.Trim();
             if (string.IsNullOrEmpty(pointId) && string.IsNullOrEmpty(target))
             {
-                return Invalid(sourcePath, "mainHook", "必须至少填 pointId 或 target 之一", MainHookExample);
+                return Invalid(
+                    sourcePath,
+                    "mainHook",
+                    "必须至少填 pointId 或 target 之一",
+                    BuildMainHookExample(points));
             }
 
             PatchPoint? hit;
@@ -274,7 +274,7 @@ public static class TuningApplier
             else
             {
                 mainHookField = "mainHook.target";
-                hit = points.FirstOrDefault(p => string.Equals(p.Target, target, StringComparison.Ordinal));
+                hit = points.FirstOrDefault(p => TargetsEqual(p.Target, target));
             }
 
             if (hit is null)
@@ -284,7 +284,7 @@ public static class TuningApplier
                     sourcePath,
                     mainHookField,
                     $"在 plan 中找不到补丁点「{requested}」；可用：{AvailablePoints(points)}",
-                    MainHookExample);
+                    BuildMainHookExample(points));
             }
 
             foreach (var point in points)
@@ -316,18 +316,69 @@ public static class TuningApplier
 
     private static string BuildDropExample(string? pointId)
         => string.IsNullOrWhiteSpace(pointId)
-            ? DropExample
+            ? string.Empty
             : "{\"dropPoints\":[" + JsonSerializer.Serialize(pointId, ExampleJsonOptions) + "]}";
 
     private static string BuildDropAndAddExample(string? pointId, string? target, string? signature)
     {
-        var drop = JsonSerializer.Serialize(
-            string.IsNullOrWhiteSpace(pointId) ? "pp-001" : pointId,
-            ExampleJsonOptions);
+        if (string.IsNullOrWhiteSpace(pointId))
+        {
+            return string.Empty;
+        }
+
+        var drop = JsonSerializer.Serialize(pointId, ExampleJsonOptions);
         var targetJson = JsonSerializer.Serialize(target ?? string.Empty, ExampleJsonOptions);
         var signatureJson = JsonSerializer.Serialize(signature ?? string.Empty, ExampleJsonOptions);
         return "{\"dropPoints\":[" + drop + "],\"addHooks\":[{\"target\":" + targetJson
             + ",\"signature\":" + signatureJson + "}]}";
+    }
+
+    private static string BuildMainHookExample(IReadOnlyList<PatchPoint> points)
+    {
+        var first = points.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p.Id));
+        return first is null
+            ? string.Empty
+            : "{\"mainHook\":{\"pointId\":" + JsonSerializer.Serialize(first.Id, ExampleJsonOptions) + "}}";
+    }
+
+    /// <summary>
+    /// Target 比较归一化：去掉真实 plan 里常见的程序集前缀
+    /// （如 <c>Assembly-CSharp.dll!/UIText:PushButton</c> 或 <c>[Assembly-CSharp.dll] UIText:PushButton</c>），
+    /// 只比较「类型:方法」本体；比较方调用 <see cref="TargetsEqual"/>（OrdinalIgnoreCase）。
+    /// </summary>
+    private static string NormalizeTargetForCompare(string? target)
+    {
+        if (string.IsNullOrWhiteSpace(target))
+        {
+            return string.Empty;
+        }
+
+        var value = target.Trim();
+        var separator = value.LastIndexOf("!/", StringComparison.Ordinal);
+        if (separator >= 0)
+        {
+            value = value[(separator + 2)..].Trim();
+        }
+
+        if (value.StartsWith('['))
+        {
+            var close = value.IndexOf(']');
+            if (close >= 0)
+            {
+                value = value[(close + 1)..].Trim();
+            }
+        }
+
+        return value;
+    }
+
+    private static bool TargetsEqual(string? left, string? right)
+    {
+        var normalizedLeft = NormalizeTargetForCompare(left);
+        var normalizedRight = NormalizeTargetForCompare(right);
+        return normalizedLeft.Length > 0
+            && normalizedRight.Length > 0
+            && string.Equals(normalizedLeft, normalizedRight, StringComparison.OrdinalIgnoreCase);
     }
 
     private static string SourcePathFor(string? slug)
@@ -427,9 +478,20 @@ public static class TuningApplier
         string sourcePath,
         string field,
         string problem,
-        string example)
-        => ForgeResult<TuningApplication>.Failure(ForgeError.Create(
+        string? example = null)
+    {
+        var message = $"tuning.json 校验失败（{sourcePath}）：字段 \"{field}\" {problem}。";
+        if (!string.IsNullOrWhiteSpace(example))
+        {
+            message += $"修正示例：{example}";
+        }
+
+        var suggestion = string.IsNullOrWhiteSpace(example)
+            ? $"修正 {sourcePath} 后重试；不需要微调时删除该文件即可使用默认方案。"
+            : $"按示例修正 {sourcePath} 后重试；不需要微调时删除该文件即可使用默认方案。";
+        return ForgeResult<TuningApplication>.Failure(ForgeError.Create(
             ForgeErrorCodes.ProfileInvalid,
-            $"tuning.json 校验失败（{sourcePath}）：字段 \"{field}\" {problem}。修正示例：{example}",
-            $"按示例修正 {sourcePath} 后重试；不需要微调时删除该文件即可使用默认方案。"));
+            message,
+            suggestion));
+    }
 }

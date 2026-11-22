@@ -81,7 +81,7 @@ D:\dotnet\dotnet.exe build src\Forge.Gui\Forge.Gui.csproj -c Release
 
 - 构建/安装前如果发现 `03-generate` 里的工程被你改过，界面会念出 `E_GENERATE_EDITS` 和两条路：
   按 `Alt+U` 复用你的改动继续构建，或者在确认框里选「是」用 `--force` 重新生成
-  （旧改动会备份到 `03-generate/_edits_backup/<时间>/`，不会静默丢掉）。
+  （旧改动会备份到 `<工作区>/backup/generate-edits/<时间戳>/`，不会静默丢掉）。
 - `Alt+O` 在 Ren'Py 游戏上没有「构建」这步，所以它改成生成后安装、再自检；
   中间的安装确认框默认「否」，取消后一键会说清「工程已生成，但没有安装」。
 

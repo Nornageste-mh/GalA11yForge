@@ -481,4 +481,200 @@ public sealed class TuningApplierTests
         Assert.Throws<ArgumentNullException>(() => TuningApplier.Apply(null!, new TuningDocument(), "sample-game"));
         Assert.Throws<ArgumentNullException>(() => TuningApplier.Apply(TestData.Plan(), null!, "sample-game"));
     }
+
+    [Fact]
+    public void Apply_AddHooks_NakedTargetDuplicatingPrefixedPlanTarget_ReturnsProfileError()
+    {
+        var plan = TestData.Plan();
+        plan.PatchPoints[0].Target = "Assembly-CSharp.dll!/UIText:PushButton";
+        var tuning = new TuningDocument
+        {
+            AddHooks = new List<TuningHook> { Hook("UIText:PushButton", "System.Void UIText:PushButton()") },
+        };
+
+        var result = TuningApplier.Apply(plan, tuning, "sample-game");
+
+        Assert.False(result.Ok);
+        Assert.Equal("E_PROFILE_INVALID", result.Error!.Code);
+        Assert.Contains("pp-001", result.Error.Message);
+        Assert.Contains("重复", result.Error.Message);
+        Assert.Contains("dropPoints", result.Error.Message);
+        Assert.Contains("UIText:PushButton", result.Error.Message);
+    }
+
+    [Fact]
+    public void Apply_AddHooks_PrefixedTargetDuplicatingNakedPlanTarget_ReturnsProfileError()
+    {
+        var plan = TestData.Plan();
+        plan.PatchPoints[0].Target = "UIText:PushButton";
+        var tuning = new TuningDocument
+        {
+            AddHooks = new List<TuningHook>
+            {
+                Hook("Assembly-CSharp.dll!/UIText:PushButton", "System.Void UIText:PushButton()"),
+            },
+        };
+
+        var result = TuningApplier.Apply(plan, tuning, "sample-game");
+
+        Assert.False(result.Ok);
+        Assert.Equal("E_PROFILE_INVALID", result.Error!.Code);
+        Assert.Contains("pp-001", result.Error.Message);
+        Assert.Contains("重复", result.Error.Message);
+    }
+
+    [Fact]
+    public void Apply_AddHooks_BracketPrefixedPlanTarget_IsDetectedAsDuplicate()
+    {
+        var plan = TestData.Plan();
+        plan.PatchPoints[0].Target = "[Assembly-CSharp.dll] UIText:PushButton";
+        var tuning = new TuningDocument
+        {
+            AddHooks = new List<TuningHook> { Hook("UIText:PushButton", "System.Void UIText:PushButton()") },
+        };
+
+        var result = TuningApplier.Apply(plan, tuning, "sample-game");
+
+        Assert.False(result.Ok);
+        Assert.Equal("E_PROFILE_INVALID", result.Error!.Code);
+        Assert.Contains("pp-001", result.Error.Message);
+    }
+
+    [Fact]
+    public void Apply_AddHooks_TargetComparisonIsCaseInsensitive()
+    {
+        var plan = TestData.Plan();
+        plan.PatchPoints[0].Target = "UIText:PushButton";
+        var tuning = new TuningDocument
+        {
+            AddHooks = new List<TuningHook> { Hook("uitext:pushbutton", "System.Void UIText:PushButton()") },
+        };
+
+        var result = TuningApplier.Apply(plan, tuning, "sample-game");
+
+        Assert.False(result.Ok);
+        Assert.Equal("E_PROFILE_INVALID", result.Error!.Code);
+        Assert.Contains("pp-001", result.Error.Message);
+    }
+
+    [Fact]
+    public void Apply_MainHookByTarget_MatchesWhenPlanTargetHasAssemblyPrefix()
+    {
+        var plan = TestData.Plan();
+        plan.PatchPoints[0].Target = "Assembly-CSharp.dll!/UIText:PushButton";
+        var tuning = new TuningDocument
+        {
+            MainHook = new TuningMainHook { Target = "UIText:PushButton" },
+        };
+
+        var result = TuningApplier.Apply(plan, tuning, "sample-game");
+
+        Assert.True(result.Ok);
+        Assert.Equal("pp-001", result.Value!.MainHookPointId);
+        Assert.True(result.Value.AppliedPlan!.PatchPoints[0].IsPrimary);
+    }
+
+    [Fact]
+    public void Apply_MainHookByTarget_MatchesWhenTuningTargetHasAssemblyPrefix()
+    {
+        var plan = TestData.Plan();
+        plan.PatchPoints[0].Target = "UIText:PushButton";
+        var tuning = new TuningDocument
+        {
+            MainHook = new TuningMainHook { Target = "Assembly-CSharp.dll!/UIText:PushButton" },
+        };
+
+        var result = TuningApplier.Apply(plan, tuning, "sample-game");
+
+        Assert.True(result.Ok);
+        Assert.Equal("pp-001", result.Value!.MainHookPointId);
+    }
+
+    [Fact]
+    public void Apply_MainHookByTarget_MatchesBracketPrefixedPlanTarget()
+    {
+        var plan = TestData.Plan();
+        plan.PatchPoints[0].Target = "[Assembly-CSharp.dll] UIText:PushButton";
+        var tuning = new TuningDocument
+        {
+            MainHook = new TuningMainHook { Target = "UIText:PushButton" },
+        };
+
+        var result = TuningApplier.Apply(plan, tuning, "sample-game");
+
+        Assert.True(result.Ok);
+        Assert.Equal("pp-001", result.Value!.MainHookPointId);
+    }
+
+    [Fact]
+    public void Apply_MainHookNotFound_ExampleUsesFirstAvailablePointId()
+    {
+        var plan = PlanWithSecondHook();
+        plan.PatchPoints.RemoveAt(0);
+        var tuning = new TuningDocument
+        {
+            MainHook = new TuningMainHook { PointId = "pp-999" },
+        };
+
+        var result = TuningApplier.Apply(plan, tuning, "sample-game");
+
+        Assert.False(result.Ok);
+        Assert.Contains("{\"mainHook\":{\"pointId\":\"pp-002\"}}", result.Error!.Message);
+        Assert.DoesNotContain("pp-001", result.Error.Message);
+    }
+
+    [Fact]
+    public void Apply_MainHookEmpty_ExampleUsesFirstAvailablePointId()
+    {
+        var plan = PlanWithSecondHook();
+        plan.PatchPoints.RemoveAt(0);
+        var tuning = new TuningDocument { MainHook = new TuningMainHook() };
+
+        var result = TuningApplier.Apply(plan, tuning, "sample-game");
+
+        Assert.False(result.Ok);
+        Assert.Contains("{\"mainHook\":{\"pointId\":\"pp-002\"}}", result.Error!.Message);
+        Assert.DoesNotContain("pp-001", result.Error.Message);
+    }
+
+    [Fact]
+    public void Apply_MainHookWithNoAvailablePoints_OmitsExample()
+    {
+        var plan = TestData.Plan();
+        plan.PatchPoints.Clear();
+        var tuning = new TuningDocument { MainHook = new TuningMainHook() };
+
+        var result = TuningApplier.Apply(plan, tuning, "sample-game");
+
+        Assert.False(result.Ok);
+        Assert.DoesNotContain("修正示例", result.Error!.Message);
+        Assert.DoesNotContain("pp-001", result.Error.Message);
+    }
+
+    [Fact]
+    public void Apply_DropPoints_UnknownIdExampleUsesFirstAvailablePointId()
+    {
+        var plan = PlanWithSecondHook();
+        plan.PatchPoints.RemoveAt(0);
+        var tuning = new TuningDocument { DropPoints = new List<string> { "nope" } };
+
+        var result = TuningApplier.Apply(plan, tuning, "sample-game");
+
+        Assert.False(result.Ok);
+        Assert.Contains("{\"dropPoints\":[\"pp-002\"]}", result.Error!.Message);
+        Assert.DoesNotContain("pp-001", result.Error.Message);
+    }
+
+    [Fact]
+    public void Apply_DropPoints_UnknownIdWithNoAvailablePoints_OmitsExample()
+    {
+        var plan = TestData.Plan();
+        plan.PatchPoints.Clear();
+        var tuning = new TuningDocument { DropPoints = new List<string> { "nope" } };
+
+        var result = TuningApplier.Apply(plan, tuning, "sample-game");
+
+        Assert.False(result.Ok);
+        Assert.DoesNotContain("修正示例", result.Error!.Message);
+    }
 }

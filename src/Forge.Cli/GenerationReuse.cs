@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using GalA11yForge.Core.Generation;
 using GalA11yForge.Core.Models;
@@ -135,12 +136,20 @@ internal static class GenerationReuse
         }
 
         var edited = guard.EditedFiles.Select(file => file.RelativePath).ToList();
+        var missing = guard.MissingFiles.ToList();
         var details = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["projectDirectory"] = projectDirectory,
             ["editedCount"] = edited.Count.ToString(CultureInfo.InvariantCulture),
             ["editedFiles"] = string.Join("; ", edited.Take(10)),
+            ["missingCount"] = missing.Count.ToString(CultureInfo.InvariantCulture),
+            ["missingFiles"] = string.Join("; ", missing.Take(10)),
         };
+
+        var difference = new List<string>();
+        if (edited.Count > 0) { difference.Add($"{edited.Count} 个文件被手工改过"); }
+        if (missing.Count > 0) { difference.Add($"{missing.Count} 个文件被删除/缺失"); }
+        var differenceText = difference.Count == 0 ? "内容不一致" : string.Join("、", difference);
 
         if (!force)
         {
@@ -150,7 +159,7 @@ internal static class GenerationReuse
                 : $"只想保留改动并重新构建/安装：加 --reuse；确实要重新生成：加 --force（会先把被改文件备份到 {backupHint}）。";
             return ForgeResult<string?>.Failure(ForgeError.Create(
                 ForgeErrorCodes.GenerateEdits,
-                $"生成工程里有 {edited.Count} 个文件被手工改过，和生成时记录不一致；为免覆盖你的改动，这次拒绝重新生成：{projectDirectory}。",
+                $"生成工程里{differenceText}，和生成时记录不一致；为免覆盖你的改动，这次拒绝重新生成：{projectDirectory}。",
                 suggestion,
                 details));
         }
@@ -158,9 +167,18 @@ internal static class GenerationReuse
         try
         {
             var backup = GenerationGuard.BackupEditedFiles(guard, timestamp, backupRoot);
+
+            // 只有删除、没有手改时 Core 没有文件可复制、返回 null；但仍要留下 DELETED-FILES.txt
+            // 说明哪些文件生成后被删掉，不能只报“0 个文件被手工改过”就静默重建。
+            backup ??= missing.Count > 0 ? ResolveBackupDirectory(projectDirectory, timestamp, backupRoot) : null;
             if (backup is null)
             {
                 return ForgeResult<string?>.Success(null);
+            }
+
+            if (missing.Count > 0)
+            {
+                WriteDeletedFilesNote(backup, missing);
             }
 
             // Ren'Py 生成器写盘前会预检：已存在且和旧账本指纹不一致的文件直接拒绝覆盖
@@ -265,6 +283,59 @@ internal static class GenerationReuse
         }
 
         return Path.Combine(Path.GetFullPath(backupRoot), timestamp) + Path.DirectorySeparatorChar;
+    }
+
+    /// <summary>
+    /// 只有删除、没有手改时用来算备份目录：规则与 Core 的 BackupEditedFiles 一致
+    /// （backupRoot 为空→工程内 _edits_backup；时间戳做同一套文件名清洗）。
+    /// </summary>
+    private static string ResolveBackupDirectory(string projectDirectory, string timestamp, string? backupRoot)
+    {
+        var projectRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(projectDirectory));
+        var backupBase = string.IsNullOrWhiteSpace(backupRoot)
+            ? Path.Combine(projectRoot, GenerationGuard.BackupFolderName)
+            : Path.TrimEndingDirectorySeparator(Path.GetFullPath(backupRoot));
+        return Path.Combine(backupBase, SanitizeTimestamp(timestamp));
+    }
+
+    /// <summary>与 Core 的备份时间戳清洗规则保持一致，保证清单和备份目录同源。</summary>
+    private static string SanitizeTimestamp(string? timestamp)
+    {
+        var raw = (timestamp ?? string.Empty).Trim();
+        var invalid = Path.GetInvalidFileNameChars();
+        var builder = new StringBuilder(raw.Length);
+        foreach (var ch in raw)
+        {
+            builder.Append(Array.IndexOf(invalid, ch) >= 0 || ch is '/' or '\\' ? '-' : ch);
+        }
+
+        var safe = builder.ToString().Trim().TrimEnd('.', ' ');
+        if (safe.Length == 0)
+        {
+            return "unknown";
+        }
+
+        return safe.Length <= 64 ? safe : safe[..64];
+    }
+
+    /// <summary>被删除的生成文件没有内容可备份，写一份人读清单，避免静默重建。</summary>
+    private static void WriteDeletedFilesNote(string backupDirectory, IReadOnlyList<string> missingFiles)
+    {
+        Directory.CreateDirectory(backupDirectory);
+        var builder = new StringBuilder();
+        builder.AppendLine("DELETED-FILES.txt");
+        builder.AppendLine();
+        builder.AppendLine("这些文件生成后被删除，没有原内容可以备份（文件已不存在）。");
+        builder.AppendLine("本次 --force 会按正常流程把它们重新生成；如果想保留“删除”这个改动，请改用 --reuse，不要用 --force。");
+        builder.AppendLine();
+        builder.AppendLine("被删除/缺失的文件：");
+        foreach (var relativePath in missingFiles)
+        {
+            builder.AppendLine("- " + relativePath);
+        }
+
+        var path = Path.Combine(backupDirectory, "DELETED-FILES.txt");
+        File.WriteAllText(path, builder.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
     }
 
     /// <summary>读 03-generate/generation.json；没有/坏了都返回 null，由调用方回退成“目录即工程”。</summary>

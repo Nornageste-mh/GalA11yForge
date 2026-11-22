@@ -168,6 +168,24 @@ public sealed class GenerationReuseTests : IDisposable
     }
 
     [Fact]
+    public void CheckEdits_DeletedGeneratedFileWithoutForce_ReturnsGenerateEditsNamingMissingFile()
+    {
+        var project = CreateProjectDirectory();
+        WriteManifest(project, PlanFingerprint.Compute(CreatePlan()), ("Plugin.cs", "class Plugin {}"));
+        File.Delete(Path.Combine(project, "Plugin.cs"));
+
+        var result = GenerationReuse.CheckEditsBeforeGenerate(project, force: false, "20260101-120000", out var ledgerMissing);
+
+        Assert.False(result.Ok);
+        Assert.False(ledgerMissing);
+        Assert.Equal(ForgeErrorCodes.GenerateEdits, result.Error!.Code);
+        Assert.Equal("0", result.Error.Details!["editedCount"]);
+        Assert.Equal("1", result.Error.Details["missingCount"]);
+        Assert.Contains("Plugin.cs", result.Error.Details["missingFiles"]);
+        Assert.Contains("删除", result.Error.Message);
+    }
+
+    [Fact]
     public void CheckEdits_EditedWithForce_BacksUpOutsideProjectAndMovesOriginalAway()
     {
         var project = CreateProjectDirectory();
@@ -213,6 +231,67 @@ public sealed class GenerationReuseTests : IDisposable
             Path.Combine(Path.GetFullPath(project), GenerationGuard.BackupFolderName),
             Path.GetFullPath(result.Value!),
             StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void CheckEdits_DeletedGeneratedFileWithForce_WritesDeletedFilesNote()
+    {
+        // 纯删除没有内容可备份：Core 的备份函数返回 null，但 CLI 仍要建目录并写清单，
+        // 否则用户只看到“0 个文件被手工改过”，删除这件事被静默吞掉。
+        var project = CreateProjectDirectory();
+        WriteManifest(project, PlanFingerprint.Compute(CreatePlan()), ("Plugin.cs", "class Plugin {}"));
+        File.Delete(Path.Combine(project, "Plugin.cs"));
+        var backupRoot = Path.Combine(_root, "backup", "generate-edits");
+
+        var result = GenerationReuse.CheckEditsBeforeGenerate(
+            project, force: true, "20260101-120000", out var ledgerMissing, backupRoot);
+
+        Assert.True(result.Ok);
+        Assert.False(ledgerMissing);
+        Assert.NotNull(result.Value);
+        Assert.StartsWith(Path.GetFullPath(backupRoot), Path.GetFullPath(result.Value!), StringComparison.OrdinalIgnoreCase);
+
+        var note = Path.Combine(result.Value!, "DELETED-FILES.txt");
+        Assert.True(File.Exists(note));
+        var text = File.ReadAllText(note);
+        Assert.Contains("Plugin.cs", text);
+        Assert.Contains("删除", text);
+        Assert.Contains("没有原内容可以备份", text);
+    }
+
+    [Fact]
+    public void CheckEdits_EditedAndDeletedWithForce_BacksUpOriginalsAndDeletedFilesNote()
+    {
+        // 混合场景：手改的文件备份原件，被删的文件记清单，两者必须在同一个备份目录里。
+        var project = CreateProjectDirectory();
+        WriteManifest(
+            project,
+            PlanFingerprint.Compute(CreatePlan()),
+            ("Plugin.cs", "class Plugin {}"),
+            ("Patches.cs", "class Patches {}"));
+        var edited = "class Plugin { /* 手改 */ }";
+        File.WriteAllText(Path.Combine(project, "Plugin.cs"), edited);
+        File.Delete(Path.Combine(project, "Patches.cs"));
+        var backupRoot = Path.Combine(_root, "backup", "generate-edits");
+
+        var result = GenerationReuse.CheckEditsBeforeGenerate(
+            project, force: true, "20260101-120000", out var ledgerMissing, backupRoot);
+
+        Assert.True(result.Ok);
+        Assert.False(ledgerMissing);
+        Assert.NotNull(result.Value);
+        Assert.StartsWith(Path.GetFullPath(backupRoot), Path.GetFullPath(result.Value!), StringComparison.OrdinalIgnoreCase);
+
+        var backedUp = Path.Combine(result.Value!, "Plugin.cs");
+        Assert.True(File.Exists(backedUp));
+        Assert.Equal(edited, File.ReadAllText(backedUp));
+
+        var note = Path.Combine(result.Value!, "DELETED-FILES.txt");
+        Assert.True(File.Exists(note));
+        Assert.Contains("Patches.cs", File.ReadAllText(note));
+
+        Assert.False(File.Exists(Path.Combine(project, "Plugin.cs")));
+        Assert.False(File.Exists(Path.Combine(project, "Patches.cs")));
     }
 
     [Fact]

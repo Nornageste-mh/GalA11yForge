@@ -8,13 +8,13 @@
 
 
 ## 修复轮（T18–T21，2026-11-22 15:00 后）
-- 触发：T14 真机证据链发现 generate --force 不备份、uild --force 备份被 SDK 通配编译 CS0101、diagnose 识别不了坏 csproj。
+- 触发：T14 真机证据链发现 generate --force 不备份、build --force 备份被 SDK 通配编译 CS0101、diagnose 识别不了坏 csproj。
 - 修复：Core 备份可外部根；CLI generate 闸门 + 备份移出工程树；Verify 新增 P0 generated-project-invalid 与 REPAIR「最小修改面」。
-- 复跑：dotnet build src\GalA11yForge.sln -c Release -warnaserror → 0 警告 0 错误（19.1s）；dotnet test … --no-build → **926/926 通过、0 失败、0 跳过**，日志 ull-test-suite-0.2.87-fix2.log。
+- 复跑：dotnet build src\GalA11yForge.sln -c Release -warnaserror → 0 警告 0 错误（19.1s）；dotnet test … --no-build → **926/926 通过、0 失败、0 跳过**，日志 full-test-suite-0.2.87-fix2.log。
 
 ## 修复轮 3（T22，2026-11-22 15:27 后）
 - 变更：Verify 修 N-1（repair-brief 证据引用 <工作区>/backup/generate-edits/<时间戳>/）、N-2（「最小修改面」tuning 片段改为 TuningApplier 可直接接受的形式，并补 dropPoints/追加说明）、N-3（坏 csproj 修法提示）。
-- 复跑：dotnet build src\GalA11yForge.sln -c Release -warnaserror → 0 警告 0 错误；dotnet test … -c Release → **927/927 通过、0 失败、0 跳过**（Verify 95），日志 ull-test-suite-0.2.87-fix3.log。
+- 复跑：dotnet build src\GalA11yForge.sln -c Release -warnaserror → 0 警告 0 错误；dotnet test … -c Release → **927/927 通过、0 失败、0 跳过**（Verify 95），日志 full-test-suite-0.2.87-fix3.log。
 - 真机复验：docs/iteration/12-fix3-evidence.md，5 项 PASS。
 
 
@@ -22,3 +22,8 @@
 - 变更：Verify 假修复/阶段错判/build-failed 证据；Core 删除文件检测、tuning 去重与 drop tuning_*；GUI LiveSetting 自动播报/禁用原因/AutomationId；CLI verify 未安装改 E_NOT_INSTALLED(exit 3)；生成工程模板与发布文档收口。
 - 复跑：dotnet build src\GalA11yForge.sln -c Release -warnaserror → 0 警告 0 错误；dotnet test 全解决方案 -c Release → **953/953 通过、0 失败、0 跳过**（Core 204、Verify 98、Gui 210、UnityMono 44、Generators 80、Detection 30、Ghidra 72、Cli 33、Il2Cpp 56、Build 82、Renpy 44），日志 full-test-suite-0.2.87-fix4.log。
 - 发布包：app/forge.exe SHA256=632EA238…4EF05、gui/Forge.Gui.exe=D7C6111F…BC893（批评修复后重打）。
+
+## 修复轮 5（critic round2 后，2026-11-22 17:40 后）
+- 触发：tmp/critic/round2/REPORT.md（判决 conditional_pass；P0=2：diagnose 命令漏 --workspace、重复 addHooks 未拒绝；P1=4）。
+- 变更：Verify 命令统一带 --workspace（Markdown/JSON 同源）、空工作区阶段对齐、no-speech 先 doctor；Core target 归一化后判重、错误示例动态生成；CLI 纯删除 --force 写 DELETED-FILES.txt；docs/18 工作流口径修正。
+- 复跑：dotnet build src\GalA11yForge.sln -c Release -warnaserror → 0 警告 0 错误（29.7s）；dotnet test 全解决方案 -c Release → **969/969 通过、0 失败、0 跳过**（Core 216、Verify 99、Gui 210、UnityMono 44、Generators 80、Detection 30、Ghidra 72、Cli 36、Il2Cpp 56、Build 82、Renpy 44），日志 full-test-suite-0.2.87-fix5.log，代码基线 commit 待补（见 docs/139）。

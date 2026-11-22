@@ -1685,7 +1685,7 @@ internal static class PipelineCommands
 
         if (!string.IsNullOrWhiteSpace(edits.Value))
         {
-            stdout.WriteLine($"[备份] 已把原有/被改动的生成文件备份到：{edits.Value}（原文件已移走）；接下来重新生成。");
+            stdout.WriteLine($"[备份] 已把改动备份到：{edits.Value}（被改文件已移走；只有删除的情况见 DELETED-FILES.txt）；接下来重新生成。");
         }
     }
 

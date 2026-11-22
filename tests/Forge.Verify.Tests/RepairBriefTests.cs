@@ -29,9 +29,11 @@ public sealed class RepairBriefTests
         Assert.True(result.Ok, result.Error?.Message);
         var brief = result.Value!;
         Assert.Equal(Slug, brief.GameSlug);
-        Assert.Equal("detect", brief.Stage);
+        // 空工作区：00-detect 由 analyze 自动补齐，阶段与下一步命令都按「分析」算。
+        Assert.Equal("analyze", brief.Stage);
         Assert.Null(brief.Engine);
         Assert.False(string.IsNullOrWhiteSpace(brief.GeneratedAtUtc));
+        Assert.Contains("卡住阶段：analyze", RepairBriefBuilder.ToMarkdown(brief), StringComparison.Ordinal);
 
         var problem = Assert.Single(brief.Problems);
         Assert.Equal("pipeline-incomplete", problem.Id);
@@ -46,6 +48,54 @@ public sealed class RepairBriefTests
         Assert.StartsWith("forge analyze", brief.NextCommands[0], StringComparison.Ordinal);
         Assert.DoesNotContain(brief.NextCommands, command => command.Contains("forge detect", StringComparison.Ordinal));
         Assert.Contains(brief.Unverified, item => item.Contains("人耳听感", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Build_commands_always_pass_workspace_in_json_and_markdown()
+    {
+        using var scene = new Scene();
+        scene.WriteStandardPipeline(writeBuild: false);
+
+        var result = RepairBriefBuilder.Build(scene.Input());
+
+        Assert.True(result.Ok, result.Error?.Message);
+        var brief = result.Value!;
+        var expected = "--workspace \"" + ExpectedWorkspaceArgument(scene) + "\"";
+
+        var json = RepairBriefBuilder.ToJson(brief);
+        using var document = JsonDocument.Parse(json);
+        var commands = new List<string>();
+        foreach (var command in document.RootElement.GetProperty("nextCommands").EnumerateArray())
+        {
+            commands.Add(command.GetString()!);
+        }
+
+        foreach (var problem in document.RootElement.GetProperty("problems").EnumerateArray())
+        {
+            foreach (var name in new[] { "rerunCommands", "acceptanceCommands" })
+            {
+                foreach (var command in problem.GetProperty(name).EnumerateArray())
+                {
+                    commands.Add(command.GetString()!);
+                }
+            }
+        }
+
+        // 每条 next/rerun/acceptance 命令都必须写回诊断时的工作区，否则会跑到默认工作区假成功。
+        Assert.NotEmpty(commands);
+        foreach (var command in commands)
+        {
+            Assert.StartsWith("forge ", command, StringComparison.Ordinal);
+            Assert.Contains(expected, command, StringComparison.Ordinal);
+        }
+
+        var markdown = RepairBriefBuilder.ToMarkdown(brief);
+        foreach (var command in commands)
+        {
+            Assert.Contains(command, markdown, StringComparison.Ordinal);
+        }
+
+        Assert.Contains(expected, markdown, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -442,10 +492,14 @@ public sealed class RepairBriefTests
         Assert.Null(problem.TuningSnippet);
         Assert.Contains(problem.Evidence, item => item.Contains("有效朗读：0", StringComparison.Ordinal));
         Assert.Contains(problem.Evidence, item => item.Contains("没有可直接替换的 mainHook", StringComparison.Ordinal));
+        // 先确认 TTS 后端再换钩子：doctor 必须是第一条重跑命令。
+        Assert.StartsWith("forge doctor --json", problem.RerunCommands[0], StringComparison.Ordinal);
+        Assert.Contains(problem.RerunCommands, command => command.Contains("--workspace", StringComparison.Ordinal));
         Assert.Contains(problem.RerunCommands, command => command.Contains("forge build --reuse", StringComparison.Ordinal));
         Assert.Contains(problem.RerunCommands, command => command.Contains("forge install", StringComparison.Ordinal));
         Assert.Contains(problem.RerunCommands, command => command.Contains("forge verify", StringComparison.Ordinal));
         Assert.Contains(problem.AcceptanceCommands, command => command.Contains("forge install", StringComparison.Ordinal));
+        Assert.Contains(problem.Causes, item => item.Contains("先跑 `forge doctor --json`", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -825,6 +879,19 @@ public sealed class RepairBriefTests
     };
 
     /// <summary>临时工作区 + 游戏目录，按 CLI 的落盘约定写阶段产物（games/&lt;slug&gt;/0X-stage/xxx.json）。</summary>
+    /// <summary>命令里的工作区绝对路径：用户目录部分按实现约定换成 %USERPROFILE%（不泄露用户名）。</summary>
+    private static string ExpectedWorkspaceArgument(Scene scene)
+    {
+        var full = Path.GetFullPath(scene.Workspace);
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (home.Length > 0 && full.StartsWith(home, StringComparison.OrdinalIgnoreCase))
+        {
+            return "%USERPROFILE%" + full[home.Length..];
+        }
+
+        return full;
+    }
+
     private sealed class Scene : IDisposable
     {
         private readonly TempFolder _temp;

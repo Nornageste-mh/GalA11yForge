@@ -292,11 +292,15 @@ public static class RepairBriefBuilder
         var state = new BriefState(workspaceRoot, slug, input, workspace)
         {
             GameArg = DescribeGameArgument(input.GamePath),
+            WorkspaceArg = DescribeWorkspaceArgument(workspaceRoot),
             VerifyCommand = string.Empty,
         };
+        // 所有命令都带 --workspace：diagnose 诊断的是哪个工作区，照抄命令就必须写回哪个工作区，
+        // 否则会落到默认工作区（%LOCALAPPDATA%\GalA11yForge）造成「命令成功但游戏没变」的假成功。
+        var workspaceArgument = " --workspace " + state.WorkspaceArg;
         state.VerifyCommand = input.SpeechLogPath is null
-            ? "forge verify --game " + state.GameArg
-            : "forge verify --game " + state.GameArg + " --speech-log " + DescribePathArgument(input.SpeechLogPath);
+            ? "forge verify --game " + state.GameArg + workspaceArgument
+            : "forge verify --game " + state.GameArg + workspaceArgument + " --speech-log " + DescribePathArgument(input.SpeechLogPath);
 
         var brief = state.Brief;
         brief.GeneratedAtUtc = DateTimeOffset.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
@@ -418,7 +422,11 @@ public static class RepairBriefBuilder
         if (state.MissingStages.Count > 0)
         {
             state.EarliestMissingStage = StageOrder[state.MissingStages[0]];
-            state.Brief.Stage = state.EarliestMissingStage.StageLabel;
+            // 00-detect/detect.json 由 forge analyze 自动写入：空工作区若把阶段写成「detect」，
+            // 下一步命令却是 forge analyze，会让人以为漏了一个阶段。阶段与命令统一按「分析」算。
+            state.Brief.Stage = state.EarliestMissingStage.Stage == PipelineStage.Detect
+                ? StageOrder.First(entry => entry.Stage == PipelineStage.Analyze).StageLabel
+                : state.EarliestMissingStage.StageLabel;
         }
 
         var pipelineIndexes = state.MissingStages.Where(index => !(buildHandled && index == 4)).ToList();
@@ -1393,7 +1401,7 @@ public static class RepairBriefBuilder
                 {
                     Id = "hooks-mounted-no-speech",
                     Severity = "P0",
-                    Title = "钩子挂上了，但日志里没有一行有效朗读",
+                    Title = "钩子挂上了，但日志里没有一行有效朗读（先确认语音后端）",
                     FixKind = mainHookSnippet is not null ? "tuning" : "code",
                 };
                 problem.Evidence.Add("钩子挂载：" + mounted.ToString(CultureInfo.InvariantCulture) + " 行");
@@ -1406,15 +1414,18 @@ public static class RepairBriefBuilder
 
                 problem.Evidence.Add("错误行：" + summary.ErrorLines.ToString(CultureInfo.InvariantCulture));
                 problem.Evidence.Add(logLine);
+                problem.Evidence.Add("先确认语音后端：`forge doctor --json` 会检查 Tolk/NVDA/争渡/SAPI 等后端是否可用；后端不可用时换 mainHook 也不会出声。");
+                problem.Causes.Add("语音后端不可用（Tolk/NVDA/争渡/SAPI 都没有真正出声）——先跑 `forge doctor --json` 确认后端。");
                 problem.Causes.Add("钩子目标的方法没有 string 参数（只能计数，读不到文本）。");
-                problem.Causes.Add("语音后端不可用（Tolk/NVDA/争渡/SAPI 都没有真正出声）。");
-                problem.Causes.Add("mainHook 选错，挂到了对话框/菜单而不是正文。");
+                problem.Causes.Add("mainHook 选错，挂到了对话框/菜单而不是正文（只有确认后端可用后才值得换）。");
                 if (mainHookSnippet is null)
                 {
                     problem.Evidence.Add("没有可直接替换的 mainHook 候选：先重跑 forge analyze/plan，确认识别结果里有正文（Dialogue）候选；若候选正常，再查语音后端是否真的出声。");
                 }
 
                 problem.TuningSnippet = mainHookSnippet;
+                // 先 doctor 确认后端，再换钩子：两条路都要在重跑命令里看得见。
+                problem.RerunCommands.Add(state.DoctorCommand);
                 if (mainHookSnippet is not null)
                 {
                     AddSpeechRerunCommands(problem, state, hasSnippet: true);
@@ -2191,6 +2202,22 @@ public static class RepairBriefBuilder
     private static string DescribePathArgument(string path) => Quote(AnonymizeUserPath(path.Trim()));
 
     /// <summary>
+    /// 命令里的 --workspace 必须是诊断时用的工作区绝对路径，否则命令会跑到默认工作区。
+    /// 用户目录部分用 %USERPROFILE%/$HOME 代替，命令仍可复制执行且不泄露用户名。
+    /// </summary>
+    private static string DescribeWorkspaceArgument(string workspaceRoot)
+    {
+        try
+        {
+            return Quote(AnonymizeUserPath(Path.GetFullPath(workspaceRoot)));
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return Quote(workspaceRoot);
+        }
+    }
+
+    /// <summary>
     /// 命令里的路径若在用户目录下，用 %USERPROFILE% / $HOME 代替用户名：
     /// 命令仍可复制执行，但不会把用户名写进简报。
     /// </summary>
@@ -2353,6 +2380,9 @@ public static class RepairBriefBuilder
 
         public string GameArg { get; set; } = "\"<游戏目录>\"";
 
+        /// <summary>绝对工作区路径（带双引号、空格安全；用户目录用 %USERPROFILE%/$HOME 代替用户名）。</summary>
+        public string WorkspaceArg { get; set; } = "\"<工作区>\"";
+
         public string VerifyCommand { get; set; } = string.Empty;
 
         public bool NeedsBuild { get; set; } = true;
@@ -2379,13 +2409,15 @@ public static class RepairBriefBuilder
 
         public string? ProjectDirectory { get; set; }
 
-        public string BuildCommand => "forge build --game " + GameArg;
+        public string BuildCommand => "forge build --game " + GameArg + " --workspace " + WorkspaceArg;
 
-        public string BuildReuseCommand => "forge build --reuse --game " + GameArg;
+        public string BuildReuseCommand => "forge build --reuse --game " + GameArg + " --workspace " + WorkspaceArg;
 
-        public string InstallCommand => "forge install --game " + GameArg;
+        public string InstallCommand => "forge install --game " + GameArg + " --workspace " + WorkspaceArg;
 
-        public string Command(string verb) => "forge " + verb + " --game " + GameArg;
+        public string Command(string verb) => "forge " + verb + " --game " + GameArg + " --workspace " + WorkspaceArg;
+
+        public string DoctorCommand => "forge doctor --json --workspace " + WorkspaceArg;
 
         public string StageDir(PipelineStage stage) => Workspace.StageDirectory(Slug, stage);
 
