@@ -159,7 +159,7 @@ internal static class GenerationReuse
                 : $"只想保留改动并重新构建/安装：加 --reuse；确实要重新生成：加 --force（会先把被改文件备份到 {backupHint}）。";
             return ForgeResult<string?>.Failure(ForgeError.Create(
                 ForgeErrorCodes.GenerateEdits,
-                $"生成工程里{differenceText}，和生成时记录不一致；为免覆盖你的改动，这次拒绝重新生成：{projectDirectory}。",
+                $"生成工程里 {differenceText}，和生成时记录不一致；为免覆盖你的改动，这次拒绝重新生成：{projectDirectory}。",
                 suggestion,
                 details));
         }
