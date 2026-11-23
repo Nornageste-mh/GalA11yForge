@@ -1,0 +1,17 @@
+[PASS] version --json parses :: exit=0
+[PASS] baseline detect exit0 :: exit=0
+[PASS] baseline analyze exit0 :: exit=0
+[PASS] baseline plan exit0 :: exit=0
+[PASS] baseline generate exit0 :: exit=0
+[PASS] plan.json patchPoint.signature is pure Cecil signature :: signature=System.Void UIText::AnimateText(TMPro.TextMeshProUGUI targetText, System.String text, System.Single duration, UIText/CharaStatus charaStatus, System.Int32 Num)
+[PASS] bare signature accepted (plan exit0) :: exit=0
+[PASS] trailing garbage after ) rejected :: exit=2
+[PASS] duplicate addHooks rejected with dropPoints guidance :: exit=2
+[PASS] corrupt csproj build exit5 :: exit=5
+[PASS] diagnose P0 generated-project-invalid first :: exit=5 first=generated-project-invalid/P0
+[PASS] diagnose after workspace copy finds P0 :: exit=5
+[PASS] REPAIR prefix points to actual exe path :: exit=5
+[PASS] build exit0 :: exit=0
+[PASS] install exit0 :: exit=0
+[PASS] install --force exit0 :: exit=0
+[PASS] install --force then rollback restores baseline tree :: exit=0 filesAfterForce=234 diff=0

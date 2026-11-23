@@ -1,0 +1,4 @@
+[完成] 已安装：23 个文件操作，备份在 C:\Users\user\AppData\Local\Temp\ga-r6pkg-ws\backup\dep-20261123-062820-009c27d6d。
+  安装清单：C:\Users\user\AppData\Local\Temp\ga-r6pkg-ws\games\ga-r6pkg-game\05-deploy\install-manifest.json
+  下一步：启动游戏人工确认能读；然后 forge verify；出问题用 forge verify --rollback 回滚。
+

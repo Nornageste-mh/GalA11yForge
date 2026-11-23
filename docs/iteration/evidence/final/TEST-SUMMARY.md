@@ -60,3 +60,11 @@
 - CLI 黑盒证据：`docs/iteration/evidence/tuning-loop-round5/`（clone exe，17/17 PASS）。
 - 发布包（round5 收口后重打）：`releases/v0.2.87/GalA11yForge-v0.2.87-win-x64.zip` = 129,780,212B、SHA256 `66960733C6E0B53CD3B768445E5C22EB44B5881B67AD889BD80C24D63BCB2015`；`app/forge.exe` = `9CF442324A47372CB44F941A040A061624FA72D34C512479932FAC0DDB393866`，`gui/Forge.Gui.exe` = `07EBDB4AFF337FACEC7ADCA227E6197F0E5DE91EF14EBF76D125362CAAC4FD92`；98 校验对象、100 文件条目、0 bad。
 - 代码基线：commit `04ee915`（在 `528b145` 之上）。
+
+## 修复轮 6（2026-11-23，critic round6 收口）
+
+- round6 判决：fail（P0=0、P1×3、P2×5、P3×1）；修复见 `docs/iteration/20-round6-fixes.md`。
+- 全量：**1014/1014 通过、0 失败、0 跳过**（UnityMono 44、Verify 103、Detection 30、Generators 80、Core 234、Gui 210、Cli 58、Ghidra 72、Il2Cpp 56、Renpy 44、Build 83）；`-warnaserror` 0 警告 0 错误；日志 `full-test-suite-0.2.87-fix9.log`。
+- 新增回归：`--force` 重装后回滚回最初基线、签名纯 Cecil/尾随内容拒绝、7 个错误示例可原样 apply、problems P0 排序、改名 exe 前缀、工作区复制、version --json 等。
+- 代码基线 commit `2cdb303`（其上 `54848ab` 为文档）；发布包 `app/forge.exe` `1055A6BD…4028A0`、`gui/Forge.Gui.exe` `07EBDB4A…4AC4FD92`；整包 129,785,954B、SHA256 `674B0B34C0D7873E9CE2FC212C4C2FCEF0FE8DA8BF30C95AC6CED9E912C735BD`。
+- 证据：clone 黑盒 `evidence/tuning-loop-round6/`（30/30 PASS）、发布包黑盒 `evidence/tuning-loop-round6-pkg/`（17/17 PASS）。

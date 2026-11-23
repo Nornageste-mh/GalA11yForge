@@ -1,0 +1,87 @@
+[
+  {
+    "Check": "version --json parses",
+    "Pass": true,
+    "Detail": "exit=0"
+  },
+  {
+    "Check": "baseline detect exit0",
+    "Pass": true,
+    "Detail": "exit=0"
+  },
+  {
+    "Check": "baseline analyze exit0",
+    "Pass": true,
+    "Detail": "exit=0"
+  },
+  {
+    "Check": "baseline plan exit0",
+    "Pass": true,
+    "Detail": "exit=0"
+  },
+  {
+    "Check": "baseline generate exit0",
+    "Pass": true,
+    "Detail": "exit=0"
+  },
+  {
+    "Check": "plan.json patchPoint.signature is pure Cecil signature",
+    "Pass": true,
+    "Detail": "signature=System.Void UIText::AnimateText(TMPro.TextMeshProUGUI targetText, System.String text, System.Single duration, UIText/CharaStatus charaStatus, System.Int32 Num)"
+  },
+  {
+    "Check": "bare signature accepted (plan exit0)",
+    "Pass": true,
+    "Detail": "exit=0"
+  },
+  {
+    "Check": "trailing garbage after ) rejected",
+    "Pass": true,
+    "Detail": "exit=2"
+  },
+  {
+    "Check": "duplicate addHooks rejected with dropPoints guidance",
+    "Pass": true,
+    "Detail": "exit=2"
+  },
+  {
+    "Check": "corrupt csproj build exit5",
+    "Pass": true,
+    "Detail": "exit=5"
+  },
+  {
+    "Check": "diagnose P0 generated-project-invalid first",
+    "Pass": true,
+    "Detail": "exit=5 first=generated-project-invalid/P0"
+  },
+  {
+    "Check": "diagnose after workspace copy finds P0",
+    "Pass": true,
+    "Detail": "exit=5"
+  },
+  {
+    "Check": "REPAIR prefix points to actual exe path",
+    "Pass": true,
+    "Detail": "exit=5"
+  },
+  {
+    "Check": "build exit0",
+    "Pass": true,
+    "Detail": "exit=0"
+  },
+  {
+    "Check": "install exit0",
+    "Pass": true,
+    "Detail": "exit=0"
+  },
+  {
+    "Check": "install --force exit0",
+    "Pass": true,
+    "Detail": "exit=0"
+  },
+  {
+    "Check": "install --force then rollback restores baseline tree",
+    "Pass": true,
+    "Detail": "exit=0 filesAfterForce=234 diff=0"
+  }
+]
