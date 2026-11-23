@@ -1,0 +1,13 @@
+[完成] 已生成补丁工程 Demo：C:\Users\user\AppData\Local\Temp\ga-r5pkg-ws\games\fivedays\03-generate（27 个文件）。
+    Fivedays.A11y.csproj  插件工程（netstandard2.1，BepInEx 5 / HarmonyX）
+    Hooks/Hook_hook_001.cs  Hook：UIText::AnimateText
+    Hooks/Hook_hook_002.cs  Hook：UIText::DOText
+    Hooks/Hook_hook_003.cs  Hook：UIText::Choice
+    Hooks/Hook_hook_004.cs  Hook：UIText::HandleMessageText
+    Hooks/Hook_hook_005.cs  Hook：UIText::HandleMainText
+    Hooks/Hook_hook_006.cs  Hook：UIText::PushButton
+    NOTICE.md  第三方来源与许可
+    Platform/A11yHost.cs  内嵌语音桥（Framework/contract/A11yHost.cs）
+    Platform/ChoiceReader.cs  选项朗读与数字键选择通道（选项期间游戏禁用鼠标，必须由补丁代选）
+  下一步：forge build（Unity Mono 需要 BepInEx 离线包）→ forge install → forge verify。
+

@@ -1,0 +1,87 @@
+[
+  {
+    "Check": "baseline detect exit0",
+    "Pass": true,
+    "Detail": "exit=0"
+  },
+  {
+    "Check": "baseline analyze exit0",
+    "Pass": true,
+    "Detail": "exit=0"
+  },
+  {
+    "Check": "baseline plan exit0",
+    "Pass": true,
+    "Detail": "exit=0"
+  },
+  {
+    "Check": "baseline generate exit0",
+    "Pass": true,
+    "Detail": "exit=0"
+  },
+  {
+    "Check": "lowercase addHooks target rejected with real-case example",
+    "Pass": true,
+    "Detail": "exit=2 canonical=UIText:AnimateText lower=uitext:animatetext"
+  },
+  {
+    "Check": "drop-all rejected with evidence signature example",
+    "Pass": true,
+    "Detail": "exit=2"
+  },
+  {
+    "Check": "mainHook without text parameter warns polling fallback",
+    "Pass": true,
+    "Detail": "exit=0"
+  },
+  {
+    "Check": "undefined %VAR% rejected, no directory created",
+    "Pass": true,
+    "Detail": "exit=2"
+  },
+  {
+    "Check": "broken csproj build exit5",
+    "Pass": true,
+    "Detail": "exit=5"
+  },
+  {
+    "Check": "diagnose P0 generated-project-invalid exit5",
+    "Pass": true,
+    "Detail": "exit=5 id=generated-project-invalid"
+  },
+  {
+    "Check": "REPAIR.md documents cmd variable mapping",
+    "Pass": true,
+    "Detail": "need %USERPROFILE%/%LOCALAPPDATA%/%TEMP% + PowerShell"
+  },
+  {
+    "Check": "PowerShell repair command executes (no CommandNotFound)",
+    "Pass": true,
+    "Detail": "exit=0 cmd=& \"$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\releases\\v0.2.87\\app\\forge.exe\" build --game \"$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\out\\iteration-e2e\\games\\fivedays\" --workspace \"$env:USERPROFILE\\AppData\\Local\\Temp\\ga-r5pkg-ws\" --force"
+  },
+  {
+    "Check": "cmd repair command not syntax-error",
+    "Pass": true,
+    "Detail": "exit=0 cmd=\"%USERPROFILE%\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\releases\\v0.2.87\\app\\forge.exe\" build --game \"%USERPROFILE%\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\out\\iteration-e2e\\games\\fivedays\" --workspace \"%USERPROFILE%\\AppData\\Local\\Temp\\ga-r5pkg-ws\" --force"
+  },
+  {
+    "Check": "doctor speech-backend uses verify probe wording",
+    "Pass": true,
+    "Detail": "exit=0"
+  },
+  {
+    "Check": "install exit0",
+    "Pass": true,
+    "Detail": "exit=0"
+  },
+  {
+    "Check": "verify report no longer claims 通过 for pass_with_skips",
+    "Pass": true,
+    "Detail": "exit=5"
+  },
+  {
+    "Check": "rollback exit0",
+    "Pass": true,
+    "Detail": "exit=0"
+  }
+]

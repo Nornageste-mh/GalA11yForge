@@ -1,0 +1,8 @@
+[备份] 已把改动备份到：C:\Users\user\AppData\Local\Temp\ga-r5pkg-ws\backup\generate-edits\20261123-112318（被改文件已移走；只有删除的情况见 DELETED-FILES.txt）；接下来重新生成。
+[完成] 构建完成：C:\Users\user\AppData\Local\Temp\ga-r5pkg-ws\work\build-20261123-032318-35f23f46（1 个产物）。
+    C:\Users\user\AppData\Local\Temp\ga-r5pkg-ws\work\build-20261123-032318-35f23f46\Fivedays.A11y.dll
+  日志：C:\Users\user\AppData\Local\Temp\ga-r5pkg-ws\logs\build-20261123-032319-3a65ecb0.log
+  下一步：forge install（需要 BepInEx 离线包）→ forge verify。
+
+EXIT=0
+CMD=& "$env:USERPROFILE\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\releases\v0.2.87\app\forge.exe" build --game "$env:USERPROFILE\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\out\iteration-e2e\games\fivedays" --workspace "$env:USERPROFILE\AppData\Local\Temp\ga-r5pkg-ws" --force

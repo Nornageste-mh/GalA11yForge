@@ -58,3 +58,5 @@
 - 复跑：`dotnet build src\GalA11yForge.sln -c Release -warnaserror` → 0 警告 0 错误；`dotnet test src\GalA11yForge.sln -c Release --no-build` → **987/987 通过、0 失败、0 跳过**（Core 229、Verify 100、Gui 210、UnityMono 44、Generators 80、Detection 30、Ghidra 72、Cli 40、Il2Cpp 56、Build 82、Renpy 44）；日志 `full-test-suite-0.2.87-fix8.log`。
 - 新增回归：大小写绕过拒绝、mainHook 无文本告警、签名错误示例带 dropPoints、`RepairBrief` 命令前缀/排序、`%VAR%` 未定义报错、junction（既有）等。
 - CLI 黑盒证据：`docs/iteration/evidence/tuning-loop-round5/`（clone exe，17/17 PASS）。
+- 发布包（round5 收口后重打）：`releases/v0.2.87/GalA11yForge-v0.2.87-win-x64.zip` = 129,780,212B、SHA256 `66960733C6E0B53CD3B768445E5C22EB44B5881B67AD889BD80C24D63BCB2015`；`app/forge.exe` = `9CF442324A47372CB44F941A040A061624FA72D34C512479932FAC0DDB393866`，`gui/Forge.Gui.exe` = `07EBDB4AFF337FACEC7ADCA227E6197F0E5DE91EF14EBF76D125362CAAC4FD92`；98 校验对象、100 文件条目、0 bad。
+- 代码基线：commit `04ee915`（在 `528b145` 之上）。

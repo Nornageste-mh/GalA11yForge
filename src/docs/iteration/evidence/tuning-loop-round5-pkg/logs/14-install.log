@@ -1,0 +1,4 @@
+[完成] 已安装：23 个文件操作，备份在 C:\Users\user\AppData\Local\Temp\ga-r5pkg-ws\backup\dep-20261123-032352-0e7a6a849。
+  安装清单：C:\Users\user\AppData\Local\Temp\ga-r5pkg-ws\games\fivedays\05-deploy\install-manifest.json
+  下一步：启动游戏人工确认能读；然后 forge verify；出问题用 forge verify --rollback 回滚。
+

@@ -32,7 +32,7 @@
 
 - 全解决方案 `build -warnaserror`：0 警告 0 错误。
 - `dotnet test`：**987/987 通过、0 失败、0 跳过**（Core 229、Verify 100、Gui 210、UnityMono 44、Generators 80、Detection 30、Ghidra 72、Cli 40、Il2Cpp 56、Build 82、Renpy 44）；日志 `docs/iteration/evidence/final/full-test-suite-0.2.87-fix8.log`。
-- CLI 黑盒证据 `tmp/qa-round5.ps1` → **17/17 PASS**，证据 `docs/iteration/evidence/tuning-loop-round5/`：
+- CLI 黑盒证据 `tmp/qa-round5.ps1` → **17/17 PASS**，证据 `docs/iteration/evidence/tuning-loop-round5/`；最终发布包用 `tmp/qa-round5-pkg.ps1` 复跑 → **17/17 PASS**，证据 `docs/iteration/evidence/tuning-loop-round5-pkg/`（包内 exe，含 REPAIR 的 PowerShell 与 cmd 命令实际执行）：
   - 小写 target → exit2，消息含“大小写”与真实写法 `UIText:AnimateText`；
   - drop-all → exit2，“至少保留一个钩子”+ 真实证据签名示例；
   - mainHook=hook-002 → exit0 且有“轮询兜底”提示；

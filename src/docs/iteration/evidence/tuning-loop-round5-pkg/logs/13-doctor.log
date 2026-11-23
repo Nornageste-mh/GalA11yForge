@@ -1,0 +1,14 @@
+[完成] 环境检查通过。
+  workspace: C:\Users\user\AppData\Local\Temp\ga-r5pkg-ws
+  toolVersion: 0.2.87.0
+  通过 dotnet-runtime：当前运行时 8.0.11；要求 .NET 8 或更高。
+  通过 workspace：工作区可写：C:\Users\user\AppData\Local\Temp\ga-r5pkg-ws
+  通过 adapters：内置适配器 3 个（unity_mono、unity_il2cpp、renpy）；未找到适配器注册表：C:\Users\user\AppData\Local\Temp\ga-r5pkg-ws\adapters\adapter.json。
+  通过 reports：报告目录：C:\Users\user\AppData\Local\Temp\ga-r5pkg-ws\reports；flow 日志：C:\Users\user\AppData\Local\Temp\ga-r5pkg-ws\reports\flow.jsonl
+  通过 ghidra：可选：已找到 Ghidra 12.1.4（D:\ghidra_12.1.4_PUBLIC，来源 env:GHIDRA_INSTALL_DIR）。
+  通过 bepinex-bundle：可选：已找到 BepInEx 包 C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\releases\v0.2.87\app\bepinex\BepInEx_win_x64_5.4.23.5.zip；Mono 的 build/install 会自动使用它。
+  通过 bepinex6-bundle：可选：已找到 BepInEx 6 包 C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\releases\v0.2.87\app\bepinex6\BepInEx_win_x64_6.0.0-be.788.zip；IL2CPP 的 install 会自动使用它。
+  未检出 japanese-voice：可选：系统没有日语语音；日语台词会被按中文/英文念，或读不出来。可在 Windows 设置里的“时间和语言 → 语音”安装日语语音后重试。
+  通过 speech-backend：Tolk：没有（未找到 Tolk.dll；Tolk 后端不可用。）；NVDA：没有（NVDA 进程运行中，但未找到 nvdaControllerClient*.dll。）；争渡：可用（争渡进程运行中，且找到 ZDSRAPI DLL。）；SAPI5：可用（注册表中共找到 5 个 SAPI voice token（未校验语言与音质）。）（只读探测：进程、DLL 与注册表；不加载、不实际发声。与 forge verify 的 e-01 口径一致。）
+  通过 framework-source：可选：已找到 Framework 源（C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\releases\v0.2.87\Framework，Speech.cs=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\releases\v0.2.87\Framework\platform\Speech.cs）；从源码运行生成器的测试会用到它。
+
