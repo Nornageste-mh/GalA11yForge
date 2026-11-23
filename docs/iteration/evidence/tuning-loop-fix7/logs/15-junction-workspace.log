@@ -1,0 +1,3 @@
+错误 [E_PATH_UNSAFE]：路径中包含符号链接/联接点：C:\Users\user\AppData\Local\Temp\ga-fix7-junction-link
+建议：把工作区放到普通目录（不要用 junction/symlink），以免绕过“工作区不能写进游戏目录”的保护。
+

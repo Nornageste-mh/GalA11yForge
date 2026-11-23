@@ -61,6 +61,28 @@ public static partial class PathSafety
         return fullPath;
     }
 
+    /// <summary>
+    /// 拒绝路径链上的符号链接/junction（reparse point）：否则“看起来在工作区内”的路径可能实际指向游戏目录，
+    /// 绕过 <see cref="EnsureWriteAllowed"/> 的纯词法比较。工作区根创建/使用前必须调用。
+    /// </summary>
+    public static void EnsureNoReparsePointsInPath(string path)
+    {
+        var current = new DirectoryInfo(Path.GetFullPath(path));
+        while (current is not null)
+        {
+            if (current.Exists
+                && (current.Attributes & FileAttributes.ReparsePoint) != 0)
+            {
+                throw new ForgePathException(ForgeError.Create(
+                    ForgeErrorCodes.PathUnsafe,
+                    $"路径中包含符号链接/联接点：{current.FullName}",
+                    "把工作区放到普通目录（不要用 junction/symlink），以免绕过“工作区不能写进游戏目录”的保护。"));
+            }
+
+            current = current.Parent;
+        }
+    }
+
     /// <summary>把安全相对路径解析到 root 下；绝对路径、盘符、.. 一律拒绝。</summary>
     public static string ResolveUnder(string root, string relativePath)
     {

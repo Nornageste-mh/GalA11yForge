@@ -40,6 +40,7 @@ internal static class DiagnoseCommand
             GamePath = gamePath,
             SpeechLogPath = options.SpeechLogPath,
             Advanced = options.Advanced,
+            ForgeExecutablePath = ResolveForgeExecutablePath(),
         };
 
         var built = RepairBriefBuilder.Build(input);
@@ -127,6 +128,24 @@ internal static class DiagnoseCommand
         string.IsNullOrWhiteSpace(options.WorkspacePath)
             ? ForgeWorkspace.DefaultRootPath
             : Path.GetFullPath(options.WorkspacePath);
+
+    /// <summary>
+    /// 找当前 forge.exe（发布包是 app\forge.exe）：优先 Environment.ProcessPath，
+    /// 退到 AppContext.BaseDirectory 下的 forge.exe，再不行返回 null（简报里命令前缀退回 forge）。
+    /// </summary>
+    private static string? ResolveForgeExecutablePath()
+    {
+        var process = Environment.ProcessPath;
+        if (!string.IsNullOrWhiteSpace(process)
+            && string.Equals(Path.GetFileNameWithoutExtension(process), "forge", StringComparison.OrdinalIgnoreCase)
+            && File.Exists(process))
+        {
+            return process;
+        }
+
+        var candidate = Path.Combine(AppContext.BaseDirectory, "forge.exe");
+        return File.Exists(candidate) ? candidate : null;
+    }
 
     private static string? ResolveGamePath(CliOptions options)
     {

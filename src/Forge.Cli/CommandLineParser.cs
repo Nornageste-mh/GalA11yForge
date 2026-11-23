@@ -219,16 +219,16 @@ public static class CommandLineParser
             Options = new CliOptions
             {
                 Command = parsedCommand,
-                GamePath = game,
-                OutputPath = output,
-                WorkspacePath = workspace,
+                GamePath = ExpandPath(game),
+                OutputPath = ExpandPath(output),
+                WorkspacePath = ExpandPath(workspace),
                 Json = json,
                 DryRun = dryRun,
                 Verbose = verbose,
                 Advanced = advanced,
-                BepInExPath = bepInEx,
-                SpeechRuntimePath = speechRuntime,
-                SpeechLogPath = speechLog,
+                BepInExPath = ExpandPath(bepInEx),
+                SpeechRuntimePath = ExpandPath(speechRuntime),
+                SpeechLogPath = ExpandPath(speechLog),
                 Rollback = rollback,
                 Force = force,
                 Reuse = reuse,
@@ -257,6 +257,13 @@ public static class CommandLineParser
         "version" => CliCommand.Version,
         _ => CliCommand.None,
     };
+
+    /// <summary>
+    /// 路径参数统一展开环境变量：<c>%LOCALAPPDATA%\GalA11yForge</c> 这种 cmd 写法也能正确落位，
+    /// 不会因为字面 % 被当成当前目录下的怪异名字。
+    /// </summary>
+    private static string? ExpandPath(string? value)
+        => string.IsNullOrWhiteSpace(value) ? value : Environment.ExpandEnvironmentVariables(value);
 
     private static CliParseResult Error(string message, string suggestion)
         => new() { Error = ForgeError.Create(ForgeErrorCodes.ArgumentInvalid, message, suggestion) };

@@ -198,7 +198,7 @@ public sealed partial class MainForm : Form
             browseDescription: "打开文件夹选择框，选择游戏安装目录。",
             onBrowse: (_, _) => BrowseFolder(_gamePathBox, "选择游戏安装目录", allowCreate: false));
 
-        _workspaceBox.PlaceholderText = @"留空 = %LOCALAPPDATA%\GalA11yForge";
+        _workspaceBox.PlaceholderText = @"留空 = C:\Users\<用户名>\AppData\Local\GalA11yForge";
         AddPathRow(
             table,
             row: 1,

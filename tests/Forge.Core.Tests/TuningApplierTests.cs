@@ -766,4 +766,59 @@ public sealed class TuningApplierTests
         Assert.True(result.Ok);
         Assert.Empty(result.Value!.Warnings);
     }
+
+    [Fact]
+    public void Apply_AddHooks_EmptyParameterSignatureAgainstEvidence_ReturnsProfileError()
+    {
+        var plan = TestData.Plan();
+        var tuning = new TuningDocument
+        {
+            AddHooks = new List<TuningHook>
+            {
+                new() { Target = "Game.Text:SetText", Signature = "System.Void Game.Text:SetText()" },
+            },
+        };
+        var knownSignatures = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Game.Text:SetText"] = "System.Void Game.Text:SetText(System.String text)",
+        };
+
+        var result = TuningApplier.Apply(
+            plan,
+            tuning,
+            "sample-game",
+            new[] { "Game.Text:SetText" },
+            allowMissingTargets: false,
+            knownMethodSignatures: knownSignatures);
+
+        Assert.False(result.Ok);
+        Assert.Contains("签名与分析证据不一致", result.Error!.Message);
+        Assert.Contains("System.Void Game.Text:SetText(System.String text)", result.Error.Message);
+    }
+
+    [Fact]
+    public void Apply_AddHooks_UnknownTargetExample_UsesEvidenceSignature()
+    {
+        var plan = TestData.Plan();
+        var tuning = new TuningDocument
+        {
+            AddHooks = new List<TuningHook> { Hook(target: "UIText:ThisMethodDoesNotExist") },
+        };
+        var knownSignatures = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Game.Text:SetText"] = "System.Void Game.Text:SetText(System.String text)",
+        };
+
+        var result = TuningApplier.Apply(
+            plan,
+            tuning,
+            "sample-game",
+            new[] { "Game.Text:SetText" },
+            allowMissingTargets: false,
+            knownMethodSignatures: knownSignatures);
+
+        Assert.False(result.Ok);
+        Assert.Contains("--allow-missing-hook", result.Error!.Message);
+        Assert.Contains("System.Void Game.Text:SetText(System.String text)", result.Error.Message);
+    }
 }

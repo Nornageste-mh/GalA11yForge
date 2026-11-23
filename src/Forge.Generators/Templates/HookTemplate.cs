@@ -17,7 +17,7 @@ using HarmonyLib;
 namespace {{NS}}.Hooks
 {
     /// <summary>
-    /// 补丁点 {{POINT_ID}}：确认目标在当前游戏程序集里存在，并在每帧调用时把文本交给朗读出口。
+    /// 补丁点 {{POINT_ID}}：目标来自 plan.json 的分析证据；运行期若解析不到会被跳过（以真机日志为准）。
     /// 文本参数来自分析证据里的完整签名；本类不读游戏状态，也不包含任何台词。
     /// </summary>
     internal static class Hook_{{CLASS}}

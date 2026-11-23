@@ -17,12 +17,12 @@
     },
     {
       "path": "Hooks/Hook_advance_on_click.cs",
-      "sha256": "9d889051d0289ecd4fdc4200993b877ba857d6e12a955db9fa901476fe346508",
+      "sha256": "423b20a41ac3c7172db08cba6017abf42161f8cd47d3dbef8006d85f40becdfd",
       "kind": "source"
     },
     {
       "path": "Hooks/Hook_dialogue_set_text.cs",
-      "sha256": "7831ecb1bc5a9eef57e536cb9c16886810ce0d174153a9160126231de0647bbc",
+      "sha256": "4092568a003ec169db615fb131982db1adc7691a2d32804cc146b03c885740dd",
       "kind": "source"
     },
     {

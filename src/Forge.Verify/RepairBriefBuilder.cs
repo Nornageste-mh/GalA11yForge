@@ -106,6 +106,9 @@ public static class RepairBriefBuilder
         builder.AppendLine("- 生成时间（UTC）：" + brief.GeneratedAtUtc);
         builder.AppendLine("- 摘要：" + brief.Summary);
         builder.AppendLine();
+        builder.AppendLine("> 命令写法：PowerShell。命令前缀 `& \"路径\"` 表示直接调用该 forge.exe，整行可直接复制执行；");
+        builder.AppendLine("> cmd 用户请把 `& \"路径\"` 换成该 exe 的路径（不含 `& `），或先 cd 到发布包根目录、用 `.\\app\\forge.exe` 替换前缀。");
+        builder.AppendLine();
 
         if (brief.Problems.Count == 0)
         {
@@ -161,7 +164,7 @@ public static class RepairBriefBuilder
             .ToList();
         if (minimalChanges.Count == 0)
         {
-            builder.AppendLine("- 无：按下面「下一步命令」处理后重跑 `forge diagnose`。");
+            builder.AppendLine("- 无：按下面「下一步命令」处理后重跑 `" + brief.CommandPrefix + " diagnose`。");
             builder.AppendLine();
         }
         else
@@ -181,7 +184,7 @@ public static class RepairBriefBuilder
 
                 if (string.Equals(problem.Id, "generated-project-invalid", StringComparison.Ordinal))
                 {
-                    builder.AppendLine("  - 修法：改回合法 XML；或重新 generate（`forge build --force` 会先把被改文件备份到 `<工作区>/backup/generate-edits/<时间戳>/`）。");
+                    builder.AppendLine("  - 修法：改回合法 XML；或重新 generate（`" + brief.CommandPrefix + " build --force` 会先把被改文件备份到 `<工作区>/backup/generate-edits/<时间戳>/`）。");
                 }
 
                 if (!string.IsNullOrWhiteSpace(problem.TuningSnippet))
@@ -252,7 +255,7 @@ public static class RepairBriefBuilder
             return ForgeResult<RepairBrief>.Failure(
                 ForgeErrorCodes.ArgumentInvalid,
                 "缺少工作区目录（--workspace）。",
-                "例如：forge diagnose --game \"D:\\Games\\Game\" --workspace \"%LOCALAPPDATA%\\GalA11yForge\"");
+                "例如：forge diagnose --game \"D:\\Games\\Game\" --workspace \"$env:LOCALAPPDATA\\GalA11yForge\"（PowerShell；cmd 用 %LOCALAPPDATA%）");
         }
 
         string workspaceRoot;
@@ -293,18 +296,20 @@ public static class RepairBriefBuilder
         {
             GameArg = DescribeGameArgument(input.GamePath),
             WorkspaceArg = DescribeWorkspaceArgument(workspaceRoot),
+            ForgePrefix = BuildForgePrefix(input.ForgeExecutablePath),
             VerifyCommand = string.Empty,
         };
         // 所有命令都带 --workspace：diagnose 诊断的是哪个工作区，照抄命令就必须写回哪个工作区，
         // 否则会落到默认工作区（%LOCALAPPDATA%\GalA11yForge）造成「命令成功但游戏没变」的假成功。
         var workspaceArgument = " --workspace " + state.WorkspaceArg;
         state.VerifyCommand = input.SpeechLogPath is null
-            ? "forge verify --game " + state.GameArg + workspaceArgument
-            : "forge verify --game " + state.GameArg + workspaceArgument + " --speech-log " + DescribePathArgument(input.SpeechLogPath);
+            ? state.ForgePrefix + " verify --game " + state.GameArg + workspaceArgument
+            : state.ForgePrefix + " verify --game " + state.GameArg + workspaceArgument + " --speech-log " + DescribePathArgument(input.SpeechLogPath);
 
         var brief = state.Brief;
         brief.GeneratedAtUtc = DateTimeOffset.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
         brief.GameSlug = slug;
+        brief.CommandPrefix = state.ForgePrefix;
 
         LoadStageFiles(state);
         brief.Engine = ResolveEngine(state);
@@ -569,7 +574,7 @@ public static class RepairBriefBuilder
         if (editsAfterBuild)
         {
             problem.Evidence.Add("手改晚于 04-build/build.json（最近一次构建）：build 默认会先检查账本并以 E_GENERATE_EDITS 拒绝，不会自动覆盖。");
-            problem.Evidence.Add("两条路：`forge build --force` 会先把被改文件备份再重新生成（不保留改动）；`forge build --reuse` 保留手改，但要求手改能编译通过。");
+            problem.Evidence.Add("两条路：`" + state.ForgePrefix + " build --force` 会先把被改文件备份再重新生成（不保留改动）；`" + state.ForgePrefix + " build --reuse` 保留手改，但要求手改能编译通过。");
             problem.Causes.Add("改了 03-generate 生成工程里的源码后，又跑了 forge build（守卫按账本拦下）。");
             problem.Causes.Add("想保留手改内容时，应使用 build/install --reuse；想回到生成器产物时用 --force（先备份）。");
             problem.RerunCommands.Add(state.Command("build") + " --force");
@@ -577,9 +582,10 @@ public static class RepairBriefBuilder
         }
         else
         {
-            problem.Evidence.Add("默认 build 会重新生成并覆盖这些改动；--force 会先备份再覆盖，不会保留改动本身。");
-            problem.Causes.Add("改了 03-generate 生成工程里的源码后，又跑了 forge build（默认重新生成）。");
-            problem.Causes.Add("想保留手改内容时，应使用 build/install --reuse。");
+            problem.Evidence.Add("默认 build 会先检查生成账本：发现手改会以 E_GENERATE_EDITS 拒绝并保留现场，不会自动覆盖这些改动。");
+            problem.Evidence.Add("要继续用这些手改：build/install 加 --reuse；要回到生成器产物：加 --force（先把被改文件备份到 `<工作区>/backup/generate-edits/<时间戳>/`，再重新生成）。");
+            problem.Causes.Add("改了 03-generate 生成工程里的源码，但之后还没有明确选择 --reuse 或 --force。");
+            problem.Causes.Add("想保留手改内容时，应使用 build/install --reuse；想回到生成器产物时用 --force（先备份）。");
             problem.RerunCommands.Add(state.BuildReuseCommand);
             problem.RerunCommands.Add(state.VerifyCommand);
         }
@@ -641,7 +647,7 @@ public static class RepairBriefBuilder
             };
             problem.Evidence.Add("文件：" + display);
             problem.Evidence.Add(detail);
-            problem.Evidence.Add("建议：手改修复该 csproj；或 `forge build --force` 重新生成（会先把被改文件备份到 `<工作区>/backup/generate-edits/<时间戳>/`，不会直接丢改动）。");
+            problem.Evidence.Add("建议：手改修复该 csproj；或 `" + state.ForgePrefix + " build --force` 重新生成（会先把被改文件备份到 `<工作区>/backup/generate-edits/<时间戳>/`，不会直接丢改动）。");
             if (lineNumber > 0)
             {
                 problem.Anchor = "第 " + lineNumber.ToString(CultureInfo.InvariantCulture) + " 行"
@@ -659,8 +665,7 @@ public static class RepairBriefBuilder
             problem.Causes.Add("手工编辑 csproj 时改坏了 XML（例如漏写 '>'、标签不配对）。");
             problem.Causes.Add("生成文件被其它工具误写，或写入不完整。");
             problem.RerunCommands.Add(state.Command("build") + " --force");
-            problem.RerunCommands.Add(state.BuildReuseCommand);
-            problem.AcceptanceCommands.Add(state.BuildReuseCommand);
+            problem.AcceptanceCommands.Add(state.InstallCommand);
             problem.AcceptanceCommands.Add(state.VerifyCommand);
             state.AddProblem(problem);
             reported++;
@@ -2240,6 +2245,33 @@ public static class RepairBriefBuilder
 
     private static string Quote(string value) => "\"" + value.Replace("\"", string.Empty, StringComparison.Ordinal) + "\"";
 
+    /// <summary>
+    /// 命令前缀：能定位到当前 forge.exe 时写成 `&amp; "C:\...\forge.exe"`（PowerShell 可直接执行，用户目录用
+    /// $env:USERPROFILE/$HOME 匿名）；定位不到时退回 `forge`（测试与库调用）。
+    /// </summary>
+    private static string BuildForgePrefix(string? executablePath)
+    {
+        if (string.IsNullOrWhiteSpace(executablePath))
+        {
+            return "forge";
+        }
+
+        try
+        {
+            var full = Path.GetFullPath(executablePath.Trim());
+            if (!File.Exists(full))
+            {
+                return "forge";
+            }
+
+            return "& " + Quote(AnonymizeUserPath(full));
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return "forge";
+        }
+    }
+
     private static string NormalizeSeverity(string? priority)
     {
         if (string.IsNullOrWhiteSpace(priority))
@@ -2383,6 +2415,9 @@ public static class RepairBriefBuilder
         /// <summary>绝对工作区路径（带双引号、空格安全；用户目录用 PowerShell 可展开的 $env:USERPROFILE/$HOME 代替用户名）。</summary>
         public string WorkspaceArg { get; set; } = "\"<工作区>\"";
 
+        /// <summary>命令前缀：可复制执行的 forge 可执行文件（<c>&amp; "C:\...\forge.exe"</c>），或退回 <c>forge</c>。</summary>
+        public string ForgePrefix { get; set; } = "forge";
+
         public string VerifyCommand { get; set; } = string.Empty;
 
         public bool NeedsBuild { get; set; } = true;
@@ -2409,15 +2444,15 @@ public static class RepairBriefBuilder
 
         public string? ProjectDirectory { get; set; }
 
-        public string BuildCommand => "forge build --game " + GameArg + " --workspace " + WorkspaceArg;
+        public string BuildCommand => ForgePrefix + " build --game " + GameArg + " --workspace " + WorkspaceArg;
 
-        public string BuildReuseCommand => "forge build --reuse --game " + GameArg + " --workspace " + WorkspaceArg;
+        public string BuildReuseCommand => ForgePrefix + " build --reuse --game " + GameArg + " --workspace " + WorkspaceArg;
 
-        public string InstallCommand => "forge install --game " + GameArg + " --workspace " + WorkspaceArg;
+        public string InstallCommand => ForgePrefix + " install --game " + GameArg + " --workspace " + WorkspaceArg;
 
-        public string Command(string verb) => "forge " + verb + " --game " + GameArg + " --workspace " + WorkspaceArg;
+        public string Command(string verb) => ForgePrefix + " " + verb + " --game " + GameArg + " --workspace " + WorkspaceArg;
 
-        public string DoctorCommand => "forge doctor --json --workspace " + WorkspaceArg;
+        public string DoctorCommand => ForgePrefix + " doctor --json --workspace " + WorkspaceArg;
 
         public string StageDir(PipelineStage stage) => Workspace.StageDirectory(Slug, stage);
 

@@ -925,7 +925,7 @@ public static class CliApplication
         writer.WriteLine("选项：");
         writer.WriteLine("  --game <目录>       游戏安装目录（只读）");
         writer.WriteLine("  --out <目录>        输出目录（默认工作区 reports/<slug>）");
-        writer.WriteLine("  --workspace <目录>  工作区根目录（默认 %LOCALAPPDATA%\\GalA11yForge）");
+        writer.WriteLine("  --workspace <目录>  工作区根目录（默认 $env:LOCALAPPDATA\\GalA11yForge，PowerShell 写法）");
         writer.WriteLine("  --bepinex <zip>     BepInEx 离线包（Mono 5.4.23.5 / IL2CPP 6.0.0-be.788；默认在工作区里找）");
         writer.WriteLine("  --speech-runtime <目录>  IL2CPP 安装用：Tolk.dll 等语音运行期 DLL 所在目录（用户自备，不随产品分发）");
         writer.WriteLine("  --speech-log <日志>  verify 用：检查运行日志里有没有真实朗读行（不含台词文本）；相对路径先按当前目录、再按游戏目录解析；不传则自动找默认日志");

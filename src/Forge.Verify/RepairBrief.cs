@@ -21,6 +21,13 @@ public sealed class RepairBriefInput
     /// <summary>本次运行产生的语音日志（<c>--speech-log</c>），可选。</summary>
     public string? SpeechLogPath { get; set; }
 
+    /// <summary>
+    /// 当前 forge 可执行文件路径（CLI 自动传入）。用于把 next/rerun/acceptance 命令写成
+    /// 可直接复制执行的形式（<c>&amp; "C:\...\forge.exe" build ...</c>），避免“裸 forge”在没配 PATH 时命令找不到。
+    /// 为 null 时退回 <c>forge</c>（便于测试与库调用）。
+    /// </summary>
+    public string? ForgeExecutablePath { get; set; }
+
     /// <summary>预留：更深入的分析（当前实现不读取）。</summary>
     public bool Advanced { get; set; }
 }
@@ -93,6 +100,12 @@ public sealed class RepairBrief
 
     /// <summary>建议的下一步命令（按执行顺序）。</summary>
     public List<string> NextCommands { get; set; } = new();
+
+    /// <summary>
+    /// 命令前缀（可复制执行的 forge 可执行文件，例如 <c>&amp; "C:\...\forge.exe"</c>）；
+    /// 人读版用它把正文里的命令写成同一形式，避免“裸 forge”在没配 PATH 时找不到。
+    /// </summary>
+    public string CommandPrefix { get; set; } = "forge";
 
     /// <summary>本工具没有证据、无法判断的项（不假装成功）。</summary>
     public List<string> Unverified { get; set; } = new();

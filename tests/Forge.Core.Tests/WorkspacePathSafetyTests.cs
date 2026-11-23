@@ -1,9 +1,39 @@
+using System.Diagnostics;
 using GalA11yForge.Core.Workspaces;
 
 namespace GalA11yForge.Core.Tests;
 
 public sealed class WorkspacePathSafetyTests
 {
+    [Fact]
+    public void Constructor_RejectsWorkspaceUnderJunction()
+    {
+        using var temp = new TempFolder();
+        var target = Path.Combine(temp.Root, "real");
+        Directory.CreateDirectory(target);
+        var link = Path.Combine(temp.Root, "link");
+        using var process = Process.Start(new ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{target}\"")
+        {
+            CreateNoWindow = true,
+            UseShellExecute = false,
+        });
+        process!.WaitForExit();
+        if (process.ExitCode != 0 || !Directory.Exists(link))
+        {
+            return; // 当前权限/文件系统不支持 junction 时不判失败。
+        }
+
+        try
+        {
+            var ex = Assert.Throws<ForgePathException>(() => new ForgeWorkspace(Path.Combine(link, "ws")));
+            Assert.Contains("符号链接", ex.Message, StringComparison.Ordinal);
+            Assert.Contains("联接点", ex.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(link);
+        }
+    }
     [Fact]
     public void EnsureCreated_CreatesLayoutDirectories()
     {

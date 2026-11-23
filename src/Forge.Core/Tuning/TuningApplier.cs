@@ -36,6 +36,8 @@ public static class TuningApplier
     /// <paramref name="knownMethodTargets"/> 非 null 时启用“存在性校验”：addHooks 的 target 必须出现在
     /// 分析结果发现过的方法里（或 plan 现有的补丁点里），否则报 E_PROFILE_INVALID，避免填一个不存在的方法
     /// 后 plan/build 全报成功、运行期却静默跳过（假成功）。
+    /// <paramref name="knownMethodSignatures"/>（target→完整 Cecil 签名）非 null 时启用“签名校验”：
+    /// addHooks 的签名参数表必须与分析/plan 证据一致，避免照抄空参数签名后生成 skeleton 假成功。
     /// <paramref name="allowMissingTargets"/> 为 true 时允许缺失，但会写 warning 并把该点标成“存在性未校验”。
     /// </summary>
     public static ForgeResult<TuningApplication> Apply(
@@ -43,7 +45,8 @@ public static class TuningApplier
         TuningDocument tuning,
         string slug,
         IReadOnlyCollection<string>? knownMethodTargets = null,
-        bool allowMissingTargets = false)
+        bool allowMissingTargets = false,
+        IReadOnlyDictionary<string, string>? knownMethodSignatures = null)
     {
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(tuning);
@@ -73,6 +76,43 @@ public static class TuningApplier
             knownTargets.AddRange(originalPoints
                 .Select(p => p.Target)
                 .Where(t => !string.IsNullOrWhiteSpace(t))!);
+        }
+
+        // 签名校验的“已知签名表”：分析证据（调用方传入）+ plan 补丁点描述里的“完整签名（Cecil）”。
+        var knownSignatures = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (knownMethodSignatures is not null)
+        {
+            foreach (var pair in knownMethodSignatures)
+            {
+                if (string.IsNullOrWhiteSpace(pair.Key) || string.IsNullOrWhiteSpace(pair.Value))
+                {
+                    continue;
+                }
+
+                knownSignatures[NormalizeTargetForCompare(pair.Key)] = pair.Value.Trim();
+            }
+        }
+
+        foreach (var point in originalPoints)
+        {
+            var pointTarget = point.Target;
+            if (string.IsNullOrWhiteSpace(pointTarget))
+            {
+                continue;
+            }
+
+            var description = point.Description ?? string.Empty;
+            var marker = description.IndexOf(CecilSignaturePrefix, StringComparison.Ordinal);
+            if (marker < 0)
+            {
+                continue;
+            }
+
+            var signature = description[(marker + CecilSignaturePrefix.Length)..].Trim();
+            if (signature.Length > 0)
+            {
+                knownSignatures[NormalizeTargetForCompare(pointTarget)] = signature;
+            }
         }
 
         var existenceUnverified = new HashSet<int>();
@@ -160,7 +200,7 @@ public static class TuningApplier
                         sourcePath,
                         $"{field}.target",
                         message + "。如确认方法存在但 analyze 未列出，可加 --allow-missing-hook 显式放行（该点会标成“存在性未校验”，运行期可能被跳过）。",
-                        BuildHookExample(knownTargets.FirstOrDefault()));
+                        BuildHookExample(knownTargets.FirstOrDefault(), knownSignatures));
                 }
 
                 existenceUnverified.Add(i);
@@ -180,7 +220,28 @@ public static class TuningApplier
                         $"{field}.signature",
                         $"签名里的方法名「{signatureMethod}」与 target 的方法名「{targetMethod}」不一致；"
                         + "签名必须来自分析证据（plan.json/analysis.json 的“完整签名（Cecil）”），不要手改方法名。",
-                        BuildHookExample(target));
+                        BuildHookExample(target, knownSignatures));
+                }
+
+                // 签名校验：分析/plan 证据里有完整签名时，参数表必须一致；
+                // 否则“空参数签名”会通过 plan/build，生成出只有骨架、不朗读的钩子（假成功）。
+                if (TryGetKnownSignature(knownSignatures, target, out var evidenceSignature)
+                    && !SignaturesEquivalent(signature, evidenceSignature))
+                {
+                    return Invalid(
+                        sourcePath,
+                        $"{field}.signature",
+                        $"签名与分析证据不一致。分析/plan 记录的完整签名是「{evidenceSignature}」；"
+                        + "请照抄 plan.json“补丁点”或 analysis.json 候选里的“完整签名（Cecil）”，不要用空参数或手改参数表。",
+                        BuildHookExample(target, knownSignatures));
+                }
+
+                if (knownMethodSignatures is not null
+                    && !TryGetKnownSignature(knownSignatures, target, out _))
+                {
+                    warnings.Add(
+                        $"{field}.signature 未能与分析证据核对（分析没有给出该方法的完整签名）；"
+                        + "如果参数表不对，生成后会只计数、不朗读，请用真机日志确认。");
                 }
             }
         }
@@ -498,8 +559,23 @@ public static class TuningApplier
         return string.Join("、", items) + (targets.Count > 8 ? " 等" : string.Empty);
     }
 
-    private static string BuildHookExample(string? target)
+    private static string BuildHookExample(
+        string? target,
+        IReadOnlyDictionary<string, string>? knownSignatures = null)
     {
+        // 优先用分析/plan 证据里的完整签名做示例：照抄即可通过签名校验，避免生成空参数骨架。
+        if (!string.IsNullOrWhiteSpace(target)
+            && TryGetKnownSignature(knownSignatures, target, out var evidenceSignature))
+        {
+            return BuildHookExampleJson(target, evidenceSignature);
+        }
+
+        if (string.IsNullOrWhiteSpace(target) && knownSignatures is { Count: > 0 })
+        {
+            var first = knownSignatures.First();
+            return BuildHookExampleJson(first.Key, first.Value);
+        }
+
         if (string.IsNullOrWhiteSpace(target))
         {
             return HookExample;
@@ -512,11 +588,134 @@ public static class TuningApplier
             return HookExample;
         }
 
+        // 没有证据签名时给「类型:方法」占位，并明确要求替换成 analyze 输出的完整签名。
         var type = normalized[..separator];
         var method = normalized[(separator + 1)..];
-        var signature = $"System.Void {type}::{method}()";
+        var signature = $"System.Void {type}::{method}(<从 analyze 输出复制完整参数表>)";
+        return BuildHookExampleJson(normalized, signature);
+    }
+
+    private static string BuildHookExampleJson(string target, string signature)
+    {
+        var normalized = NormalizeTargetForCompare(target).Replace("::", ":", StringComparison.Ordinal);
         return "{\"addHooks\":[{\"target\":" + JsonSerializer.Serialize(normalized, ExampleJsonOptions)
             + ",\"signature\":" + JsonSerializer.Serialize(signature, ExampleJsonOptions) + "}]}";
+    }
+
+    private static bool TryGetKnownSignature(
+        IReadOnlyDictionary<string, string>? knownSignatures,
+        string target,
+        out string signature)
+    {
+        signature = string.Empty;
+        if (knownSignatures is null || knownSignatures.Count == 0)
+        {
+            return false;
+        }
+
+        var normalized = NormalizeTargetForCompare(target);
+        if (knownSignatures.TryGetValue(normalized, out var exact) && !string.IsNullOrWhiteSpace(exact))
+        {
+            signature = exact.Trim();
+            return true;
+        }
+
+        foreach (var pair in knownSignatures)
+        {
+            if (TargetsEqual(pair.Key, target) && !string.IsNullOrWhiteSpace(pair.Value))
+            {
+                signature = pair.Value.Trim();
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>比较用户签名与分析证据是否描述同一个方法（返回类型 + 类型::方法 + 参数类型表，忽略参数名与空白）。</summary>
+    private static bool SignaturesEquivalent(string userSignature, string evidenceSignature)
+    {
+        var left = SplitSignature(userSignature);
+        var right = SplitSignature(evidenceSignature);
+        if (left is null || right is null)
+        {
+            return string.Equals(
+                userSignature.Replace(" ", string.Empty, StringComparison.Ordinal),
+                evidenceSignature.Replace(" ", string.Empty, StringComparison.Ordinal),
+                StringComparison.OrdinalIgnoreCase);
+        }
+
+        if (!string.Equals(left.Value.Head, right.Value.Head, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (left.Value.Parameters.Count != right.Value.Parameters.Count)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < left.Value.Parameters.Count; i++)
+        {
+            if (!string.Equals(
+                    ParameterTypeName(left.Value.Parameters[i]),
+                    ParameterTypeName(right.Value.Parameters[i]),
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static (string Head, List<string> Parameters)? SplitSignature(string signature)
+    {
+        var open = signature.IndexOf('(', StringComparison.Ordinal);
+        var close = signature.LastIndexOf(')');
+        if (open <= 0 || close <= open)
+        {
+            return null;
+        }
+
+        var head = signature[..open].Trim().Replace(" ", string.Empty, StringComparison.Ordinal);
+        var inner = signature[(open + 1)..close].Trim();
+        var parameters = new List<string>();
+        if (inner.Length == 0)
+        {
+            return (head, parameters);
+        }
+
+        var depth = 0;
+        var start = 0;
+        for (var i = 0; i < inner.Length; i++)
+        {
+            var ch = inner[i];
+            if (ch is '<' or '[' or '(')
+            {
+                depth++;
+            }
+            else if (ch is '>' or ']' or ')')
+            {
+                depth--;
+            }
+            else if (ch == ',' && depth == 0)
+            {
+                parameters.Add(inner[start..i].Trim());
+                start = i + 1;
+            }
+        }
+
+        parameters.Add(inner[start..].Trim());
+        return (head, parameters);
+    }
+
+    /// <summary>参数类型名：丢掉参数名（最后一个空格后的 token），保留 ref/out 修饰符与类型。</summary>
+    private static string ParameterTypeName(string parameter)
+    {
+        var tokens = parameter.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var typeOnly = tokens.Length <= 1 ? parameter : string.Join(" ", tokens[..^1]);
+        return typeOnly.Replace(" ", string.Empty, StringComparison.Ordinal);
     }
 
     /// <summary>从「System.Void Type::Method(params)」里取出方法名；取不到返回空串。</summary>

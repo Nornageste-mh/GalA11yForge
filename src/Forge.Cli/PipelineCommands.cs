@@ -1612,8 +1612,14 @@ internal static class PipelineCommands
             return null;
         }
 
-        var knownTargets = BuildKnownMethodTargets(analysis);
-        var applied = TuningApplier.Apply(plan, loaded.Value, resolved.Slug, knownTargets, allowMissingHook);
+        var known = BuildKnownMethods(analysis);
+        var applied = TuningApplier.Apply(
+            plan,
+            loaded.Value,
+            resolved.Slug,
+            known.Targets,
+            allowMissingHook,
+            known.Signatures);
         if (!applied.Ok || applied.Value is null)
         {
             throw new CliFailure(applied.Error ?? ForgeError.Create(
@@ -1626,13 +1632,16 @@ internal static class PipelineCommands
     }
 
     /// <summary>
-    /// 从分析结果提取“真实发现过”的方法 Target（例如 candidate.Source =
-    /// <c>assembly:Assembly-CSharp.dll!/UIText::AnimateText</c> → <c>UIText:AnimateText</c>）。
-    /// 用于 addHooks 存在性校验，防止填一个不存在的方法后全链路报成功。
+    /// 从分析结果提取“真实发现过”的方法 Target 与完整 Cecil 签名（例如 candidate.Source =
+    /// <c>assembly:Assembly-CSharp.dll!/UIText::AnimateText</c> → <c>UIText:AnimateText</c>；
+    /// Evidence 里以「签名：[程序集] 完整签名」开头的行提供参数表）。
+    /// 用于 addHooks 存在性与签名校验，防止填一个不存在/参数不对的方法后全链路报成功。
     /// </summary>
-    private static IReadOnlyCollection<string> BuildKnownMethodTargets(AnalysisReport analysis)
+    private static (IReadOnlyCollection<string> Targets, IReadOnlyDictionary<string, string> Signatures) BuildKnownMethods(
+        AnalysisReport analysis)
     {
         var targets = new List<string>();
+        var signatures = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var candidate in analysis.Candidates ?? new List<TextCandidate>())
         {
             var source = candidate.Source ?? string.Empty;
@@ -1642,13 +1651,54 @@ internal static class PipelineCommands
                 source = source[(separator + 2)..];
             }
 
-            if (source.Contains(':', StringComparison.Ordinal))
+            if (!source.Contains(':', StringComparison.Ordinal))
             {
-                targets.Add(source.Replace("::", ":", StringComparison.Ordinal));
+                continue;
+            }
+
+            var target = source.Replace("::", ":", StringComparison.Ordinal);
+            targets.Add(target);
+
+            var signature = ExtractCecilSignature(candidate.Evidence);
+            if (signature.Length > 0)
+            {
+                signatures[target] = signature;
             }
         }
 
-        return targets.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return (targets.Distinct(StringComparer.OrdinalIgnoreCase).ToList(), signatures);
+    }
+
+    /// <summary>从候选证据里取「签名：[程序集] 完整签名」的签名部分（去掉程序集前缀）。</summary>
+    private static string ExtractCecilSignature(IEnumerable<string>? evidence)
+    {
+        if (evidence is null)
+        {
+            return string.Empty;
+        }
+
+        foreach (var item in evidence)
+        {
+            if (string.IsNullOrWhiteSpace(item)
+                || !item.StartsWith("签名：", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var signature = item["签名：".Length..].Trim();
+            if (signature.StartsWith("[", StringComparison.Ordinal))
+            {
+                var close = signature.IndexOf(']');
+                if (close >= 0)
+                {
+                    signature = signature[(close + 1)..].Trim();
+                }
+            }
+
+            return signature;
+        }
+
+        return string.Empty;
     }
 
     /// <summary>

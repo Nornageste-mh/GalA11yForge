@@ -9,7 +9,7 @@ namespace GalA11yForge.Core.Workspaces;
 /// &lt;root&gt;/backup/          部署前备份
 /// &lt;root&gt;/reports/         汇总报告与 flow.jsonl
 /// &lt;root&gt;/logs/            产品运行日志
-/// 默认 root = %LOCALAPPDATA%\GalA11yForge，可用 --workspace 覆盖。
+/// 默认 root = $env:LOCALAPPDATA\GalA11yForge（PowerShell），可用 --workspace 覆盖。
 /// </summary>
 public sealed class ForgeWorkspace
 {
@@ -18,6 +18,7 @@ public sealed class ForgeWorkspace
     public ForgeWorkspace(string rootPath, string? gameDirectory = null)
     {
         RootPath = PathSafety.NormalizeRoot(rootPath);
+        PathSafety.EnsureNoReparsePointsInPath(RootPath);
         if (!string.IsNullOrWhiteSpace(gameDirectory))
         {
             var fullGame = Path.GetFullPath(gameDirectory);
@@ -26,7 +27,7 @@ public sealed class ForgeWorkspace
                 throw new ForgePathException(ForgeError.Create(
                     ForgeErrorCodes.GameWriteDenied,
                     $"工作区不能位于游戏目录内：{RootPath}（游戏目录 {fullGame}）。",
-                    "把工作区放到 %LOCALAPPDATA%\\GalA11yForge 或其他独立目录。"));
+                    "把工作区放到 $env:LOCALAPPDATA\\GalA11yForge（PowerShell）或其他独立目录。"));
             }
 
             GameDirectory = fullGame;

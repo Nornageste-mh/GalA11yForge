@@ -167,7 +167,7 @@ public sealed class UnityMonoGenerator : ICodeGenerator
         {
             error = GeneratorErrors.Argument(
                 "输出目录为空：生成阶段必须给出一个工程目录。",
-                "用 --out 指定工作区里的目录，例如 %LOCALAPPDATA%\\GalA11yForge\\work\\<任务id>\\project。");
+                "用 --out 指定工作区里的目录，例如 $env:LOCALAPPDATA\\GalA11yForge\\work\\<任务id>\\project（PowerShell）。");
             return false;
         }
 

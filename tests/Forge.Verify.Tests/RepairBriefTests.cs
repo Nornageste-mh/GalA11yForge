@@ -662,8 +662,10 @@ public sealed class RepairBriefTests
             StringComparison.Ordinal);
         Assert.Contains("行", problem.Anchor!, StringComparison.Ordinal);
         Assert.Contains(problem.RerunCommands, command => command.Contains("--force", StringComparison.Ordinal));
-        Assert.Contains(problem.RerunCommands, command => command.Contains("forge build --reuse", StringComparison.Ordinal));
+        Assert.DoesNotContain(problem.RerunCommands, command => command.Contains("--reuse", StringComparison.Ordinal));
         Assert.DoesNotContain(problem.RerunCommands, command => command.Contains("forge generate", StringComparison.Ordinal));
+        Assert.Contains(problem.AcceptanceCommands, command => command.Contains("install", StringComparison.Ordinal));
+        Assert.Contains(problem.AcceptanceCommands, command => command.Contains("verify", StringComparison.Ordinal));
 
         var markdown = RepairBriefBuilder.ToMarkdown(brief);
         Assert.Contains("## 最小修改面", markdown, StringComparison.Ordinal);
@@ -877,6 +879,35 @@ public sealed class RepairBriefTests
             },
         },
     };
+
+    [Fact]
+    public void Build_with_forge_executable_prefixes_all_commands_and_explains_shells()
+    {
+        using var scene = new Scene();
+        var forgePath = Path.Combine(scene.TempRoot, "forge.exe");
+        File.WriteAllText(forgePath, "stub");
+        var input = scene.Input();
+        input.ForgeExecutablePath = forgePath;
+        input.GamePath = scene.GameDir;
+
+        var result = RepairBriefBuilder.Build(input);
+
+        Assert.True(result.Ok, result.Error?.Message);
+        var brief = result.Value!;
+        Assert.NotEmpty(brief.NextCommands);
+        Assert.StartsWith("& \"", brief.NextCommands[0], StringComparison.Ordinal);
+        Assert.Contains("forge.exe", brief.NextCommands[0], StringComparison.OrdinalIgnoreCase);
+        Assert.NotEmpty(brief.Problems);
+        foreach (var problem in brief.Problems)
+        {
+            Assert.All(problem.RerunCommands, command => Assert.StartsWith("& \"", command, StringComparison.Ordinal));
+            Assert.All(problem.AcceptanceCommands, command => Assert.StartsWith("& \"", command, StringComparison.Ordinal));
+        }
+
+        var markdown = RepairBriefBuilder.ToMarkdown(brief);
+        Assert.Contains("PowerShell", markdown, StringComparison.Ordinal);
+        Assert.Contains("cmd", markdown, StringComparison.OrdinalIgnoreCase);
+    }
 
     /// <summary>临时工作区 + 游戏目录，按 CLI 的落盘约定写阶段产物（games/&lt;slug&gt;/0X-stage/xxx.json）。</summary>
     /// <summary>命令里的工作区绝对路径：用户目录部分按实现约定换成 PowerShell 可展开的 $env:USERPROFILE（不泄露用户名）。</summary>

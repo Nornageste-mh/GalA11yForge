@@ -3,6 +3,16 @@ namespace GalA11yForge.Cli.Tests;
 public sealed class CommandLineParserTests
 {
     [Fact]
+    public void ExpandsEnvironmentVariablesInPathOptions()
+    {
+        var parsed = CommandLineParser.Parse(["plan", "--game", @"%TEMP%\game-dir", "--workspace", @"%TEMP%\ws-dir"]);
+
+        Assert.Null(parsed.Error);
+        var expected = Environment.ExpandEnvironmentVariables(@"%TEMP%\game-dir");
+        Assert.Equal(expected, parsed.Options!.GamePath);
+        Assert.Equal(Environment.ExpandEnvironmentVariables(@"%TEMP%\ws-dir"), parsed.Options.WorkspacePath);
+    }
+    [Fact]
     public void ParsesReuseFlagOnBuild()
     {
         var parsed = CommandLineParser.Parse(["build", "--game", @"C:\games\demo", "--reuse"]);

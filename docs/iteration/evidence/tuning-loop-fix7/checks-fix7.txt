@@ -1,0 +1,17 @@
+01-detect	PASS	exit=0
+02-analyze	PASS	exit=0
+03-plan	PASS	exit=0
+04-generate	PASS	exit=0
+05-build-reuse-broken	PASS	exit=5
+06-diagnose	PASS	exit=5
+07-brief-command-prefix	PASS
+08-repair-md-format	PASS
+09-p0-rerun-acceptance	PASS
+10-copied-command-resolves	PASS	exit=3
+11-empty-param-signature	PASS	exit=2
+12-full-signature	PASS	exit=0
+13-generate-tuned	PASS	exit=0
+14-tuned-hook-speaks	PASS
+15-junction-workspace	PASS	exit=2
+16-env-var-workspace	PASS	exit=0
+17-env-var-expanded	PASS

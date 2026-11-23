@@ -1,0 +1,7 @@
+[复用] 计划指纹一致（b6da532d…），跳过重新生成：C:\Users\user\AppData\Local\Temp\ga-fix7-ws\games\fivedays\03-generate
+错误 [E_ARTIFACT_INVALID]：dotnet build 失败（退出码 1）：C:\Users\user\AppData\Local\Temp\ga-fix7-ws\games\fivedays\03-generate\Fivedays.A11y.csproj(1,34): error MSB4025: 未能加载项目文件。Unexpected end of file has occurred. The following elements are not closed: Project. Line 1, position 34.
+建议：查看完整日志 C:\Users\user\AppData\Local\Temp\ga-fix7-ws\logs\build-20261123-011448-6787c99b.log，修复编译错误后重试。
+详情 exitCode：1
+详情 logPath：C:\Users\user\AppData\Local\Temp\ga-fix7-ws\logs\build-20261123-011448-6787c99b.log
+详情 stderr：
+
