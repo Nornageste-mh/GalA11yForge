@@ -1,0 +1,30 @@
+01 version	391ms	exit=0 out=GalA11y Demo 0.2.87.0（Gal 无障碍辅助 Demo 快速生成工具）
+02 detect	756ms	exit=0
+03 analyze	2465ms	exit=0
+04 plan	2153ms	exit=0
+05 generate	2338ms	exit=0
+06 break csproj	87ms	broke Fivedays.A11y.csproj
+07 build_blocked_by_guard	2117ms	exit=5
+08 diagnose	795ms	exit=5
+09 repair_commands	297ms	prefix=True pwshNote=True noOverwriteLie=False rerunOnlyForce=True acceptInstallVerify=True
+first=& "$env:USERPROFILE\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\releases\v0.2.87\app\forge.exe" build --game "$env:USERPROFILE\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\out\iteration-e2e\games\fivedays" --workspace "$env:USERPROFILE\AppData\Local\Temp\ga-fix7-pkg-ws" --force
+10 repair_cmd_executes	9126ms	exit=0 notFound=False out=[备份] 已把改动备份到：C:\Users\user\AppData\Local\Temp\ga-fix7-pkg-ws\backup\generate-edits\20261123-093229（被改文件已移走；只有删除的情况见 DELETED-FILES.txt）；接下来重新生成。
+[完成] 构建完成：C:\Users\user\AppData\Local\Temp\ga-fix7-pkg-ws\work\build-202611
+11 empty_signature_rejected	2220ms	exit=2 hasMsg=True
+12 full_signature_accepted	419ms	target=UIText:AnimateText sig=System.Void UIText::AnimateText(TMPro.TextMeshProUGUI targetText, System.String text, System.Single duration, UIText/CharaStatus charaStatus, System.Int32 Num) tuning={
+  "addHooks": [
+    {
+      "target": "UIText:AnimateText",
+      "signature": "System.Void UIText::AnimateText(TMPro.TextMeshProUGUI targetText, System.String text, System.Single duration, UIText/CharaStatus charaStatus, System.Int32 Num)"
+    }
+  ],
+  "schemaVersion": 1,
+  "dropPoints": [
+    "hook-001"
+  ]
+}
+13 plan_with_tuning	2729ms	exit=0
+14 generate_tuned	2385ms	exit=0
+15 junction_rejected	478ms	exit=2 pathUnsafe=True msg=True
+16 percent_expand	2430ms	exit=0 expandedExists=True expanded=C:\Users\user\AppData\Local\Temp\ga-fix7-pkg-pct-ws
+17 templates	26ms	readmeTable=True installGuide=True

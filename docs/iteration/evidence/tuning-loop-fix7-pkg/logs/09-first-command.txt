@@ -1,0 +1,1 @@
+& "$env:USERPROFILE\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\releases\v0.2.87\app\forge.exe" build --game "$env:USERPROFILE\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\out\iteration-e2e\games\fivedays" --workspace "$env:USERPROFILE\AppData\Local\Temp\ga-fix7-pkg-ws" --force

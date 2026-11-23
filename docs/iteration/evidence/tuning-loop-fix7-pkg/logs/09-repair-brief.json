@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-11-23T01:32:26Z",
+  "gameSlug": "fivedays",
+  "engine": "unity_mono",
+  "stage": "generate",
+  "summary": "\u53D1\u73B0 5 \u4E2A\u95EE\u9898\uFF08P0 1\u3001P1 4\u3001P2 0\uFF09\uFF0C\u6700\u53EF\u80FD\u5361\u5728\u300Cgenerate\u300D\u9636\u6BB5\uFF1A\u751F\u6210\u5DE5\u7A0B\u6587\u4EF6\u635F\u574F\uFF0C\u6784\u5EFA\u4F1A\u5931\u8D25\uFF1Agames/fivedays/03-generate/Fivedays.A11y.csproj",
+  "problems": [
+    {
+      "id": "pipeline-incomplete",
+      "severity": "P1",
+      "title": "\u7BA1\u7EBF\u8FD8\u6CA1\u8DD1\u5B8C\uFF1A\u7F3A\u5C11 2 \u4E2A\u9636\u6BB5\u4EA7\u7269\uFF08\u6700\u65E9\u7F3A\u7684\u662F 05-deploy/deploy.json\uFF09",
+      "evidence": [
+        "\u7F3A\u5C11 05-deploy/deploy.json",
+        "\u7F3A\u5C11 06-verify/verify.json"
+      ],
+      "causes": [
+        "\u8FD9\u4E9B\u9636\u6BB5\u8FD8\u6CA1\u6267\u884C\uFF08\u6309\u4E0B\u4E00\u6B65\u547D\u4EE4\u8865\u9F50\u5373\u53EF\uFF09\u3002",
+        "\u5DE5\u4F5C\u533A\u6362\u8FC7\u6216\u88AB\u6E05\u7406\uFF08--workspace \u4E0E\u4E4B\u524D\u4E0D\u4E00\u81F4\uFF09\u3002"
+      ],
+      "fixKind": "manual",
+      "rerunCommands": [
+        "\u0026 \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\releases\\v0.2.87\\app\\forge.exe\u0022 install --game \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\out\\iteration-e2e\\games\\fivedays\u0022 --workspace \u0022$env:USERPROFILE\\AppData\\Local\\Temp\\ga-fix7-pkg-ws\u0022",
+        "\u0026 \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\releases\\v0.2.87\\app\\forge.exe\u0022 verify --game \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\out\\iteration-e2e\\games\\fivedays\u0022 --workspace \u0022$env:USERPROFILE\\AppData\\Local\\Temp\\ga-fix7-pkg-ws\u0022"
+      ],
+      "acceptanceCommands": [
+        "\u0026 \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\releases\\v0.2.87\\app\\forge.exe\u0022 verify --game \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\out\\iteration-e2e\\games\\fivedays\u0022 --workspace \u0022$env:USERPROFILE\\AppData\\Local\\Temp\\ga-fix7-pkg-ws\u0022 --speech-log \u0022$env:USERPROFILE\\AppData\\Local\\Temp\\ga-fix7-pkg-ws\\logs\\speech.log\u0022"
+      ]
+    },
+    {
+      "id": "build-missing",
+      "severity": "P1",
+      "title": "\u6784\u5EFA\u9636\u6BB5\u6CA1\u6709\u4EA7\u7269\uFF0804-build/build.json \u4E0D\u5B58\u5728\uFF1A\u8FD8\u6CA1\u8DD1 build\uFF0C\u6216 build \u5931\u8D25\u65F6 CLI \u4E0D\u5199 build.json\uFF09",
+      "evidence": [
+        "\u7F3A\u5C11 04-build/build.json",
+        "03-generate/generation.json \u5DF2\u5B58\u5728\uFF08\u590D\u7528\u751F\u6210\u5DE5\u7A0B\u6784\u5EFA\uFF0C\u907F\u514D\u91CD\u65B0\u751F\u6210\u8986\u76D6\u624B\u6539\uFF09"
+      ],
+      "causes": [
+        "\u8FD8\u6CA1\u6267\u884C forge build\u3002",
+        "build \u5931\u8D25\uFF08\u7F16\u8BD1\u9519\u8BEF/\u7F3A SDK/\u76EE\u6807\u6846\u67B6\u4E0D\u5BF9\uFF09\u540E\u76F4\u63A5\u9000\u51FA\uFF0C\u5931\u8D25\u65F6\u4E0D\u4F1A\u5199 build.json\u3002"
+      ],
+      "fixKind": "code",
+      "rerunCommands": [
+        "\u0026 \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\releases\\v0.2.87\\app\\forge.exe\u0022 build --reuse --game \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\out\\iteration-e2e\\games\\fivedays\u0022 --workspace \u0022$env:USERPROFILE\\AppData\\Local\\Temp\\ga-fix7-pkg-ws\u0022",
+        "\u0026 \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\releases\\v0.2.87\\app\\forge.exe\u0022 verify --game \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\out\\iteration-e2e\\games\\fivedays\u0022 --workspace \u0022$env:USERPROFILE\\AppData\\Local\\Temp\\ga-fix7-pkg-ws\u0022 --speech-log \u0022$env:USERPROFILE\\AppData\\Local\\Temp\\ga-fix7-pkg-ws\\logs\\speech.log\u0022"
+      ],
+      "acceptanceCommands": [
+        "\u0026 \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\releases\\v0.2.87\\app\\forge.exe\u0022 install --game \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\out\\iteration-e2e\\games\\fivedays\u0022 --workspace \u0022$env:USERPROFILE\\AppData\\Local\\Temp\\ga-fix7-pkg-ws\u0022",
+        "\u0026 \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\releases\\v0.2.87\\app\\forge.exe\u0022 verify --game \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\out\\iteration-e2e\\games\\fivedays\u0022 --workspace \u0022$env:USERPROFILE\\AppData\\Local\\Temp\\ga-fix7-pkg-ws\u0022 --speech-log \u0022$env:USERPROFILE\\AppData\\Local\\Temp\\ga-fix7-pkg-ws\\logs\\speech.log\u0022"
+      ]
+    },
+    {
+      "id": "generated-edits",
+      "severity": "P1",
+      "title": "\u751F\u6210\u5DE5\u7A0B\u88AB\u624B\u5DE5\u6539\u8FC7\uFF081 \u4E2A\u6587\u4EF6\u4E0E\u751F\u6210\u8D26\u672C\u4E0D\u4E00\u81F4\uFF09",
+      "evidence": [
+        "\u88AB\u6539\uFF1AFivedays.A11y.csproj",
+        "\u9ED8\u8BA4 build \u4F1A\u5148\u68C0\u67E5\u751F\u6210\u8D26\u672C\uFF1A\u53D1\u73B0\u624B\u6539\u4F1A\u4EE5 E_GENERATE_EDITS \u62D2\u7EDD\u5E76\u4FDD\u7559\u73B0\u573A\uFF0C\u4E0D\u4F1A\u81EA\u52A8\u8986\u76D6\u8FD9\u4E9B\u6539\u52A8\u3002",
+        "\u8981\u7EE7\u7EED\u7528\u8FD9\u4E9B\u624B\u6539\uFF1Abuild/install \u52A0 --reuse\uFF1B\u8981\u56DE\u5230\u751F\u6210\u5668\u4EA7\u7269\uFF1A\u52A0 --force\uFF08\u5148\u628A\u88AB\u6539\u6587\u4EF6\u5907\u4EFD\u5230 \u0060\u003C\u5DE5\u4F5C\u533A\u003E/backup/generate-edits/\u003C\u65F6\u95F4\u6233\u003E/\u0060\uFF0C\u518D\u91CD\u65B0\u751F\u6210\uFF09\u3002"
+      ],
+      "causes": [
+        "\u6539\u4E86 03-generate \u751F\u6210\u5DE5\u7A0B\u91CC\u7684\u6E90\u7801\uFF0C\u4F46\u4E4B\u540E\u8FD8\u6CA1\u6709\u660E\u786E\u9009\u62E9 --reuse \u6216 --force\u3002",
+        "\u60F3\u4FDD\u7559\u624B\u6539\u5185\u5BB9\u65F6\uFF0C\u5E94\u4F7F\u7528 build/install --reuse\uFF1B\u60F3\u56DE\u5230\u751F\u6210\u5668\u4EA7\u7269\u65F6\u7528 --force\uFF08\u5148\u5907\u4EFD\uFF09\u3002"
+      ],
+      "fixKind": "code",
+      "targetFile": "Fivedays.A11y.csproj",
+      "anchor": "03-generate \u751F\u6210\u5DE5\u7A0B\uFF08forge.manifest.json \u8D26\u672C\uFF09",
+      "rerunCommands": [
+        "\u0026 \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\releases\\v0.2.87\\app\\forge.exe\u0022 build --reuse --game \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\out\\iteration-e2e\\games\\fivedays\u0022 --workspace \u0022$env:USERPROFILE\\AppData\\Local\\Temp\\ga-fix7-pkg-ws\u0022",
+        "\u0026 \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\releases\\v0.2.87\\app\\forge.exe\u0022 verify --game \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\out\\iteration-e2e\\games\\fivedays\u0022 --workspace \u0022$env:USERPROFILE\\AppData\\Local\\Temp\\ga-fix7-pkg-ws\u0022 --speech-log \u0022$env:USERPROFILE\\AppData\\Local\\Temp\\ga-fix7-pkg-ws\\logs\\speech.log\u0022"
+      ],
+      "acceptanceCommands": [
+        "\u0026 \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\releases\\v0.2.87\\app\\forge.exe\u0022 install --game \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\out\\iteration-e2e\\games\\fivedays\u0022 --workspace \u0022$env:USERPROFILE\\AppData\\Local\\Temp\\ga-fix7-pkg-ws\u0022",
+        "\u0026 \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\releases\\v0.2.87\\app\\forge.exe\u0022 verify --game \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\out\\iteration-e2e\\games\\fivedays\u0022 --workspace \u0022$env:USERPROFILE\\AppData\\Local\\Temp\\ga-fix7-pkg-ws\u0022 --speech-log \u0022$env:USERPROFILE\\AppData\\Local\\Temp\\ga-fix7-pkg-ws\\logs\\speech.log\u0022"
+      ]
+    },
+    {
+      "id": "generated-project-invalid",
+      "severity": "P0",
+      "title": "\u751F\u6210\u5DE5\u7A0B\u6587\u4EF6\u635F\u574F\uFF0C\u6784\u5EFA\u4F1A\u5931\u8D25\uFF1Agames/fivedays/03-generate/Fivedays.A11y.csproj",
+      "evidence": [
+        "\u6587\u4EF6\uFF1Agames/fivedays/03-generate/Fivedays.A11y.csproj",
+        "XML \u89E3\u6790\u9519\u8BEF\uFF1AThe \u0027FooBar\u0027 start tag on line 67 position 2 does not match the end tag of \u0027Project\u0027. Line 67, position 11.",
+        "\u5EFA\u8BAE\uFF1A\u624B\u6539\u4FEE\u590D\u8BE5 csproj\uFF1B\u6216 \u0060\u0026 \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\releases\\v0.2.87\\app\\forge.exe\u0022 build --force\u0060 \u91CD\u65B0\u751F\u6210\uFF08\u4F1A\u5148\u628A\u88AB\u6539\u6587\u4EF6\u5907\u4EFD\u5230 \u0060\u003C\u5DE5\u4F5C\u533A\u003E/backup/generate-edits/\u003C\u65F6\u95F4\u6233\u003E/\u0060\uFF0C\u4E0D\u4F1A\u76F4\u63A5\u4E22\u6539\u52A8\uFF09\u3002"
+      ],
+      "causes": [
+        "\u624B\u5DE5\u7F16\u8F91 csproj \u65F6\u6539\u574F\u4E86 XML\uFF08\u4F8B\u5982\u6F0F\u5199 \u0027\u003E\u0027\u3001\u6807\u7B7E\u4E0D\u914D\u5BF9\uFF09\u3002",
+        "\u751F\u6210\u6587\u4EF6\u88AB\u5176\u5B83\u5DE5\u5177\u8BEF\u5199\uFF0C\u6216\u5199\u5165\u4E0D\u5B8C\u6574\u3002"
+      ],
+      "fixKind": "code",
+      "targetFile": "games/fivedays/03-generate/Fivedays.A11y.csproj",
+      "anchor": "\u7B2C 67 \u884C\u7B2C 11 \u5217",
+      "rerunCommands": [
+        "\u0026 \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\releases\\v0.2.87\\app\\forge.exe\u0022 build --game \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\out\\iteration-e2e\\games\\fivedays\u0022 --workspace \u0022$env:USERPROFILE\\AppData\\Local\\Temp\\ga-fix7-pkg-ws\u0022 --force"
+      ],
+      "acceptanceCommands": [
+        "\u0026 \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\releases\\v0.2.87\\app\\forge.exe\u0022 install --game \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\out\\iteration-e2e\\games\\fivedays\u0022 --workspace \u0022$env:USERPROFILE\\AppData\\Local\\Temp\\ga-fix7-pkg-ws\u0022",
+        "\u0026 \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\releases\\v0.2.87\\app\\forge.exe\u0022 verify --game \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\out\\iteration-e2e\\games\\fivedays\u0022 --workspace \u0022$env:USERPROFILE\\AppData\\Local\\Temp\\ga-fix7-pkg-ws\u0022 --speech-log \u0022$env:USERPROFILE\\AppData\\Local\\Temp\\ga-fix7-pkg-ws\\logs\\speech.log\u0022"
+      ]
+    },
+    {
+      "id": "speech-log-missing",
+      "severity": "P1",
+      "title": "\u627E\u4E0D\u5230 --speech-log \u6307\u5B9A\u7684\u8BED\u97F3\u65E5\u5FD7\u6587\u4EF6",
+      "evidence": [
+        "\u6307\u5B9A\u7684\u8BED\u97F3\u65E5\u5FD7\u6587\u4EF6\u4E0D\u5B58\u5728\u3002"
+      ],
+      "causes": [
+        "\u8DEF\u5F84\u5199\u9519\uFF0C\u6216\u65E5\u5FD7\u8FD8\u6CA1\u751F\u6210\uFF08\u5148\u542F\u52A8\u6E38\u620F\u8BFB\u51E0\u53E5\u518D\u9000\u51FA\uFF09\u3002"
+      ],
+      "fixKind": "manual",
+      "rerunCommands": [
+        "\u0026 \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\releases\\v0.2.87\\app\\forge.exe\u0022 verify --game \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\out\\iteration-e2e\\games\\fivedays\u0022 --workspace \u0022$env:USERPROFILE\\AppData\\Local\\Temp\\ga-fix7-pkg-ws\u0022 --speech-log \u0022$env:USERPROFILE\\AppData\\Local\\Temp\\ga-fix7-pkg-ws\\logs\\speech.log\u0022"
+      ],
+      "acceptanceCommands": [
+        "\u0026 \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\releases\\v0.2.87\\app\\forge.exe\u0022 verify --game \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\out\\iteration-e2e\\games\\fivedays\u0022 --workspace \u0022$env:USERPROFILE\\AppData\\Local\\Temp\\ga-fix7-pkg-ws\u0022 --speech-log \u0022$env:USERPROFILE\\AppData\\Local\\Temp\\ga-fix7-pkg-ws\\logs\\speech.log\u0022"
+      ]
+    }
+  ],
+  "nextCommands": [
+    "\u0026 \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\releases\\v0.2.87\\app\\forge.exe\u0022 build --game \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\out\\iteration-e2e\\games\\fivedays\u0022 --workspace \u0022$env:USERPROFILE\\AppData\\Local\\Temp\\ga-fix7-pkg-ws\u0022 --force"
+  ],
+  "commandPrefix": "\u0026 \u0022$env:USERPROFILE\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\releases\\v0.2.87\\app\\forge.exe\u0022",
+  "unverified": [
+    "\u4EBA\u8033\u542C\u611F\uFF1A\u662F\u5426\u771F\u7684\u51FA\u58F0\u3001\u8BED\u901F/\u6253\u65AD\u662F\u5426\u5408\u9002\uFF0C\u53EA\u80FD\u771F\u4EBA\u8BD5\u542C\u3002",
+    "\u6E38\u620F\u7248\u672C\u4E00\u81F4\u6027\uFF1A\u65E0\u6CD5\u786E\u8BA4\u6E38\u620F\u662F\u5426\u5B98\u65B9\u7248\u672C\u3001\u662F\u5426\u88AB\u5176\u5B83\u8865\u4E01\u6539\u52A8\u3002"
+  ]
+}

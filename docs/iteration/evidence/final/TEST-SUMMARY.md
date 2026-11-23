@@ -41,3 +41,12 @@
 - 测试日志：`docs/iteration/evidence/final/full-test-suite-0.2.87-fix6.log`。
 - 代码基线：commit `7e89750`（在 `694d471`、`5df696f` 之上）。
 - CLI 黑盒证据：`docs/iteration/evidence/tuning-loop-fix6/`（`checks-fix6.txt` 全 PASS）。
+## 修复轮 7（批评 round4 收口，2026-11-23 09:00 后）
+
+- 触发：`tmp/critic/round4/REPORT.md`（判决 fail；P0=0、P1×2、P2×4）。
+- 变更：REPAIR 命令改可执行前缀 `& "…\forge.exe"`；`addHooks.signature` 与 analyze/plan 的完整 Cecil 签名核对（空参数/参数不符报 `E_PROFILE_INVALID`）；工作区拒绝 junction/符号链接（`E_PATH_UNSAFE`）；CLI 路径参数统一 `ExpandEnvironmentVariables`；`%LOCALAPPDATA%` 文案清理（含 GUI 占位符、docs/18）；坏 csproj 的重跑只给 `build --force`；REPAIR「默认 build 会覆盖」文案改为「默认拒绝并保留现场」。
+- 复跑：`dotnet build src\GalA11yForge.sln -c Release -warnaserror` → 0 警告 0 错误（11.67s）；`dotnet test src\GalA11yForge.sln -c Release --no-build` → **981/981 通过、0 失败、0 跳过**（Core 224、Verify 100、Gui 210、UnityMono 44、Generators 80、Detection 30、Ghidra 72、Cli 39、Il2Cpp 56、Build 82、Renpy 44）；日志 `full-test-suite-0.2.87-fix7.log`。
+- 新增回归：`TuningApplierTests` 2 例（空参数签名被拒、未知 target 示例用证据签名）、`RepairBriefTests` 1 例（命令前缀/两种 shell 说明）+ 坏 csproj 断言更新、`CommandLineParserTests` 1 例（`%VAR%` 展开）、`WorkspacePathSafetyTests` 1 例（junction 被拒）；golden/evidence 已刷新（HookTemplate 注释）。
+- 代码基线：commit `528b145`（在 `694d471`、`5df696f`、`7e89750` 之上）。
+- 发布包：`releases/v0.2.87/GalA11yForge-v0.2.87-win-x64.zip` = 129,778,254B、SHA256 `DE4FEDBE4FE37803E850A440C0BC68E6EE538EDBB98F6B4A2811E8CDEDA8C054`；`app/forge.exe` = `9275664086A463AFD7E5423E2EDBC81A98DF847F2A528607D1765DBD3C327D41`，`gui/Forge.Gui.exe` = `07EBDB4AFF337FACEC7ADCA227E6197F0E5DE91EF14EBF76D125362CAAC4FD92`。
+- CLI 黑盒证据：`docs/iteration/evidence/tuning-loop-fix7/`（clone exe，17/17 PASS）与 `docs/iteration/evidence/tuning-loop-fix7-pkg/`（发布包 exe；REPAIR 命令可执行并修好坏工程、空参数签名被拒、完整签名被接受、junction 被拒、`%TEMP%` 展开、模板文案 OK）。
