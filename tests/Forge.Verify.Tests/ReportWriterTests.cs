@@ -105,6 +105,43 @@ public sealed class ReportWriterTests
         Assert.Contains("（无显式未验证项；这不等于全部已验证）", markdown, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("rm-01", "RPG Maker 插件就位")]
+    [InlineData("ts-01", "TyranoScript 插件就位")]
+    [InlineData("b-01", "BepInEx 插件就位")]
+    public async Task Coverage_declaration_follows_check_family(string checkId, string expectedCoverage)
+    {
+        using var fixture = new VerifyFixture();
+        var report = new VerifyReport
+        {
+            GeneratedAt = "2026-11-23T00:00:00+08:00",
+            Overall = VerifyOverall.Pass,
+            Checks = new List<VerifyCheck>
+            {
+                new()
+                {
+                    Id = checkId,
+                    Name = "示例检查",
+                    Priority = VerifyPriority.P0,
+                    Status = VerifyCheckStatus.Pass,
+                    Detail = "ok",
+                },
+            },
+        };
+
+        var written = await new VerifyReportWriter().WriteAsync(
+            report,
+            fixture.Temp.Sub("coverage-" + checkId.Replace('-', '_')));
+        Assert.True(written.Ok);
+
+        var markdown = await File.ReadAllTextAsync(written.Value!.MarkdownPath);
+        Assert.Contains(expectedCoverage, markdown, StringComparison.Ordinal);
+        if (!checkId.StartsWith("b-", StringComparison.Ordinal))
+        {
+            Assert.DoesNotContain("BepInEx 插件就位", markdown, StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public async Task Failed_check_is_rendered_as_fail_not_pass()
     {

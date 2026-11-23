@@ -1,0 +1,4 @@
+NAME=MV-12-rollback CMD=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Cli\bin\Release\net8.0\forge.exe verify --game C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture\install-copies\mv-copy --workspace C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture\ws-mv --rollback CWD=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture EXIT=0 ELAPSED_MS=893 TIMED_OUT=False STDOUT_LEN=271 STDERR_LEN=0 ===== STDOUT ===== [完成] 回滚：还原 1 / 删除 1 / 清理目录 1，哈希不一致 0。
+[完成] 初检（Rollback）：overall=pass_with_skips，3 项检查，失败 0 项，跳过 1 项，运行期未验证 1 项。
+  报告：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture\ws-mv\games\mv-copy\06-verify\verify.md
+ ===== STDERR ===== 

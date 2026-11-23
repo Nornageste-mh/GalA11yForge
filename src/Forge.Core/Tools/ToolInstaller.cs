@@ -26,6 +26,13 @@ public sealed record ToolInstallRequest
 
     /// <summary>测试注入（mock handler / 假客户端）；为空时用默认 HttpClient。</summary>
     public Func<HttpClient>? HttpClientFactory { get; init; }
+
+    /// <summary>
+    /// 调用方额外知道的 bundled 候选路径（例如发布包里 app/bepinex 下的官方 zip）。
+    /// 清单里的 path 相对清单目录；发布包若把清单放在 tools/ 而资产放在 app/，只靠清单会找不到。
+    /// 这里按顺序尝试，先命中者胜，避免 list（有额外候选）与 install（无）口径不一致。
+    /// </summary>
+    public IReadOnlyList<string> ExtraCandidates { get; init; } = Array.Empty<string>();
 }
 
 public sealed record ToolInstallResult
@@ -113,21 +120,37 @@ public static class ToolInstaller
 
     private static ToolInstallResult VerifyBundled(ToolInstallRequest request, ToolManifestEntry entry)
     {
-        string path;
-        try
+        var manifestPath = request.Manifest.ResolvePath(entry);
+        var path = manifestPath;
+        var tried = new List<string> { manifestPath };
+
+        // 发布包的工具清单在 tools/，而 BepInEx 等资产在 app/bepinex/；清单 path 只相对清单目录写，
+        // 所以这里再用调用方知道的候选位置兜底。顺序固定：清单路径 → 额外候选，先命中者胜。
+        if (!BundledExists(entry, path))
         {
-            path = request.Manifest.ResolvePath(entry);
-        }
-        catch (ToolManifestException)
-        {
-            throw;
+            foreach (var candidate in request.ExtraCandidates)
+            {
+                if (string.IsNullOrWhiteSpace(candidate))
+                {
+                    continue;
+                }
+
+                var full = Path.GetFullPath(Environment.ExpandEnvironmentVariables(candidate!));
+                tried.Add(full);
+                if (BundledExists(entry, full))
+                {
+                    path = full;
+                    break;
+                }
+            }
         }
 
-        if (!File.Exists(path) && !Directory.Exists(path))
+        if (!BundledExists(entry, path))
         {
             throw new ToolInstallException(
-                $"随包工具 {entry.DisplayName} 不存在：{path}",
-                "重新解压官方发布包，或把资产放到清单 path 指的位置后再运行 forge tools install。",
+                $"随包工具 {entry.DisplayName} 不存在：{manifestPath}",
+                "已尝试：" + string.Join("；", tried.Distinct(StringComparer.OrdinalIgnoreCase))
+                + "。重新解压官方发布包，或把资产放到清单 path 指的位置后再运行 forge tools install。",
                 ToolInstallException.DefaultCode);
         }
 
@@ -186,6 +209,10 @@ public static class ToolInstaller
             Warnings = warnings,
         };
     }
+
+    /// <summary>bundled 资产是否存在：tree 哈希要求目录，file 哈希要求文件。</summary>
+    private static bool BundledExists(ToolManifestEntry entry, string path)
+        => entry.HashKind == ToolHashKind.Tree ? Directory.Exists(path) : File.Exists(path);
 
     private static async Task<ToolInstallResult> InstallAutoDownloadAsync(
         ToolInstallRequest request,

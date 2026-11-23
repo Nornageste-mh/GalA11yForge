@@ -161,9 +161,7 @@ public sealed class VerifyReportWriter
         builder.AppendLine();
         builder.AppendLine("## 覆盖声明");
         builder.AppendLine();
-        builder.AppendLine(
-            "本次验证为离线静态检查，覆盖：安装账本与磁盘一致性、BepInEx 插件就位、BepInEx 日志关键行、备份完整性、账本之外原文件的基线比对、语音后端组件是否存在。"
-            + "不覆盖：游戏内实际朗读、焦点顺序、选项/回听/存档等运行期行为；也不验证语音是否真的出声。");
+        builder.AppendLine(BuildCoverageText(report));
         if (report.Mode == VerifyMode.Install)
         {
             builder.AppendLine("未执行卸载回滚；补丁可还原性需要在卸载后以回滚模式再次运行验证。");
@@ -272,6 +270,28 @@ public sealed class VerifyReportWriter
         builder.AppendLine();
         builder.AppendLine("> 说明：skip 表示该项本次未验证，不是通过。overall=pass 仅表示本报告列出的离线检查全部通过，不代表游戏可正常朗读。");
         return builder.ToString();
+    }
+
+    /// <summary>
+    /// 覆盖声明必须跟实际检查项一致：JS 引擎（RPG Maker / Tyrano）不装 BepInEx，
+    /// 不能套用 BepInEx 文案，否则报告自相矛盾。
+    /// </summary>
+    private static string BuildCoverageText(VerifyReport report)
+    {
+        if (report.Checks.Any(static check => check.Id.StartsWith("rm-", StringComparison.OrdinalIgnoreCase)))
+        {
+            return "本次验证为离线静态检查，覆盖：安装账本与磁盘一致性、RPG Maker 插件就位、plugins.js 注册项、备份完整性、账本之外原文件的基线比对、[A11ySpeech] 朗读日志格式（只统计行数与去重，不读台词原文）。"
+                + "不覆盖：游戏内实际朗读、浏览器/读屏里 aria-live 是否真的被读出、菜单/存档/选项等运行期行为；也不验证语音是否真的出声。";
+        }
+
+        if (report.Checks.Any(static check => check.Id.StartsWith("ts-", StringComparison.OrdinalIgnoreCase)))
+        {
+            return "本次验证为离线静态检查，覆盖：安装账本与磁盘一致性、TyranoScript 插件就位、index.html 注入标记与备份完整性、账本之外原文件的基线比对、[A11ySpeech] 朗读日志格式（只统计行数与去重，不读台词原文）。"
+                + "不覆盖：NW.js 窗口内实际朗读、读屏是否真的念出 aria-live、菜单/存档/选项等运行期行为；也不验证语音是否真的出声。";
+        }
+
+        return "本次验证为离线静态检查，覆盖：安装账本与磁盘一致性、BepInEx 插件就位、BepInEx 日志关键行、备份完整性、账本之外原文件的基线比对、语音后端组件是否存在。"
+            + "不覆盖：游戏内实际朗读、焦点顺序、选项/回听/存档等运行期行为；也不验证语音是否真的出声。";
     }
 
     private static string OverallText(string? overall) => overall switch

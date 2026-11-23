@@ -1,0 +1,9 @@
+NAME=MZ-05-build CMD=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Cli\bin\Release\net8.0\forge.exe build --game C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture\mz-synthetic --workspace C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture\ws-mz CWD=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture EXIT=0 ELAPSED_MS=867 TIMED_OUT=False STDOUT_LEN=262 STDERR_LEN=92 ===== STDOUT ===== [完成] 构建已跳过（skipped: js-plugin-no-build）：RPG Maker 是纯 JS 插件，不需要 dotnet 构建。
+    GalA11y_RPGMaker.js
+    NOTICE-A11Y.txt
+    README-A11Y.txt
+    forge.manifest.json
+    install.ps1
+    uninstall.ps1
+  下一步：forge install → forge verify（朗读要用 --speech-log 验证）。
+ ===== STDERR ===== [警告] 本次计划的补丁点既没有字符串参数，也没有可读的实例文本字段：生成物只能记录调用次数，不会朗读。 请按报告的人工待办人工指定文本来源，或换一款文本写法可静态识别的游戏再试。

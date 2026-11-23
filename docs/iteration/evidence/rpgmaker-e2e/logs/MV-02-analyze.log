@@ -1,0 +1,13 @@
+NAME=MV-02-analyze CMD=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Cli\bin\Release\net8.0\forge.exe analyze --game C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture\mv-synthetic --workspace C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture\ws-mv CWD=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture EXIT=0 ELAPSED_MS=720 TIMED_OUT=False STDOUT_LEN=902 STDERR_LEN=0 ===== STDOUT ===== [完成] 分析完成：9 个文本候选（高 9 / 中 0 / 低 0）。
+  引擎：rpgmaker_mv 1.6.2（位数未识别，置信度 92%）
+  覆盖：3 条 / 未覆盖 3 条 / 人工待办 3 条 / 未验证 2 条
+    rm-msg-start dialogue 80 分  rpgmaker_hook:Window_Message.startMessage
+    rm-msg-text dialogue 80 分  rpgmaker_hook:Window_Message.processNormalCharacter
+    rm-choice choice 80 分  rpgmaker_hook:Window_ChoiceList.start + Window_Selectable.select
+    rm-selectable choice 80 分  rpgmaker_hook:Window_Selectable.select
+    rm-namebox dialogue 80 分  rpgmaker_hook:Window_Message.drawNameBox
+    rm-mapname menu 80 分  rpgmaker_hook:Window_MapName.open
+    rm-save menu 80 分  rpgmaker_hook:Window_SavefileList.select
+    rm-battle dialogue 80 分  rpgmaker_hook:Window_BattleLog.addText + Window_BattleLog.display*
+  输出：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture\ws-mv\games\mv-synthetic\01-analyze\analysis.json
+ ===== STDERR ===== 

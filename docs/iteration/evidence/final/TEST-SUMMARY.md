@@ -82,3 +82,10 @@
 - 发布包：`releases/v0.2.89/GalA11yForge-v0.2.89-win-x64.zip` = 129,969,992B、SHA256 `9B16ECB1017B928EF73662C2B339C4B04ABF9048F3D00F8BF8A3463DDD286510`；`app/forge.exe` = `248B24734653D3D7BC5C7ECC75AAEDD68DEDE822BADC6E38A9AAF4C8B7190446`、`gui/Forge.Gui.exe` = `E0BB2B3F5C471917C11BBB0143D98A4AE63CBEE5CAD583712E9093BEDBF719BA`、`app/Fingerprints/engine-fingerprints.json` = `7AF2342769D77A5B1E2178147A1CBF616A6148BFCFE6BB53093C174780857BA0`；102 entries、101 文件、99 校验对象、0 bad；包内含 `tools/tools-manifest.json`。
 - 证据：Tyrano E2E `docs/iteration/evidence/tyrano-e2e/fix-task57/`（107/107）、RPG Maker `docs/iteration/evidence/rpgmaker-e2e/fix-task53/`（119/119）、round7 `docs/iteration/evidence/tuning-loop-round7/`（15/15）。
 - 边界：Tyrano/RPG Maker 均无真机、未在浏览器/NW.js/NVDA 实测 aria-live、无人耳；`forge tools install` 的 Ghidra 真实下载未端到端。
+
+## 0.2.89 批评 round8 收口（最终）
+
+- 全量：**1226/1226 通过，0 失败，0 跳过**（Core 276、Verify 143、Gui 219、UnityMono 44、Generators 111、Detection 58、Ghidra 72、Cli 93、Il2Cpp 56、Build 110、Renpy 44）；构建 `-warnaserror` 0 警告 0 错误。
+- 日志：`docs/iteration/evidence/final/full-test-suite-0.2.89-r8.log`、`build-warnaserror-0.2.89-r8.log`。
+- round8 修复：tools install 随包资产路径与 list 口径统一（ExtraCandidates）、未知 id → exit2 `E_TOOL_MANIFEST`；`install --rollback` → exit2 `E_ARG_INVALID` 并提示 `verify --rollback`；JS 引擎 verify.md 覆盖段按引擎动态生成；`tools prune` 0 字节显示 `0 B`；help/选项补齐；证据与 21/22/23/27/28/30/31/33/34 文档入仓；docs/07 D1–D15、E1–E8、F1–F11 证据列补齐。
+- 复跑后最终包 SHA 以 `releases/v0.2.89/` 与 docs/141 为准（本轮发布重建后回填）。

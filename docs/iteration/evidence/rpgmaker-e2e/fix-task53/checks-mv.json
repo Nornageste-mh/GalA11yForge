@@ -1,0 +1,315 @@
+{
+  "name": "mv",
+  "createdAt": "2026-11-23T18:30:53.1095639+08:00",
+  "total": 51,
+  "passed": 51,
+  "failed": 0,
+  "checks": [
+    {
+      "id": "MV-01a",
+      "desc": "detect exit 0 且 JSON ok=true",
+      "pass": true,
+      "detail": "exit=0"
+    },
+    {
+      "id": "MV-01b",
+      "desc": "detect family=rpgmaker_mv",
+      "pass": true,
+      "detail": "family=rpgmaker_mv known=True"
+    },
+    {
+      "id": "MV-01c",
+      "desc": "detect version=1.6.2（来源 rpg_core.js 头部注释）",
+      "pass": true,
+      "detail": "version=1.6.2"
+    },
+    {
+      "id": "MV-01d",
+      "desc": "detect confidence=0.92 且证据含 rule:R27 score=92",
+      "pass": true,
+      "detail": "confidence=0.92"
+    },
+    {
+      "id": "MV-01e",
+      "desc": "detect 候选含被抑制的 rm_mv_mz（R17 兜底不抢专属规则）",
+      "pass": true,
+      "detail": "suppressed=1"
+    },
+    {
+      "id": "MV-02a",
+      "desc": "analyze exit 0 且写出 analysis.json",
+      "pass": true,
+      "detail": "exit=0 slug=mv-synthetic"
+    },
+    {
+      "id": "MV-02b",
+      "desc": "analyze 得到 9 个钩子候选",
+      "pass": true,
+      "detail": "candidates=9"
+    },
+    {
+      "id": "MV-02c",
+      "desc": "候选 id 全为 rm-*（9/9）",
+      "pass": true,
+      "detail": "rmIds=9"
+    },
+    {
+      "id": "MV-02d",
+      "desc": "候选来源为 rpgmaker_hook:<target>",
+      "pass": true,
+      "detail": "srcOk=9"
+    },
+    {
+      "id": "MV-03a",
+      "desc": "plan exit 0 且 JSON ok=true",
+      "pass": true,
+      "detail": "exit=0"
+    },
+    {
+      "id": "MV-03b",
+      "desc": "plan 含 9 条补丁点",
+      "pass": true,
+      "detail": "patchPoints=9"
+    },
+    {
+      "id": "MV-03c",
+      "desc": "补丁点 id 全为 rm-*",
+      "pass": true,
+      "detail": "rmPatchPoints=9"
+    },
+    {
+      "id": "MV-03d",
+      "desc": "主补丁点唯一且为 rm-msg-start",
+      "pass": true,
+      "detail": "primary=rm-msg-start"
+    },
+    {
+      "id": "MV-03e",
+      "desc": "plan route=automatic_with_confirmation",
+      "pass": true,
+      "detail": "route=automatic_with_confirmation"
+    },
+    {
+      "id": "MV-03f",
+      "desc": "plan confidence=0.8",
+      "pass": true,
+      "detail": "confidence=0.8"
+    },
+    {
+      "id": "MV-03g",
+      "desc": "plan 声明 6 个生成物",
+      "pass": true,
+      "detail": "artifacts=6"
+    },
+    {
+      "id": "MV-03h",
+      "desc": "plan 人工待办含 rm-confirm-version/rm-backup-plugins/rm-listen",
+      "pass": true,
+      "detail": "todos=rm-confirm-version,rm-backup-plugins,rm-listen"
+    },
+    {
+      "id": "MV-04a",
+      "desc": "generate exit 0",
+      "pass": true,
+      "detail": "exit=0 elapsed=938"
+    },
+    {
+      "id": "MV-04b",
+      "desc": "03-generate 含 6 件套 + generation.json 元数据（共 7 文件）",
+      "pass": true,
+      "detail": "files=forge.manifest.json,GalA11y_RPGMaker.js,generation.json,install.ps1,NOTICE-A11Y.txt,README-A11Y.txt,uninstall.ps1"
+    },
+    {
+      "id": "MV-04c",
+      "desc": "生成物均无 UTF-8 BOM",
+      "pass": true,
+      "detail": "bomFiles="
+    },
+    {
+      "id": "MV-04d",
+      "desc": "生成物不含夹具游戏文本/用户插件名",
+      "pass": true,
+      "detail": "leaks="
+    },
+    {
+      "id": "MV-04e",
+      "desc": "manifest generator=rpgmaker 且 engine=rpgmaker_mv",
+      "pass": true,
+      "detail": "generator=rpgmaker engine=rpgmaker_mv"
+    },
+    {
+      "id": "MV-04f",
+      "desc": "manifest files 记录 5 个内容文件且各带 sha256",
+      "pass": true,
+      "detail": "manifestFiles=5"
+    },
+    {
+      "id": "MV-04g",
+      "desc": "manifest planFingerprint 为 64 位十六进制",
+      "pass": true,
+      "detail": "planFingerprint=94f32b08fb213c1115d5db464c4a728fcf32e948c0da1dedf72d8c1a0bc6b3ec"
+    },
+    {
+      "id": "MV-05a",
+      "desc": "build exit 0",
+      "pass": true,
+      "detail": "exit=0 elapsed=1058"
+    },
+    {
+      "id": "MV-05b",
+      "desc": "build stdout 明确 skipped: js-plugin-no-build",
+      "pass": true,
+      "detail": "stdout=[完成] 构建已跳过（skipped: js-plugin-no-build）：RPG Maker 是纯 JS 插件，不需要 dotnet 构建。\r\n    GalA11y_RPGMaker.js\r\n    NOTICE-A11Y.txt\r\n    README-A11Y.txt\r\n    forge.manifest.json\r\n    install.ps1\r\n    uninstall.ps1\r\n  下一步：forge install → forge verify（朗读要用 --speech-log 验证）。"
+    },
+    {
+      "id": "MV-05c",
+      "desc": "build 阶段记录 skipped=js-plugin-no-build",
+      "pass": true,
+      "detail": "stageFile=build.json"
+    },
+    {
+      "id": "MV-06a",
+      "desc": "install exit 0",
+      "pass": true,
+      "detail": "exit=0 elapsed=958 stderr="
+    },
+    {
+      "id": "MV-06b",
+      "desc": "插件文件已部署到 www/js/plugins/",
+      "pass": true,
+      "detail": "plugin=C:\\Users\\user\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\tmp\\rpgmaker-fixture\\install-copies\\mv-copy\\www\\js\\plugins\\GalA11y_RPGMaker.js"
+    },
+    {
+      "id": "MV-06c",
+      "desc": "plugins.js 注册 GalA11y_RPGMaker 且保留原有用户插件",
+      "pass": true,
+      "detail": "registered=True"
+    },
+    {
+      "id": "MV-06d",
+      "desc": "原 plugins.js 已备份为 .gala11y.bak 且内容与基线一致",
+      "pass": true,
+      "detail": "backupSha=1851E49E2DF0C28B39C871442D1D54BD5CCEA44BFD51E45798F32DF03ADE684E"
+    },
+    {
+      "id": "MV-06e",
+      "desc": ".gala11y/install-manifest.json 已写账本",
+      "pass": true,
+      "detail": "ledger=1539"
+    },
+    {
+      "id": "MV-06f",
+      "desc": "账本记录 engine/family 为 rpgmaker_mv",
+      "pass": true,
+      "detail": "ledgerEngineMatch=True"
+    },
+    {
+      "id": "MV-06g",
+      "desc": "账本插件哈希与磁盘文件一致",
+      "pass": true,
+      "detail": "ledgerSha=DF51F5715264466F6C08DAF23D16203CA2F1971F9C4CF7FFFB823312B6E487FE diskSha=DF51F5715264466F6C08DAF23D16203CA2F1971F9C4CF7FFFB823312B6E487FE"
+    },
+    {
+      "id": "MV-07a",
+      "desc": "verify（无日志）exit 0 且 JSON ok=true",
+      "pass": true,
+      "detail": "exit=0"
+    },
+    {
+      "id": "MV-07b",
+      "desc": "无语音日志时 overall 为部分通过（含跳过），不判完全通过",
+      "pass": true,
+      "detail": "overall=pass_with_skips"
+    },
+    {
+      "id": "MV-07c",
+      "desc": "无语音日志时 rm-speech 检查为 skip（Unverified 不算通过）",
+      "pass": true,
+      "detail": "rmSpeech=skip"
+    },
+    {
+      "id": "MV-07d",
+      "desc": "unverified 明确提示未提供/未找到语音日志",
+      "pass": true,
+      "detail": "unverified=未提供语音日志（--speech-log）：RPG Maker 朗读未验证，不判通过。"
+    },
+    {
+      "id": "MV-08a",
+      "desc": "有效语音日志时 rm-speech 通过",
+      "pass": true,
+      "detail": "rmSpeech=pass overall=pass"
+    },
+    {
+      "id": "MV-08b",
+      "desc": "metrics validLines=4 uniqueHashes=3 consecutiveRepeats=1",
+      "pass": true,
+      "detail": "metrics={\"rmSpeechTotalLines\":5,\"rmSpeechA11yLines\":4,\"rmSpeechValidLines\":4,\"rmSpeechZeroLengthLines\":0,\"rmSpeechUniqueHashes\":3,\"rmSpeechConsecutiveRepeats\":1,\"rmSpeechBadLines\":0,\"rmSpeechOtherLines\":1}"
+    },
+    {
+      "id": "MV-09a",
+      "desc": "全 len=0 的日志判 rm-speech 失败（不假成功）",
+      "pass": true,
+      "detail": "rmSpeech=fail failed=1 overall=partial"
+    },
+    {
+      "id": "MV-10a",
+      "desc": "格式坏/无有效行日志保持 Unverified（skip），不误判通过",
+      "pass": true,
+      "detail": "rmSpeech=skip overall=pass_with_skips"
+    },
+    {
+      "id": "MV-11a",
+      "desc": "带台词日志 verify 仍只输出计数（rm-speech pass）",
+      "pass": true,
+      "detail": "rmSpeech=pass"
+    },
+    {
+      "id": "MV-11b",
+      "desc": "verify 输出/报告不含台词原文、坏 CG 路径（只计数/hash）",
+      "pass": true,
+      "detail": "leaks="
+    },
+    {
+      "id": "MV-12a",
+      "desc": "rollback exit 0",
+      "pass": true,
+      "detail": "exit=0 elapsed=758"
+    },
+    {
+      "id": "MV-12b",
+      "desc": "plugins.js 字节级还原（sha256 与安装前基线一致）",
+      "pass": true,
+      "detail": "afterSha=1851E49E2DF0C28B39C871442D1D54BD5CCEA44BFD51E45798F32DF03ADE684E"
+    },
+    {
+      "id": "MV-12c",
+      "desc": "插件文件、备份文件、.gala11y 账本均已清理",
+      "pass": true,
+      "detail": "plugin=False bak=False ledger=False"
+    },
+    {
+      "id": "MV-12d",
+      "desc": "回滚未引入 BepInEx/Unity 加载器目录",
+      "pass": true,
+      "detail": "bepinex=False"
+    },
+    {
+      "id": "MV-13a",
+      "desc": "二次回滚后 plugins.js 哈希不变（不写盘）",
+      "pass": true,
+      "detail": "sha=1851E49E2DF0C28B39C871442D1D54BD5CCEA44BFD51E45798F32DF03ADE684E"
+    },
+    {
+      "id": "MV-13b",
+      "desc": "二次回滚幂等成功（设计要求 exit 0/AlreadyClean）",
+      "pass": true,
+      "detail": "exit=0 text=[完成] RPG Maker 已是干净状态，无需回滚（未写入任何文件）。\r\n[完成] 初检（Rollback）：overall=pass_with_skips，2 项检查，失败 0 项，跳过 1 项，运行期未验证 1 项。\r\n  报告：C:\\Users\\user\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\tmp\\rpgmaker-fixture\\ws-mv\\games\\mv-copy\\06-verify\\verify.md"
+    },
+    {
+      "id": "MV-14a",
+      "desc": "未安装时 verify 返回 E_NOT_INSTALLED 且退出码 3（不再假成功 0）",
+      "pass": true,
+      "detail": "exit=3 text=错误 [E_NOT_INSTALLED]：RPG Maker 插件尚未安装，无法验收（未安装不等于通过）：先运行 forge install。清单：C:\\Users\\user\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\tmp\\rpgmaker-fixture\\install-copies\\mv-copy\\.gala11y\\install-manifest.json\r\n建议：先运行一次 forge install（参数与本条 verify 相同）；如果刚刚回滚过，同样需要重新安装。未安装时 verify 不解析语音日志，也不会以 0 退出。\r\n详情 manifestPath：C:\\Users\\user\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\tmp\\rpgmaker-fixture\\install-copies\\mv-copy\\.gala11y\\install-manifest.json"
+    }
+  ]
+}

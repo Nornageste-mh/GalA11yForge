@@ -1,0 +1,4 @@
+NAME=MZ-13-rollback-again CMD=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Cli\bin\Release\net8.0\forge.exe verify --game C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture\install-copies\mz-copy --workspace C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture\ws-mz --rollback CWD=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture EXIT=0 ELAPSED_MS=671 TIMED_OUT=False STDOUT_LEN=270 STDERR_LEN=0 ===== STDOUT ===== [完成] RPG Maker 已是干净状态，无需回滚（未写入任何文件）。
+[完成] 初检（Rollback）：overall=pass_with_skips，2 项检查，失败 0 项，跳过 1 项，运行期未验证 1 项。
+  报告：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture\ws-mz\games\mz-copy\06-verify\verify.md
+ ===== STDERR ===== 

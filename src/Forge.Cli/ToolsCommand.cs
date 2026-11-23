@@ -153,6 +153,8 @@ internal static class ToolsCommand
         var cacheRoot = ResolveCacheRoot(options);
         var workspaceRoot = ResolveWorkspace(options);
         var cache = new ToolCache(cacheRoot);
+        var extraCandidates = BuildExtraCandidates(manifest, workspaceRoot, ghidraHome: null, bepInExArchive: null, bepInEx6Archive: null);
+        var toolCandidates = extraCandidates.TryGetValue(toolId!, out var known) ? known : Array.Empty<string>();
 
         ToolInstallResult result;
         try
@@ -167,8 +169,14 @@ internal static class ToolsCommand
                     AllowDownload = options.Yes,
                     Force = options.Force,
                     DryRun = options.DryRun,
+                    ExtraCandidates = toolCandidates,
                 },
                 cancellationToken).ConfigureAwait(false);
+        }
+        catch (ToolManifestException ex)
+        {
+            // 清单里没有这个 id 属于用户参数错误（E_ARG_INVALID / 退出码 2），不是内部错误。
+            return Fail(ToolManifestException.DefaultCode, ex.Message, ex.Suggestion, options.Json, stdout, stderr, ExitCodes.ArgumentError);
         }
         catch (ToolInstallException ex)
         {

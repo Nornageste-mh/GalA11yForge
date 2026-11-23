@@ -1,0 +1,62 @@
+checks-mz: total=51 passed=50 failed=1
+PASS MZ-01a :: detect exit 0 且 JSON ok=true :: exit=0
+PASS MZ-01b :: detect family=rpgmaker_mz :: family=rpgmaker_mz known=True
+PASS MZ-01c :: detect version=1.4.4（来源 rpg_core.js 头部注释） :: version=1.4.4
+PASS MZ-01d :: detect confidence=0.92 且证据含 rule:R28 score=92 :: confidence=0.92
+PASS MZ-01e :: detect 候选含被抑制的 rm_mv_mz（R17 兜底不抢专属规则） :: suppressed=1
+PASS MZ-02a :: analyze exit 0 且写出 analysis.json :: exit=0 slug=mz-synthetic
+PASS MZ-02b :: analyze 得到 9 个钩子候选 :: candidates=9
+PASS MZ-02c :: 候选 id 全为 rm-*（9/9） :: rmIds=9
+PASS MZ-02d :: 候选来源为 rpgmaker_hook:<target> :: srcOk=9
+PASS MZ-03a :: plan exit 0 且 JSON ok=true :: exit=0
+PASS MZ-03b :: plan 含 9 条补丁点 :: patchPoints=9
+PASS MZ-03c :: 补丁点 id 全为 rm-* :: rmPatchPoints=9
+PASS MZ-03d :: 主补丁点唯一且为 rm-msg-start :: primary=rm-msg-start
+PASS MZ-03e :: plan route=automatic_with_confirmation :: route=automatic_with_confirmation
+PASS MZ-03f :: plan confidence=0.8 :: confidence=0.8
+PASS MZ-03g :: plan 声明 6 个生成物 :: artifacts=6
+PASS MZ-03h :: plan 人工待办含 rm-confirm-version/rm-backup-plugins/rm-listen :: todos=rm-confirm-version,rm-backup-plugins,rm-listen
+PASS MZ-04a :: generate exit 0 :: exit=0 elapsed=814
+PASS MZ-04b :: 03-generate 含 6 件套 + generation.json 元数据（共 7 文件） :: files=forge.manifest.json,GalA11y_RPGMaker.js,generation.json,install.ps1,NOTICE-A11Y.txt,README-A11Y.txt,uninstall.ps1
+PASS MZ-04c :: 生成物均无 UTF-8 BOM :: bomFiles=
+PASS MZ-04d :: 生成物不含夹具游戏文本/用户插件名 :: leaks=
+PASS MZ-04e :: manifest generator=rpgmaker 且 engine=rpgmaker_mz :: generator=rpgmaker engine=rpgmaker_mz
+PASS MZ-04f :: manifest files 记录 5 个内容文件且各带 sha256 :: manifestFiles=5
+PASS MZ-04g :: manifest planFingerprint 为 64 位十六进制 :: planFingerprint=8a09a0e28b733f866778afd34b5316016dd8553d3cbc8509fc572eb037576e9d
+PASS MZ-05a :: build exit 0 :: exit=0 elapsed=867
+PASS MZ-05b :: build stdout 明确 skipped: js-plugin-no-build :: stdout=[完成] 构建已跳过（skipped: js-plugin-no-build）：RPG Maker 是纯 JS 插件，不需要 dotnet 构建。
+    GalA11y_RPGMaker.js
+    NOTICE-A11Y.txt
+    README-A11Y.txt
+    forge.manifest.json
+    install.ps1
+    uninstall.ps1
+  下一步：forge install → forge verify（朗读要用 --speech-log 验证）。
+PASS MZ-05c :: build 阶段记录 skipped=js-plugin-no-build :: stageFile=build.json
+PASS MZ-06a :: install exit 0 :: exit=0 elapsed=953 stderr=[警告] 本次计划的补丁点既没有字符串参数，也没有可读的实例文本字段：生成物只能记录调用次数，不会朗读。 请按报告的人工待办人工指定文本来源，或换一款文本写法可静态识别的游戏再试。
+PASS MZ-06b :: 插件文件已部署到 www/js/plugins/ :: plugin=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture\install-copies\mz-copy\js\plugins\GalA11y_RPGMaker.js
+PASS MZ-06c :: plugins.js 注册 GalA11y_RPGMaker 且保留原有用户插件 :: registered=True
+PASS MZ-06d :: 原 plugins.js 已备份为 .gala11y.bak 且内容与基线一致 :: backupSha=08DBB4D74CA12FE9C82B13DD80B176B48B5320BB7F50B9F40031C86EC2D6D450
+PASS MZ-06e :: .gala11y/install-manifest.json 已写账本 :: ledger=1519
+PASS MZ-06f :: 账本记录 engine/family 为 rpgmaker_mz :: ledgerEngineMatch=True
+PASS MZ-06g :: 账本插件哈希与磁盘文件一致 :: ledgerSha=DF51F5715264466F6C08DAF23D16203CA2F1971F9C4CF7FFFB823312B6E487FE diskSha=DF51F5715264466F6C08DAF23D16203CA2F1971F9C4CF7FFFB823312B6E487FE
+PASS MZ-07a :: verify（无日志）exit 0 且 JSON ok=true :: exit=0
+PASS MZ-07b :: 无语音日志时 overall 为部分通过（含跳过），不判完全通过 :: overall=pass_with_skips
+PASS MZ-07c :: 无语音日志时 rm-speech 检查为 skip（Unverified 不算通过） :: rmSpeech=skip
+PASS MZ-07d :: unverified 明确提示未提供/未找到语音日志 :: unverified=未提供语音日志（--speech-log）：RPG Maker 朗读未验证，不判通过。
+PASS MZ-08a :: 有效语音日志时 rm-speech 通过 :: rmSpeech=pass overall=pass
+PASS MZ-08b :: metrics validLines=4 uniqueHashes=3 consecutiveRepeats=1 :: metrics={"rmSpeechTotalLines":5,"rmSpeechA11yLines":4,"rmSpeechValidLines":4,"rmSpeechZeroLengthLines":0,"rmSpeechUniqueHashes":3,"rmSpeechConsecutiveRepeats":1,"rmSpeechBadLines":0,"rmSpeechOtherLines":1}
+PASS MZ-09a :: 全 len=0 的日志判 rm-speech 失败（不假成功） :: rmSpeech=fail failed=1 overall=partial
+PASS MZ-10a :: 格式坏/无有效行日志保持 Unverified（skip），不误判通过 :: rmSpeech=skip overall=pass_with_skips
+PASS MZ-11a :: 带台词日志 verify 仍只输出计数（rm-speech pass） :: rmSpeech=pass
+PASS MZ-11b :: verify 输出/报告不含台词原文、坏 CG 路径（只计数/hash） :: leaks=
+PASS MZ-12a :: rollback exit 0 :: exit=0 elapsed=960
+PASS MZ-12b :: plugins.js 字节级还原（sha256 与安装前基线一致） :: afterSha=08DBB4D74CA12FE9C82B13DD80B176B48B5320BB7F50B9F40031C86EC2D6D450
+PASS MZ-12c :: 插件文件、备份文件、.gala11y 账本均已清理 :: plugin=False bak=False ledger=False
+PASS MZ-12d :: 回滚未引入 BepInEx/Unity 加载器目录 :: bepinex=False
+PASS MZ-13a :: 二次回滚后 plugins.js 哈希不变（不写盘） :: sha=08DBB4D74CA12FE9C82B13DD80B176B48B5320BB7F50B9F40031C86EC2D6D450
+FAIL MZ-13b :: 二次回滚幂等成功（设计要求 exit 0/AlreadyClean） :: exit=2 text=错误 [E_ARG_INVALID]：找不到 RPG Maker 安装清单，无法回滚：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture\install-copies\mz-copy\.gala11y\install-manifest.json
+建议：先运行一次 forge install；RPG Maker 的账本在游戏目录 .gala11y\install-manifest.json。
+PASS MZ-14a :: 未安装时 verify 返回 E_NOT_INSTALLED 且退出码 3（不再假成功 0） :: exit=3 text=错误 [E_NOT_INSTALLED]：RPG Maker 插件尚未安装，无法验收（未安装不等于通过）：先运行 forge install。清单：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture\install-copies\mz-copy\.gala11y\install-manifest.json
+建议：先运行一次 forge install（参数与本条 verify 相同）；如果刚刚回滚过，同样需要重新安装。未安装时 verify 不解析语音日志，也不会以 0 退出。
+详情 manifestPath：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture\install-copies\mz-copy\.gala11y\install-manifest.json

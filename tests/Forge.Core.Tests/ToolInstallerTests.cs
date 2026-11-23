@@ -197,6 +197,32 @@ public sealed class ToolInstallerTests
     }
 
     [Fact]
+    public async Task Install_BundledTool_FallsBackToExtraCandidatesWhenManifestPathMissing()
+    {
+        using var temp = new TempFolder();
+        var assets = Directory.CreateDirectory(Path.Combine(temp.Root, "app", "bepinex")).FullName;
+        var zip = CreateZip(assets, "alpha.zip", ("alpha/bin/alpha.exe", "fake"));
+        var manifest = WriteManifest(
+            temp.Root,
+            $$"""{"id":"alpha","displayName":"Alpha","kind":"bundled","version":"1.0.0","purpose":"测试","license":"MIT","path":"bepinex/alpha.zip","sizeBytes":{{new FileInfo(zip).Length}},"sha256":"{{ToolHashing.ComputeFileSha256(zip)}}"}""");
+        var cache = new ToolCache(Path.Combine(temp.Root, "cache"));
+
+        // 发布包布局：清单在 tools/、资产在 app/bepinex/；清单 path 只相对清单目录写，安装器靠额外候选兜底。
+        var result = await ToolInstaller.InstallAsync(new ToolInstallRequest
+        {
+            Manifest = manifest,
+            Id = "alpha",
+            Cache = cache,
+            ExtraCandidates = new[] { zip },
+        });
+
+        Assert.Equal(ToolStatus.Ready, result.Status);
+        Assert.Equal(Path.GetFullPath(zip), Path.GetFullPath(result.Path!));
+        Assert.Contains("校验通过", result.Message);
+        Assert.Empty(cache.List());
+    }
+
+    [Fact]
     public async Task Install_MissingLocalSource_ReportsExplicitly()
     {
         using var temp = new TempFolder();

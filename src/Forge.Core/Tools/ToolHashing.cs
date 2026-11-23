@@ -156,7 +156,12 @@ public static class ToolHashing
     /// <summary>给人看的大小：B / KB / MB / GB，保留一位小数；0 显示“未知”。</summary>
     public static string FormatSize(long bytes)
     {
-        if (bytes <= 0)
+        if (bytes == 0)
+        {
+            return "0 B";
+        }
+
+        if (bytes < 0)
         {
             return "未知";
         }

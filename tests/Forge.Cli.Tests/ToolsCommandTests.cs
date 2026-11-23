@@ -179,6 +179,38 @@ public sealed class ToolsCommandTests : IDisposable
         Assert.Contains("forge tools install alpha", check.GetProperty("detail").GetString());
     }
 
+    [Fact]
+    public async Task ToolsInstall_UnknownId_ReturnsArgumentErrorNotInternalError()
+    {
+        var manifest = WriteManifest(AutoJson("alpha", Sha("alpha"), 1234));
+
+        var result = await RunAsync(
+            "tools", "install", "nope", "--json",
+            "--manifest", manifest,
+            "--cache-root", Path.Combine(_root, "cache"),
+            "--workspace", Path.Combine(_root, "ws"));
+
+        Assert.Equal(2, result.ExitCode);
+        using var document = JsonDocument.Parse(result.Stdout);
+        Assert.False(document.RootElement.GetProperty("ok").GetBoolean());
+        Assert.Equal("E_TOOL_MANIFEST", document.RootElement.GetProperty("code").GetString());
+        Assert.Contains("没有 id 为 nope 的工具", document.RootElement.GetProperty("message").GetString());
+        Assert.Contains("forge tools list", document.RootElement.GetProperty("suggestion").GetString());
+    }
+
+    [Fact]
+    public async Task Install_WithRollback_IsRejectedAndPointsAtVerify()
+    {
+        var result = await RunAsync(
+            "install", "--game", _root, "--rollback", "--json");
+
+        Assert.Equal(2, result.ExitCode);
+        using var document = JsonDocument.Parse(result.Stdout);
+        Assert.False(document.RootElement.GetProperty("ok").GetBoolean());
+        Assert.Equal("E_ARG_INVALID", document.RootElement.GetProperty("code").GetString());
+        Assert.Contains("--rollback 只能和 verify 一起用", document.RootElement.GetProperty("message").GetString());
+    }
+
     private async Task<(int ExitCode, string Stdout, string Stderr)> RunAsync(params string[] args)
     {
         var stdout = new StringWriter();

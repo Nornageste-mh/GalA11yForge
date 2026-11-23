@@ -1,0 +1,14 @@
+NAME=NEG-05b-setup-plan CMD=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Cli\bin\Release\net8.0\forge.exe plan --game C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture\mv-synthetic --workspace C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture\ws-neg CWD=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture EXIT=0 ELAPSED_MS=925 TIMED_OUT=False STDOUT_LEN=779 STDERR_LEN=92 ===== STDOUT ===== [完成] 补丁方案：route=automaticwithconfirmation，9 个补丁点，6 个生成物。
+  目标：rpgmaker_mv 1.6.2（位数未识别），规划置信度 80%
+    rm-msg-start hook 80%  Window_Message.startMessage
+    rm-msg-text hook 80%  Window_Message.processNormalCharacter
+    rm-choice hook 80%  Window_ChoiceList.start + Window_Selectable.select
+    rm-selectable hook 80%  Window_Selectable.select
+    rm-namebox hook 80%  Window_Message.drawNameBox
+    rm-mapname hook 80%  Window_MapName.open
+    rm-save hook 80%  Window_SavefileList.select
+    rm-battle hook 80%  Window_BattleLog.addText + Window_BattleLog.display*
+  人工待办：3 条（阻断 1 条）
+  风险：2 条（高风险 0 条）
+  输出：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture\ws-neg\games\mv-synthetic\02-decide\plan.json
+ ===== STDERR ===== [警告] 本次计划的补丁点既没有字符串参数，也没有可读的实例文本字段：生成物只能记录调用次数，不会朗读。 请按报告的人工待办人工指定文本来源，或换一款文本写法可静态识别的游戏再试。

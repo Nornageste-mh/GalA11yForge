@@ -1,0 +1,6 @@
+NAME=MZ-06-install CMD=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Cli\bin\Release\net8.0\forge.exe install --game C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture\install-copies\mz-copy --workspace C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture\ws-mz CWD=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture EXIT=0 ELAPSED_MS=865 TIMED_OUT=False STDOUT_LEN=406 STDERR_LEN=0 ===== STDOUT ===== [完成] 已安装 RPG Maker JS 插件：js/plugins/GalA11y_RPGMaker.js
+  注册文件：js/plugins.js（$plugins 已追加 GalA11y_RPGMaker）
+  安装清单：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture\install-copies\mz-copy\.gala11y\install-manifest.json
+  备份：js/plugins.js.gala11y.bak
+  下一步：启动游戏听第一句；然后 forge verify（没有 --speech-log 时朗读只能标未验证；游戏目录下的 GalA11ySpeech.log 会自动读取）。
+ ===== STDERR ===== 

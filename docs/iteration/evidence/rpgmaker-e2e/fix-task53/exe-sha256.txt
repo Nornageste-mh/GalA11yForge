@@ -1,0 +1,8 @@
+exe=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Cli\bin\Release\net8.0\forge.exe
+length=138752
+mtime=2026-11-23 18:20:52
+sha256=91A4F769A8E0ABBBEE6972F8F478495FBFD37DD2A032E50BB05CEC2EA339E8C6
+version=0.2.89.0
+rerun_at=2026-11-23 18:33:35
+result=MV 51/51 PASS; MZ 51/51 PASS; NEG 17/17 PASS; total 119/119
+targets=MV-13b PASS (exit 0, 已是干净状态); MZ-13b PASS; NEG-06c PASS (suggestion 含 还原备份/forge diagnose)

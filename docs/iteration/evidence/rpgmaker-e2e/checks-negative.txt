@@ -1,0 +1,25 @@
+checks-negative: total=17 passed=16 failed=1
+PASS NEG-01a :: 双命中 detect exit 0 且 family=rpgmaker_mv_mz :: exit=0 family=rpgmaker_mv_mz
+PASS NEG-01b :: 冲突时 confidence=0.5（不猜版本）且 version=null :: confidence=0.5 version=
+PASS NEG-01c :: 冲突证据含 conflict: 并抑制两个专属候选 :: suppressed=3
+PASS NEG-01d :: 冲突证据标注不猜版本、建议人工确认（JSON evidence） :: evidence=conflict:rpgmaker_mv 与 rpgmaker_mz 的结构指纹同时成立（MV=www/js/…，MZ=js/…）；按设计文档 §3 报冲突并 confidence=0.5，不猜版本、不猜目录结构，请人工确认后再安装 suppressed:rpgmaker_mv（rule=R27 score=92）← rpgmaker_conflict:MV（www/js/…）与 MZ（js/…）的布局同时命中，无法判定版本，按冲突报 confidence=0.5 suppressed:rpgmaker_mz（rule=R28 score=92）← rpgmaker_conflict:MV（www/js/…）与 MZ（js/…）的布局同时命中，无法判定版本，按冲突报 confidence=0.5 suppressed:rm_mv_mz（rule=R17 score=90）← rpgmaker_conflict:MV（www/js/…）与 MZ（js/…）的布局同时命中，无法判定版本，按冲突报 confidence=0.5
+PASS NEG-02a :: 冲突 analyze 拒绝执行：exit 2 + E_ARG_INVALID :: exit=2
+PASS NEG-02b :: 冲突 analyze 给出人工确认建议（保留对应目录/移走另一套） :: text=错误 [E_ARG_INVALID]：检测到 RPG Maker MV 与 MZ 的目录结构同时命中（www/js/ 与 js/ 都在）：不猜版本，先人工确认。
+建议：确认游戏实际是 MV 还是 MZ（保留对应目录，移走另一套多余的 js/www 文件），再重跑 detect。
+PASS NEG-03a :: 冲突 plan 拒绝执行：exit 2 + E_ARG_INVALID :: exit=2
+PASS NEG-04a :: 冲突 generate 拒绝执行：exit 2 + E_ARG_INVALID :: exit=2
+PASS NEG-04b :: 冲突路径不产生 03-generate（不猜着往下走） :: has03generate=False
+PASS NEG-06a :: 坏 plugins.js 时 install 非 0 退出（不假成功） :: exit=5
+PASS NEG-06b :: install 报 E_ARTIFACT_INVALID（可定位到 plugins.js 解析） :: text=[警告] 本次计划的补丁点既没有字符串参数，也没有可读的实例文本字段：生成物只能记录调用次数，不会朗读。 请按报告的人工待办人工指定文本来源，或换一款文本写法可静态识别的游戏再试。
+错误 [E_ARTIFACT_INVALID]：无法解析 www/js/plugins.js 的 $plugins 数组：未找到 $plugins 赋值
+建议：该文件可能被编辑器或其他插件修改；未写入任何文件。
+FAIL NEG-06c :: install 失败给出下一步修复指引（可操作动词 修复/还原/检查/重试） :: text=[警告] 本次计划的补丁点既没有字符串参数，也没有可读的实例文本字段：生成物只能记录调用次数，不会朗读。 请按报告的人工待办人工指定文本来源，或换一款文本写法可静态识别的游戏再试。
+错误 [E_ARTIFACT_INVALID]：无法解析 www/js/plugins.js 的 $plugins 数组：未找到 $plugins 赋值
+建议：该文件可能被编辑器或其他插件修改；未写入任何文件。
+PASS NEG-06d :: 坏 plugins.js 字节未被改写 :: shaBefore=EB6199A34DAAC0042FAAE378BE7EAF6007E3871E480E84A153C39C994AE783EA shaAfter=EB6199A34DAAC0042FAAE378BE7EAF6007E3871E480E84A153C39C994AE783EA
+PASS NEG-06e :: 失败后未留下部分写入（无新增文件/无改动文件） :: new= changed=
+PASS NEG-06f :: 失败后无 .gala11y 账本、无 .bak、无插件文件 :: ledger=False bak=False
+PASS NEG-07a :: 未安装 verify 返回 exit 3 + E_NOT_INSTALLED（不判通过） :: exit=3
+PASS NEG-07b :: 未安装 verify 提示先 install 且说明未安装≠通过 :: text=错误 [E_NOT_INSTALLED]：RPG Maker 插件尚未安装，无法验收（未安装不等于通过）：先运行 forge install。清单：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture\install-copies\verify-uninstalled-copy\.gala11y\install-manifest.json
+建议：先运行一次 forge install（参数与本条 verify 相同）；如果刚刚回滚过，同样需要重新安装。未安装时 verify 不解析语音日志，也不会以 0 退出。
+详情 manifestPath：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture\install-copies\verify-uninstalled-copy\.gala11y\install-manifest.json

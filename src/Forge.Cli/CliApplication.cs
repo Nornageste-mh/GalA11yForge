@@ -149,6 +149,19 @@ public static class CliApplication
             return ExitCodes.ArgumentError;
         }
 
+        if (options.Rollback && options.Command != CliCommand.Verify)
+        {
+            WriteError(
+                ForgeError.Create(
+                    ForgeErrorCodes.ArgumentInvalid,
+                    "--rollback 只能和 verify 一起用：install 不会消费这个开关，静默忽略会让人以为已经回滚。",
+                    "安装成功后回滚请运行：forge verify --rollback --game <游戏目录>。"),
+                stdout,
+                stderr,
+                options.Json);
+            return ExitCodes.ArgumentError;
+        }
+
         try
         {
             return options.Command switch
@@ -984,7 +997,7 @@ public static class CliApplication
         writer.WriteLine("  report   汇总报告（JSON + Markdown + 人工待办）");
         writer.WriteLine("  doctor   检查运行时、工作区、适配器注册表与语音后端");
         writer.WriteLine("  diagnose 生成修复简报（reports/<slug>/repair-brief.json + REPAIR.md）；有 P0 时退出码 5");
-        writer.WriteLine("  tools    检查 RE 工具（Il2CppDumper/pyghidra/Frida/dnSpyEx）是否找得到；只报告，不下载");
+        writer.WriteLine("  tools    管理随包/可下载工具：list 看清单与就绪状态；install <id> 校验随包工具（--yes 才联网、--from 可离线）；prune 清理缓存（默认只报告，--apply 才删，同内容哈希只存一份）；裸 forge tools 仍做旧 RE 工具检查");
         writer.WriteLine("  version  打印版本；加 --json 输出纯 JSON（ok/product/productName/version/chineseName）");
         writer.WriteLine();
         writer.WriteLine("选项：");
@@ -1005,6 +1018,11 @@ public static class CliApplication
         writer.WriteLine("                      并移走被改文件，再重新生成（没有账本时整个目录移入备份）；");
         writer.WriteLine("                      verify 时强制回滚。不能和 --reuse 同用");
         writer.WriteLine("  --json              输出机器可读 JSON");
+        writer.WriteLine("  --manifest <文件>   tools 用：指定 tools-manifest.json（默认程序目录 tools/ 或逐级向上找）");
+        writer.WriteLine("  --cache-root <目录> tools 用：工具缓存根（默认 $env:LOCALAPPDATA\\GalA11yForge\\cache\\tools；与 --workspace 无关）");
+        writer.WriteLine("  --from <zip|url>    tools install 用：离线包或直链来源（默认只校验随包资产，不联网）");
+        writer.WriteLine("  --yes               tools install 用：允许联网下载（不加时宁可报错也不偷偷联网）");
+        writer.WriteLine("  --apply             tools prune 用：真正删除可清理版本（不加时只报告）");
         writer.WriteLine("  --dry-run           只做检查，不写盘（未实现命令仍返回未实现）");
         writer.WriteLine("  --verbose           输出更多诊断");
         writer.WriteLine("  --advanced          允许调用 Ghidra 等高级后端");

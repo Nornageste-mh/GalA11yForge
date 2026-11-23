@@ -1,0 +1,9 @@
+NAME=MZ-04-generate CMD=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Cli\bin\Release\net8.0\forge.exe generate --game C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture\mz-synthetic --workspace C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture\ws-mz CWD=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture EXIT=0 ELAPSED_MS=814 TIMED_OUT=False STDOUT_LEN=671 STDERR_LEN=92 ===== STDOUT ===== [完成] 已生成补丁工程 Demo：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\rpgmaker-fixture\ws-mz\games\mz-synthetic\03-generate（6 个文件）。
+    GalA11y_RPGMaker.js  RPG Maker RPG Maker MZ 无障碍插件（ES5 单文件；aria-live 公告层 + 窗口钩子 + [A11ySpeech] 日志）
+    NOTICE-A11Y.txt  上游 MIT 版权声明全文（aefren/F&H、Craig Brett/rpgmaker-mv-access）与本插件许可
+    README-A11Y.txt  给玩家/汉化组的说明：安装、确认朗读、配置、卸载、已知限制
+    forge.manifest.json  生成器写盘账本：6 件产物的 SHA256、来源哈希与 plan 指纹（--reuse / 防覆盖用）
+    install.ps1  一键安装脚本：只调用 forge.exe install，不复制安装逻辑
+    uninstall.ps1  一键回滚脚本：只调用 forge.exe rollback，不复制安装逻辑
+  下一步：forge install（RPG Maker 是 JS 插件，不需要 build）→ forge verify。
+ ===== STDERR ===== [警告] 本次计划的补丁点既没有字符串参数，也没有可读的实例文本字段：生成物只能记录调用次数，不会朗读。 请按报告的人工待办人工指定文本来源，或换一款文本写法可静态识别的游戏再试。
