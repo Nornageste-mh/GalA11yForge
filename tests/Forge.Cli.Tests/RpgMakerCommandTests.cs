@@ -113,12 +113,15 @@ public sealed class RpgMakerCommandTests : IDisposable
     public async Task Plan_ForRpgMakerMv_HasNineHooksAndStartMessagePrimary()
     {
         var game = CreateMvGame();
-        var (exitCode, json, _, _) = await RunAsync("plan", "--game", game, "--workspace", Workspace, "--json");
+        var (exitCode, json, _, stderr) = await RunAsync("plan", "--game", game, "--workspace", Workspace, "--json");
 
         Assert.Equal(ExitCodes.Success, exitCode);
         var data = Data(json);
         Assert.Equal("rpgmaker_mv", data.GetProperty("engine").GetString());
-        Assert.Equal("AutomaticWithConfirmation", data.GetProperty("route").GetString());
+        Assert.Equal("automatic_with_confirmation", data.GetProperty("route").GetString());
+
+        // F-1：RPG Maker 生成物同样用运行时钩子 + aria-live 朗读，不得误报“不会朗读”。
+        Assert.DoesNotContain("不会朗读", stderr);
 
         var points = data.GetProperty("patchPoints");
         Assert.Equal(9, points.GetArrayLength());
@@ -267,5 +270,59 @@ public sealed class RpgMakerCommandTests : IDisposable
         Assert.Contains("RPG Maker", stdout);
         Assert.Contains("js-plugin-no-build", stdout);
         Assert.Contains("--speech-log", stdout);
+    }
+
+    [Fact]
+    public async Task Verify_RollbackTwice_SecondTimeIsAlreadyCleanAndExitZero()
+    {
+        // D-1 回归：二次回滚必须幂等（设计 22-rpgmaker-adapter-design.md §7），不能再报 E_ARG_INVALID。
+        var game = CreateMvGame();
+        var (installExit, _, _, installError) = await RunAsync("install", "--game", game, "--workspace", Workspace, "--json");
+        Assert.True(installExit == ExitCodes.Success, $"install 失败：{installError}");
+
+        var (firstExit, _, _, firstError) = await RunAsync("verify", "--game", game, "--workspace", Workspace, "--rollback", "--json");
+        Assert.True(firstExit == ExitCodes.Success, $"第一次回滚失败：{firstError}");
+
+        var (secondExit, secondJson, secondStdout, secondError) = await RunAsync("verify", "--game", game, "--workspace", Workspace, "--rollback", "--json");
+
+        Assert.True(secondExit == ExitCodes.Success, $"第二次回滚退出码 {secondExit}；stderr={secondError}");
+        var secondMessage = secondJson!.RootElement.GetProperty("message").GetString() ?? string.Empty;
+        Assert.Contains("已是干净状态", secondMessage, StringComparison.Ordinal);
+        Assert.DoesNotContain("E_ARG_INVALID", secondStdout + secondError);
+        var data = Data(secondJson);
+        Assert.True(data.GetProperty("alreadyClean").GetBoolean());
+        Assert.Equal(0, data.GetProperty("restoredFiles").GetInt32());
+        Assert.Equal(0, data.GetProperty("deletedFiles").GetInt32());
+    }
+
+    [Fact]
+    public async Task Verify_RollbackWhenNeverInstalled_IsAlreadyCleanAndExitZero()
+    {
+        // 从未安装时回滚也按“已是干净状态”处理，而不是“找不到安装清单”错误。
+        var game = CreateMvGame();
+        var (exitCode, json, stdout, stderr) = await RunAsync("verify", "--game", game, "--workspace", Workspace, "--rollback", "--json");
+
+        Assert.True(exitCode == ExitCodes.Success, $"退出码 {exitCode}；stderr={stderr}");
+        var message = json!.RootElement.GetProperty("message").GetString() ?? string.Empty;
+        Assert.Contains("已是干净状态", message, StringComparison.Ordinal);
+        Assert.True(Data(json).GetProperty("alreadyClean").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Verify_RollbackWithCorruptLedger_ReturnsArtifactInvalid()
+    {
+        // 真损坏不能吞：账本存在但不是合法 JSON 时仍要报错（E_ARTIFACT_INVALID）。
+        var game = CreateMvGame();
+        var (installExit, _, _, installError) = await RunAsync("install", "--game", game, "--workspace", Workspace, "--json");
+        Assert.True(installExit == ExitCodes.Success, $"install 失败：{installError}");
+
+        var manifestPath = Path.Combine(game, ".gala11y", "install-manifest.json");
+        File.WriteAllText(manifestPath, "{ 这不是合法 JSON", new UTF8Encoding(false));
+
+        var (exitCode, json, _, stderr) = await RunAsync("verify", "--game", game, "--workspace", Workspace, "--rollback", "--json");
+
+        Assert.Equal(ExitCodes.PartialSuccess, exitCode);
+        Assert.Equal("E_ARTIFACT_INVALID", json!.RootElement.GetProperty("code").GetString());
+        Assert.Contains("安装清单损坏", stderr + json.RootElement.GetProperty("message").GetString());
     }
 }

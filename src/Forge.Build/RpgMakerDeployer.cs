@@ -294,7 +294,7 @@ public sealed class RpgMakerDeployer
             return Failure<RpgMakerDeploymentOutcome>(
                 ForgeErrorCodes.ArtifactInvalid,
                 $"无法解析 {layout.PluginsRelativePath} 的 $plugins 数组：{parseError}",
-                "该文件可能被编辑器或其他插件修改；未写入任何文件。");
+                $"该文件可能被编辑器或其他插件改坏了；未写入任何文件。先还原备份（{layout.PluginsRelativePath}{BackupSuffix}）或手改修好后再 install；也可以运行 forge diagnose 生成修复简报。");
         }
 
         var registrationPresent = parsedPlugins.Contains(PluginName);

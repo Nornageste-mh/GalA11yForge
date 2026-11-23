@@ -213,4 +213,55 @@ internal static class GameFixtures
         game.WriteText("data/config.json", "{}");
         return game;
     }
+
+    /// <summary>TyranoScript 入口页样本（含 tyrano_base 标记，设计文档 §8 的合成夹具）。</summary>
+    private const string TyranoEntryPage =
+        "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>测试 Tyrano 作品</title></head>\n"
+        + "<body><div id=\"tyrano_base\"></div><div id=\"root_layer_system\"></div></body></html>\n";
+
+    /// <summary>
+    /// TyranoScript 的最小可识别目录：data/scenario/first.ks + tyrano/plugins/kag/kag.js +
+    /// data/system/Config.tjs + index.html（含 tyrano_base）+ package.json（main=app://）。
+    /// 关掉 withKag/withConfig 可测双命中、仅 .ks 的降级；entryPage=null 表示没有 index.html。
+    /// 全部是合成文本（非真实游戏资源）。
+    /// </summary>
+    public static TempGameDirectory Tyrano(
+        bool withKag = true,
+        bool withConfig = true,
+        bool withPackageJson = true,
+        string? entryPage = TyranoEntryPage,
+        bool withNwPak = false,
+        string configPath = "data/system/Config.tjs")
+    {
+        var game = new TempGameDirectory("tyrano");
+        game.WriteText(
+            "data/scenario/first.ks",
+            "*start\n[ntext]\nこれはテストです。\n[endtext]\n[p]\n");
+        if (withKag)
+        {
+            game.WriteText("tyrano/plugins/kag/kag.js", "/* TyranoScript KAG 插件（空壳测试样本，非真实引擎代码） */\n");
+        }
+
+        if (withConfig)
+        {
+            game.WriteText(configPath, "; TyranoScript 配置（空壳测试样本）\n");
+        }
+
+        if (withPackageJson)
+        {
+            game.WriteText("package.json", "{ \"name\": \"test-tyrano\", \"main\": \"app://./index.html\" }\n");
+        }
+
+        if (entryPage is not null)
+        {
+            game.WriteText("index.html", entryPage);
+        }
+
+        if (withNwPak)
+        {
+            game.WriteBytes("nw.pak", new byte[64]);
+        }
+
+        return game;
+    }
 }

@@ -40,10 +40,14 @@ public static class PatchPlanTextInspector
 
     /// <summary>
     /// 运行时才拿文本的引擎：它们的补丁点通常没有静态字符串形参，但生成物在游戏里
-    /// 从 say screen / focus_list 等运行时结构取文本，不能按“静态签名缺失”判死。
-    /// Ren'Py 覆盖层已由 task-53 真机证伪该误报（自动路线能读，旧的“不会朗读”警告是错话）。
+    /// 从运行时结构取文本，不能按“静态签名缺失”判死。
+    /// Ren'Py 覆盖层已由 task-53 真机证伪该误报（自动路线能读，旧的“不会朗读”警告是错话）；
+    /// RPG Maker / TyranoScript 的生成物是 JS 注入：钩子 + aria-live / MutationObserver
+    /// 在运行时读 DOM（Tyrano E2E 102/102，见 docs/iteration/28-tyrano-evidence.md），
+    /// 静态字符串形参同样不是必要条件。
     /// </summary>
-    private static readonly string[] RuntimeTextEngines = ["renpy"];
+    private static readonly string[] RuntimeTextEngines =
+        ["renpy", "rpgmaker_mv", "rpgmaker_mz", "tyranoscript"];
 
     /// <summary>
     /// 是否该给用户打“没有文本来源、不会朗读”的警告：有文本来源时不警告；

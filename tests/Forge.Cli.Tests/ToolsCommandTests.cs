@@ -1,0 +1,253 @@
+using System.IO.Compression;
+using System.Text.Json;
+using GalA11yForge.Core.Tools;
+
+namespace GalA11yForge.Cli.Tests;
+
+/// <summary>
+/// <c>forge tools list|install|prune</c> 与 doctor「工具」段：合成清单、临时缓存、本地 zip，
+/// 不联网、不碰真实大文件；install 默认必须离线可验证。
+/// </summary>
+public sealed class ToolsCommandTests : IDisposable
+{
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "forge-cli-tests", Guid.NewGuid().ToString("N"));
+
+    public ToolsCommandTests() => Directory.CreateDirectory(_root);
+
+    public void Dispose()
+    {
+        try
+        {
+            if (Directory.Exists(_root))
+            {
+                Directory.Delete(_root, recursive: true);
+            }
+        }
+        catch (IOException)
+        {
+        }
+    }
+
+    [Fact]
+    public async Task ToolsList_Json_ResolvesManifestAndShowsOfflineInstallCommand()
+    {
+        var manifest = WriteManifest(AutoJson("alpha", Sha("alpha"), 1234));
+
+        var result = await RunAsync(
+            "tools", "list", "--json",
+            "--manifest", manifest,
+            "--cache-root", Path.Combine(_root, "cache"),
+            "--workspace", Path.Combine(_root, "ws"));
+
+        Assert.Equal(0, result.ExitCode);
+        using var document = JsonDocument.Parse(result.Stdout);
+        var root = document.RootElement;
+        Assert.True(root.GetProperty("ok").GetBoolean());
+        Assert.Equal("tools", root.GetProperty("command").GetString());
+        Assert.Equal("list", root.GetProperty("subcommand").GetString());
+        Assert.Equal(1, root.GetProperty("total").GetInt32());
+        Assert.Equal(0, root.GetProperty("found").GetInt32());
+        var tool = root.GetProperty("tools")[0];
+        Assert.Equal("alpha", tool.GetProperty("id").GetString());
+        Assert.Equal("auto-download", tool.GetProperty("kind").GetString());
+        Assert.Equal("needs-download", tool.GetProperty("status").GetString());
+        Assert.Contains("forge tools install alpha --from", tool.GetProperty("installCommand").GetString());
+    }
+
+    [Fact]
+    public async Task ToolsInstall_FromLocalZip_WritesWorkspaceReference()
+    {
+        var zip = CreateZip("alpha.zip", ("alpha/bin/alpha.exe", "fake"));
+        var manifest = WriteManifest(AutoJson("alpha", zip, marker: "bin/alpha.exe"));
+        var workspace = Path.Combine(_root, "ws");
+
+        var result = await RunAsync(
+            "tools", "install", "alpha", "--json",
+            "--from", zip,
+            "--manifest", manifest,
+            "--cache-root", Path.Combine(_root, "cache"),
+            "--workspace", workspace);
+
+        Assert.Equal(0, result.ExitCode);
+        using var document = JsonDocument.Parse(result.Stdout);
+        Assert.True(document.RootElement.GetProperty("ok").GetBoolean());
+        Assert.Equal("ready", document.RootElement.GetProperty("tool").GetProperty("status").GetString());
+        Assert.False(string.IsNullOrWhiteSpace(document.RootElement.GetProperty("referencePath").GetString()));
+
+        using var references = JsonDocument.Parse(File.ReadAllText(Path.Combine(workspace, "tools.json")));
+        Assert.Equal("alpha", references.RootElement.GetProperty("tools")[0].GetProperty("id").GetString());
+    }
+
+    [Fact]
+    public async Task ToolsInstall_NetworkSourceWithoutYes_FailsWithCopyableSuggestion()
+    {
+        var zip = CreateZip("alpha.zip", ("alpha/bin/alpha.exe", "fake"));
+        var manifest = WriteManifest(AutoJson("alpha", zip, marker: "bin/alpha.exe", downloadUrl: "https://example.invalid/alpha.zip"));
+        var cacheRoot = Path.Combine(_root, "cache");
+
+        var result = await RunAsync(
+            "tools", "install", "alpha", "--json",
+            "--manifest", manifest,
+            "--cache-root", cacheRoot,
+            "--workspace", Path.Combine(_root, "ws"));
+
+        Assert.Equal(3, result.ExitCode);
+        using var document = JsonDocument.Parse(result.Stdout);
+        Assert.False(document.RootElement.GetProperty("ok").GetBoolean());
+        Assert.Equal("E_TOOL_INSTALL", document.RootElement.GetProperty("code").GetString());
+        Assert.Contains("需要联网", document.RootElement.GetProperty("message").GetString());
+        Assert.Contains("--yes", document.RootElement.GetProperty("suggestion").GetString());
+        Assert.False(Directory.Exists(Path.Combine(cacheRoot, "alpha")));
+    }
+
+    [Fact]
+    public async Task ToolsPrune_ReportsByDefault_DeletesOnlyWithApply()
+    {
+        var alphaZip = CreateZip("alpha.zip", ("alpha/bin/alpha.exe", "a"));
+        var betaZip = CreateZip("beta.zip", ("beta/bin/beta.exe", "b"));
+        var manifest = WriteManifest(
+            AutoJson("alpha", alphaZip, marker: "bin/alpha.exe"),
+            AutoJson("beta", betaZip, marker: "bin/beta.exe"));
+        var cacheRoot = Path.Combine(_root, "cache");
+        var installWorkspace = Path.Combine(_root, "install-ws");
+        var emptyWorkspace = Path.Combine(_root, "empty-ws");
+        Directory.CreateDirectory(emptyWorkspace);
+
+        Assert.Equal(0, (await RunAsync(
+            "tools", "install", "alpha", "--json", "--from", alphaZip,
+            "--manifest", manifest, "--cache-root", cacheRoot, "--workspace", installWorkspace)).ExitCode);
+        Assert.Equal(0, (await RunAsync(
+            "tools", "install", "beta", "--json", "--from", betaZip,
+            "--manifest", manifest, "--cache-root", cacheRoot, "--workspace", installWorkspace)).ExitCode);
+        Assert.Equal(2, new ToolCache(cacheRoot).List().Count);
+
+        var report = await RunAsync(
+            "tools", "prune", "--json",
+            "--manifest", manifest,
+            "--cache-root", cacheRoot,
+            "--workspace", emptyWorkspace);
+
+        Assert.Equal(0, report.ExitCode);
+        using (var document = JsonDocument.Parse(report.Stdout))
+        {
+            var root = document.RootElement;
+            Assert.False(root.GetProperty("applied").GetBoolean());
+            Assert.Equal(2, root.GetProperty("deleteCount").GetInt32());
+            Assert.Equal(JsonValueKind.Null, root.GetProperty("result").ValueKind);
+            var actions = root.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("action").GetString()).ToArray();
+            Assert.Equal(2, actions.Count(action => action == "delete"));
+        }
+
+        Assert.Equal(2, new ToolCache(cacheRoot).List().Count);
+
+        var applied = await RunAsync(
+            "tools", "prune", "--json", "--apply",
+            "--manifest", manifest,
+            "--cache-root", cacheRoot,
+            "--workspace", emptyWorkspace);
+
+        Assert.Equal(0, applied.ExitCode);
+        using (var document = JsonDocument.Parse(applied.Stdout))
+        {
+            var root = document.RootElement;
+            Assert.True(root.GetProperty("applied").GetBoolean());
+            Assert.Equal(2, root.GetProperty("result").GetProperty("deletedEntries").GetInt32());
+        }
+
+        Assert.Empty(new ToolCache(cacheRoot).List());
+        Assert.True(File.Exists(Path.Combine(installWorkspace, "tools.json")));
+    }
+
+    [Fact]
+    public async Task Doctor_IncludesToolsSectionWithPathsOrInstallCommands()
+    {
+        var zip = CreateZip("alpha.zip", ("alpha/bin/alpha.exe", "fake"));
+        var manifest = WriteManifest(AutoJson("alpha", zip, marker: "bin/alpha.exe"));
+
+        var result = await RunAsync(
+            "doctor", "--json",
+            "--manifest", manifest,
+            "--cache-root", Path.Combine(_root, "cache"),
+            "--workspace", Path.Combine(_root, "ws"));
+
+        using var document = JsonDocument.Parse(result.Stdout);
+        var check = document.RootElement.GetProperty("data").GetProperty("checks")
+            .EnumerateArray()
+            .Single(item => item.GetProperty("name").GetString() == "工具");
+        Assert.True(check.GetProperty("optional").GetBoolean());
+        Assert.Contains("Alpha", check.GetProperty("detail").GetString());
+        Assert.Contains("forge tools install alpha", check.GetProperty("detail").GetString());
+    }
+
+    private async Task<(int ExitCode, string Stdout, string Stderr)> RunAsync(params string[] args)
+    {
+        var stdout = new StringWriter();
+        var stderr = new StringWriter();
+        var exitCode = await CliApplication.RunAsync(args, stdout, stderr, CancellationToken.None);
+        return (exitCode, stdout.ToString(), stderr.ToString());
+    }
+
+    private string WriteManifest(params string[] toolsJson)
+    {
+        var path = Path.Combine(_root, "tools-manifest.json");
+        File.WriteAllText(path, $$"""{"schemaVersion":1,"tools":[{{string.Join(',', toolsJson)}}]}""");
+        return path;
+    }
+
+    private string CreateZip(string name, params (string Name, string Content)[] entries)
+    {
+        var path = Path.Combine(_root, name);
+        using var archive = ZipFile.Open(path, ZipArchiveMode.Create);
+        foreach (var (entryName, content) in entries)
+        {
+            var entry = archive.CreateEntry(entryName);
+            using var writer = new StreamWriter(entry.Open());
+            writer.Write(content);
+        }
+
+        return path;
+    }
+
+    private static string Sha(string seed)
+        => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(seed)))
+            .ToLowerInvariant();
+
+    private static string AutoJson(
+        string id,
+        string zipOrSha,
+        long sizeBytes = 16,
+        string? marker = null,
+        string? downloadUrl = null)
+    {
+        var sha = File.Exists(zipOrSha) ? ToolHashing.ComputeFileSha256(zipOrSha) : zipOrSha;
+        if (File.Exists(zipOrSha))
+        {
+            sizeBytes = new FileInfo(zipOrSha).Length;
+        }
+
+        var parts = new List<string>
+        {
+            $"\"id\":{JsonSerializer.Serialize(id)}",
+            $"\"displayName\":\"{char.ToUpperInvariant(id[0])}{id[1..]}\"",
+            "\"kind\":\"auto-download\"",
+            "\"version\":\"1.0.0\"",
+            "\"purpose\":\"测试用工具\"",
+            "\"license\":\"MIT\"",
+            "\"source\":\"https://example.invalid/releases\"",
+            $"\"sizeBytes\":{sizeBytes}",
+            $"\"sha256\":{JsonSerializer.Serialize(sha)}",
+            "\"archive\":\"zip\"",
+        };
+        if (downloadUrl is not null)
+        {
+            parts.Add($"\"downloadUrl\":{JsonSerializer.Serialize(downloadUrl)}");
+        }
+
+        if (marker is not null)
+        {
+            parts.Add($"\"marker\":{JsonSerializer.Serialize(marker)}");
+        }
+
+        return "{" + string.Join(',', parts) + "}";
+    }
+}

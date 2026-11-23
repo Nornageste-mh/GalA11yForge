@@ -116,6 +116,27 @@ public sealed class CliOptions
 
     /// <summary>--option key=value：覆盖 profile.options 的运行时选项（可重复）。</summary>
     public Dictionary<string, string> OptionOverrides { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>tools 的子命令：list / install / prune；为空或 re 时沿用旧的 RE 工具检查。</summary>
+    public string? Subcommand { get; init; }
+
+    /// <summary>tools install 的工具 id（清单里的 id）。</summary>
+    public string? ToolId { get; init; }
+
+    /// <summary>--manifest：换一份 tools-manifest.json（发布包/测试自带清单时用）。</summary>
+    public string? ToolsManifestPath { get; init; }
+
+    /// <summary>--cache-root：工具缓存根；为空时用 %LOCALAPPDATA%\GalA11yForge\cache\tools。</summary>
+    public string? ToolsCacheRoot { get; init; }
+
+    /// <summary>--from：离线安装的本地 zip（也接受 file:// 或 http(s)，网络需同时 --yes）。</summary>
+    public string? ToolSourcePath { get; init; }
+
+    /// <summary>--yes：明确允许 forge tools install 联网下载（默认一律不联网）。</summary>
+    public bool Yes { get; init; }
+
+    /// <summary>--apply：prune 真正删除（默认只报告，不删）。</summary>
+    public bool Apply { get; init; }
 }
 
 public sealed class CliParseResult

@@ -278,6 +278,7 @@ public sealed partial class MainForm
         var adapterlessStop = false;
         var renpyRoute = false;
         var rpgmakerRoute = false;
+        var tyranoRoute = false;
         var installDeclined = false;
         _cts = new CancellationTokenSource();
 
@@ -343,7 +344,7 @@ public sealed partial class MainForm
 
                 // 识别完才知道引擎家族：Ren'Py 没有 dotnet 构建器，继续构建必然失败，
                 // 所以把后面的步骤换成「生成→安装→自检」，让一键在 Ren'Py 上也能走完。
-                if (multiStep && !renpyRoute && !rpgmakerRoute && index == 0 && kind == ForgeCommandKind.Detect)
+                if (multiStep && !renpyRoute && !rpgmakerRoute && !tyranoRoute && index == 0 && kind == ForgeCommandKind.Detect)
                 {
                     var family = AdapterlessFlow.TryGetEngineFamily(outcome.Envelope);
                     if (ForgeCommands.IsRenpy(family))
@@ -358,6 +359,16 @@ public sealed partial class MainForm
                         steps = new List<ForgeCommandKind>(ForgeCommands.RpgMakerOneClickSequence);
                         index = 0;
                         var note = "识别为 RPG Maker MV/MZ：JS 插件不需要构建，一键将改为 生成→安装→自检。";
+                        _hintLabel.Text = note;
+                        _toolTip.SetToolTip(_hintLabel, note);
+                        _narration.Announce(note);
+                    }
+                    else if (ForgeCommands.IsTyrano(family))
+                    {
+                        tyranoRoute = true;
+                        steps = new List<ForgeCommandKind>(ForgeCommands.TyranoOneClickSequence);
+                        index = 0;
+                        var note = "识别为 TyranoScript：JS 注入不需要构建，一键将改为 生成→安装→自检。";
                         _hintLabel.Text = note;
                         _toolTip.SetToolTip(_hintLabel, note);
                         _narration.Announce(note);
@@ -398,7 +409,7 @@ public sealed partial class MainForm
             var summary = installDeclined
                 ? "一键已停止：工程已生成，但没有安装（你取消了确认）。要安装请按 Alt+I，装完按 Alt+Y 自检。"
                 : allGood
-                    ? (renpyRoute || rpgmakerRoute
+                    ? (renpyRoute || rpgmakerRoute || tyranoRoute
                         ? "一键完成：识别、分析、生成、安装、自检都成功。"
                         : "一键完成：识别、分析、生成、构建都成功。")
                     : "一键已停止：有步骤未成功，结果区里保留了每一步的输出。";

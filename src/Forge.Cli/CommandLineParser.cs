@@ -11,12 +11,13 @@ public static class CommandLineParser
     private static readonly HashSet<string> ValueOptions = new(StringComparer.OrdinalIgnoreCase)
     {
         "--game", "--out", "--workspace", "--bepinex", "--speech-runtime", "--speech-log", "--option",
+        "--manifest", "--cache-root", "--from",
     };
 
     private static readonly HashSet<string> FlagOptions = new(StringComparer.OrdinalIgnoreCase)
     {
         "--json", "--dry-run", "--verbose", "--advanced", "--help", "-h", "--version", "-V", "--rollback", "--force",
-        "--reuse", "--allow-missing-hook",
+        "--reuse", "--allow-missing-hook", "--yes", "--apply",
     };
 
     public static CliParseResult Parse(IReadOnlyList<string> args)
@@ -32,6 +33,9 @@ public static class CommandLineParser
         string? bepInEx = null;
         string? speechRuntime = null;
         string? speechLog = null;
+        string? manifestPath = null;
+        string? cacheRoot = null;
+        string? toolSource = null;
         var optionOverrides = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var json = false;
         var dryRun = false;
@@ -41,6 +45,8 @@ public static class CommandLineParser
         var force = false;
         var reuse = false;
         var allowMissingHook = false;
+        var yes = false;
+        var apply = false;
         var help = false;
         var version = false;
         var positionals = new List<string>();
@@ -101,6 +107,12 @@ public static class CommandLineParser
                     case "--allow-missing-hook":
                         allowMissingHook = true;
                         break;
+                    case "--yes":
+                        yes = true;
+                        break;
+                    case "--apply":
+                        apply = true;
+                        break;
                     case "--help":
                     case "-h":
                         help = true;
@@ -116,7 +128,7 @@ public static class CommandLineParser
 
             if (!ValueOptions.Contains(name))
             {
-                return Error($"未知参数：{name}。", "可用参数：--game --out --json --dry-run --verbose --advanced --workspace --bepinex --speech-runtime --speech-log --option --rollback --force --reuse --allow-missing-hook --help --version。");
+                return Error($"未知参数：{name}。", "可用参数：--game --out --json --dry-run --verbose --advanced --workspace --bepinex --speech-runtime --speech-log --option --manifest --cache-root --from --rollback --force --reuse --yes --apply --allow-missing-hook --help --version。");
             }
 
             string value;
@@ -159,6 +171,15 @@ public static class CommandLineParser
                 case "--speech-log":
                     speechLog = value;
                     break;
+                case "--manifest":
+                    manifestPath = value;
+                    break;
+                case "--cache-root":
+                    cacheRoot = value;
+                    break;
+                case "--from":
+                    toolSource = value;
+                    break;
                 case "--option":
                     var eq = value.IndexOf('=');
                     if (eq <= 0)
@@ -193,12 +214,45 @@ public static class CommandLineParser
             return Error("缺少命令。", "运行 forge --help 查看可用命令。");
         }
 
+        string? subcommand = null;
+        string? toolId = null;
+        var commandText = positionals[0];
         if (positionals.Count > 1)
         {
-            return Error($"多余的位置参数：{string.Join(' ', positionals.Skip(1))}。", "一条命令只能有一个命令名。");
+            if (!string.Equals(commandText, "tools", StringComparison.OrdinalIgnoreCase))
+            {
+                return Error($"多余的位置参数：{string.Join(' ', positionals.Skip(1))}。", "一条命令只能有一个命令名。");
+            }
+
+            if (positionals.Count > 3)
+            {
+                return Error($"多余的位置参数：{string.Join(' ', positionals.Skip(3))}。", "用法：forge tools list | install <id> | prune。");
+            }
+
+            subcommand = positionals[1].ToLowerInvariant();
+            if (subcommand is not ("list" or "install" or "prune" or "re"))
+            {
+                return Error($"未知的 tools 子命令：{positionals[1]}。", "可用子命令：list、install <id>、prune；不带子命令时执行旧的 RE 工具检查。");
+            }
+
+            if (positionals.Count == 3)
+            {
+                if (subcommand != "install")
+                {
+                    return Error($"子命令 {subcommand} 不接受位置参数：{positionals[2]}。", "用法：forge tools list | install <id> | prune。");
+                }
+
+                toolId = positionals[2];
+            }
         }
 
-        var commandText = positionals[0];
+        if (string.Equals(commandText, "tools", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(subcommand, "install", StringComparison.OrdinalIgnoreCase)
+            && string.IsNullOrWhiteSpace(toolId))
+        {
+            return Error("tools install 缺少工具 id。", "运行 forge tools list 查看清单里的 id，例如 forge tools install ghidra。");
+        }
+
         var parsedCommand = ParseCommand(commandText);
         if (parsedCommand == CliCommand.None)
         {
@@ -220,6 +274,9 @@ public static class CommandLineParser
         var bepInExPath = ExpandPath(bepInEx);
         var speechRuntimePath = ExpandPath(speechRuntime);
         var speechLogPath = ExpandPath(speechLog);
+        var manifestFilePath = ExpandPath(manifestPath);
+        var cacheRootPath = ExpandPath(cacheRoot);
+        var toolSourcePath = ExpandPath(toolSource);
 
         // 未定义的环境变量会被 ExpandEnvironmentVariables 原样保留（例如 %NOPE%\x）；
         // 这种路径若继续使用，会静默建到当前目录下的怪异名字里，必须直接报参数错误。
@@ -231,6 +288,9 @@ public static class CommandLineParser
                      ("--bepinex", bepInExPath),
                      ("--speech-runtime", speechRuntimePath),
                      ("--speech-log", speechLogPath),
+                     ("--manifest", manifestFilePath),
+                     ("--cache-root", cacheRootPath),
+                     ("--from", toolSourcePath),
                  })
         {
             if (!string.IsNullOrEmpty(path) && path.Contains('%', StringComparison.Ordinal))
@@ -261,6 +321,13 @@ public static class CommandLineParser
                 Reuse = reuse,
                 AllowMissingHook = allowMissingHook,
                 OptionOverrides = optionOverrides,
+                Subcommand = subcommand,
+                ToolId = toolId,
+                ToolsManifestPath = manifestFilePath,
+                ToolsCacheRoot = cacheRootPath,
+                ToolSourcePath = toolSourcePath,
+                Yes = yes,
+                Apply = apply,
             },
             HelpRequested = help,
             VersionRequested = version,

@@ -18,6 +18,7 @@ using GalA11yForge.Core.Workspaces;
 using GalA11yForge.Detection;
 using GalA11yForge.Detection.Fingerprints;
 using GalA11yForge.Detection.RpgMaker;
+using GalA11yForge.Detection.Tyrano;
 using GalA11yForge.Generators;
 using GalA11yForge.Verify;
 using GalA11yForge.Verify.Models;
@@ -440,7 +441,7 @@ internal static class PipelineCommands
             ["japaneseVoiceMissing"] = voiceWarning,
             ["engine"] = resolved.Detection.Family,
             ["slug"] = resolved.Slug,
-            ["route"] = plan.Route.ToString(),
+            ["route"] = RouteWire(plan.Route),
             ["confidence"] = plan.Confidence,
             ["patchPoints"] = plan.PatchPoints,
             ["artifacts"] = plan.Artifacts,
@@ -452,7 +453,7 @@ internal static class PipelineCommands
         };
 
         await stdout.WriteLineAsync(
-            $"[完成] 补丁方案：route={plan.Route.ToString().ToLowerInvariant()}，{plan.PatchPoints.Count} 个补丁点，{plan.Artifacts.Count} 个生成物。").ConfigureAwait(false);
+            $"[完成] 补丁方案：route={RouteWire(plan.Route)}，{plan.PatchPoints.Count} 个补丁点，{plan.Artifacts.Count} 个生成物。").ConfigureAwait(false);
         await stdout.WriteLineAsync(
             $"  目标：{plan.Target.Engine} {plan.Target.EngineVersion ?? "版本未识别"}（{DescribeBitness(plan.Target.Bitness)}），规划置信度 {plan.Confidence:P0}").ConfigureAwait(false);
         foreach (var point in plan.PatchPoints.Take(8))
@@ -502,7 +503,7 @@ internal static class PipelineCommands
             var dryData = new Dictionary<string, object?>
             {
                 ["engine"] = resolved.Detection.Family,
-                ["route"] = plan.Route.ToString(),
+                ["route"] = RouteWire(plan.Route),
                 ["outputDirectory"] = outputDirectory,
                 ["artifacts"] = plan.Artifacts,
                 ["dryRun"] = true,
@@ -519,17 +520,23 @@ internal static class PipelineCommands
         WriteStage(resolved, PipelineStage.Generate, "generation.json", generation, options.DryRun);
 
         var files = CountGeneratedFiles(generation);
+        // F-3：generation.json 是生成记录、不在 artifacts 里，但目录里确实多这一个文件；
+        // 输出口径改成“补丁文件数 + generation.json”，避免用户数目录时发现少算一个。
+        var artifactFiles = generation.Artifacts.Count;
+        var totalFiles = artifactFiles > 0 ? artifactFiles + 1 : files;
         var data = new Dictionary<string, object?>
         {
             ["engine"] = resolved.Detection.Family,
-            ["route"] = plan.Route.ToString(),
+            ["route"] = RouteWire(plan.Route),
             ["projectDirectory"] = generation.ProjectDirectory,
             ["artifacts"] = generation.Artifacts,
-            ["files"] = files,
+            ["artifactFiles"] = artifactFiles,
+            ["files"] = totalFiles,
             ["metadata"] = generation.Metadata,
         };
 
-        await stdout.WriteLineAsync($"[完成] 已生成补丁工程 Demo：{generation.ProjectDirectory}（{files} 个文件）。").ConfigureAwait(false);
+        await stdout.WriteLineAsync(
+            $"[完成] 已生成补丁工程 Demo：{generation.ProjectDirectory}（{artifactFiles} 个补丁文件 + generation.json，共 {totalFiles} 个文件）。").ConfigureAwait(false);
         foreach (var artifact in generation.Artifacts.Take(10))
         {
             await stdout.WriteLineAsync($"    {artifact.RelativePath}  {artifact.Description ?? string.Empty}").ConfigureAwait(false);
@@ -539,12 +546,22 @@ internal static class PipelineCommands
         {
             await stdout.WriteLineAsync("  下一步：forge install（RPG Maker 是 JS 插件，不需要 build）→ forge verify。").ConfigureAwait(false);
         }
+        else if (IsTyrano(resolved))
+        {
+            await stdout.WriteLineAsync("  下一步：forge install（TyranoScript 是 JS 注入，不需要 build）→ forge verify。").ConfigureAwait(false);
+        }
         else
         {
             await stdout.WriteLineAsync("  下一步：forge build（Unity Mono 需要 BepInEx 离线包）→ forge install → forge verify。").ConfigureAwait(false);
         }
 
-        return await WriteSuccessAsync(commandText, $"生成完成：{files} 个文件。", data, stdout, stderr, options.Json).ConfigureAwait(false);
+        return await WriteSuccessAsync(
+            commandText,
+            $"生成完成：{artifactFiles} 个补丁文件 + generation.json（共 {totalFiles} 个文件）。",
+            data,
+            stdout,
+            stderr,
+            options.Json).ConfigureAwait(false);
     }
 
     private static string ResolveGenerationDirectory(Resolved resolved, CliOptions options)
@@ -602,7 +619,7 @@ internal static class PipelineCommands
             var dryData = new Dictionary<string, object?>
             {
                 ["engine"] = resolved.Detection.Family,
-                ["route"] = plan.Route.ToString(),
+                ["route"] = RouteWire(plan.Route),
                 ["artifacts"] = plan.Artifacts,
                 ["reuse"] = options.Reuse,
                 ["dryRun"] = true,
@@ -637,6 +654,33 @@ internal static class PipelineCommands
 
             await stdout.WriteLineAsync("  下一步：forge install → forge verify（朗读要用 --speech-log 验证）。").ConfigureAwait(false);
             return await WriteSuccessAsync(commandText, "构建已跳过（skipped: js-plugin-no-build）：JS 插件无需构建。", rpgBuildData, stdout, stderr, options.Json).ConfigureAwait(false);
+        }
+
+        if (IsTyrano(resolved))
+        {
+            // TyranoScript 是 NW.js 纯 JS 注入：同样没有 dotnet 构建步骤，必须显式“成功跳过”。
+            var tyranoGeneration = await PrepareGenerationAsync(resolved, options, plan, stdout, cancellationToken).ConfigureAwait(false);
+            var tyranoSkippedBuild = CreateTyranoSkippedBuild(tyranoGeneration);
+            WriteStage(resolved, PipelineStage.Build, "build.json", tyranoSkippedBuild, options.DryRun);
+
+            var tyranoBuildData = new Dictionary<string, object?>
+            {
+                ["engine"] = resolved.Detection.Family,
+                ["reused"] = options.Reuse,
+                ["skipped"] = "js-plugin-no-build",
+                ["buildMode"] = TyranoGenerator.BuildMode,
+                ["outputDirectory"] = tyranoSkippedBuild.OutputDirectory,
+                ["artifacts"] = tyranoSkippedBuild.Artifacts,
+                ["note"] = "TyranoScript 是纯 JS 注入：没有 dotnet 构建步骤，直接 forge install。",
+            };
+            await stdout.WriteLineAsync("[完成] 构建已跳过（skipped: js-plugin-no-build）：TyranoScript 是纯 JS 注入，不需要 dotnet 构建。").ConfigureAwait(false);
+            foreach (var artifact in tyranoSkippedBuild.Artifacts.Take(10))
+            {
+                await stdout.WriteLineAsync($"    {artifact}").ConfigureAwait(false);
+            }
+
+            await stdout.WriteLineAsync("  下一步：forge install → forge verify（朗读要用 --speech-log 验证）。").ConfigureAwait(false);
+            return await WriteSuccessAsync(commandText, "构建已跳过（skipped: js-plugin-no-build）：JS 插件无需构建。", tyranoBuildData, stdout, stderr, options.Json).ConfigureAwait(false);
         }
 
         var isIl2Cpp = IsUnityIl2Cpp(resolved);
@@ -710,7 +754,7 @@ internal static class PipelineCommands
             var dryData = new Dictionary<string, object?>
             {
                 ["engine"] = resolved.Detection.Family,
-                ["route"] = plan.Route.ToString(),
+                ["route"] = RouteWire(plan.Route),
                 ["reuse"] = options.Reuse,
                 ["dryRun"] = true,
                 ["note"] = "dry-run 不生成、不构建、不写游戏目录。",
@@ -722,6 +766,11 @@ internal static class PipelineCommands
         if (IsRpgMaker(resolved))
         {
             return await RunRpgMakerInstallAsync(resolved, options, plan, commandText, stdout, stderr, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (IsTyrano(resolved))
+        {
+            return await RunTyranoInstallAsync(resolved, options, plan, commandText, stdout, stderr, cancellationToken).ConfigureAwait(false);
         }
 
         // 0.2.49 闸门：计划里没有任何正文入口时不装（否则就是“安装成功但一句台词都不读”，
@@ -925,6 +974,11 @@ internal static class PipelineCommands
         if (IsRpgMaker(resolved))
         {
             return await RunRpgMakerVerifyAsync(resolved, options, commandText, stdout, stderr, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (IsTyrano(resolved))
+        {
+            return await RunTyranoVerifyAsync(resolved, options, commandText, stdout, stderr, cancellationToken).ConfigureAwait(false);
         }
 
         if (mode == VerifyMode.Install && !IsPatchInstalled(resolved, manifestPath))
@@ -1355,6 +1409,16 @@ internal static class PipelineCommands
 
         if (mode == VerifyMode.Rollback)
         {
+            if (manifest is null && File.Exists(manifestPath))
+            {
+                // 账本存在但解析不了：这是“真损坏”，不能当成已干净吞掉；明确报错并给人工处理路径。
+                throw new CliFailure(ForgeError.Create(
+                    ForgeErrorCodes.ArtifactInvalid,
+                    $"RPG Maker 安装清单损坏，无法安全回滚：{manifestPath}",
+                    "人工检查/移走 .gala11y\\install-manifest.json；如需从备份恢复 plugins.js，请先确认备份存在再操作；可用 forge diagnose 生成修复简报。",
+                    new Dictionary<string, string>(StringComparer.Ordinal) { ["manifestPath"] = manifestPath }));
+            }
+
             return await RunRpgMakerRollbackAsync(resolved, options, commandText, manifestPath, manifest, stdout, stderr, cancellationToken).ConfigureAwait(false);
         }
 
@@ -1420,6 +1484,86 @@ internal static class PipelineCommands
         return await WriteRpgMakerVerifyOutcomeAsync(resolved, options, commandText, report, write.Value, speech, extra, stdout, stderr, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// D-1（E2E 发现的 P1）：RPG Maker 回滚要幂等。账本不存在（可能已回滚/从未安装）
+    /// 或账本已标记为已回滚时，不报 E_ARG_INVALID，而是写一份「已是干净状态」的报告并 exit 0。
+    /// 只有账本存在且损坏时才报错（见 RunRpgMakerVerifyAsync 的前置判断）。
+    /// </summary>
+    private static async Task<int> RunRpgMakerAlreadyCleanAsync(
+        Resolved resolved,
+        CliOptions options,
+        string commandText,
+        string manifestPath,
+        bool ledgerExists,
+        TextWriter stdout,
+        TextWriter stderr,
+        CancellationToken cancellationToken)
+    {
+        var rollbackReport = new RollbackReport
+        {
+            GameDirectory = resolved.GameDirectory,
+            WorkspaceRoot = resolved.WorkspaceRoot,
+            ManifestPath = manifestPath,
+            DryRun = options.DryRun,
+            AlreadyClean = true,
+            Ok = true,
+        };
+        rollbackReport.Warnings.Add(ledgerExists
+            ? "该部署账本已标记为已回滚，跳过重复回滚，未写入任何文件。"
+            : "未找到 RPG Maker 部署账本（可能已回滚过或从未安装），已是干净状态，未写入任何文件。");
+        WriteStage(resolved, PipelineStage.Verify, "rollback.json", rollbackReport, options.DryRun);
+
+        var report = new VerifyReport
+        {
+            GeneratedAt = DateTimeOffset.Now.ToString("O", CultureInfo.InvariantCulture),
+            Slug = resolved.Slug,
+            GamePath = resolved.GameDirectory,
+            ManifestPath = manifestPath,
+            Mode = VerifyMode.Rollback,
+        };
+        report.Checks.Add(new VerifyCheck
+        {
+            Id = "r-rm-rollback",
+            Name = "RPG Maker 回滚",
+            Priority = VerifyPriority.P0,
+            Status = VerifyCheckStatus.Pass,
+            Detail = ledgerExists
+                ? "账本已标记为已回滚，已是干净状态，无需重复回滚。"
+                : "未找到安装账本（可能已回滚过或从未安装），已是干净状态，无需回滚。",
+        });
+        report.Checks.Add(new VerifyCheck
+        {
+            Id = RpgMakerSpeechChecks.CheckId,
+            Name = RpgMakerSpeechChecks.CheckName,
+            Priority = VerifyPriority.P1,
+            Status = VerifyCheckStatus.Skip,
+            Detail = "回滚后不再验证朗读。",
+        });
+        report.Unverified.Add("回滚后不再验证朗读（插件已移除）。");
+        report.Overall = VerifyReport.ComputeOverall(report.Checks);
+
+        var write = await new VerifyReportWriter(resolved.GameDirectory)
+            .WriteAsync(report, resolved.Workspace.StageDirectory(resolved.Slug, PipelineStage.Verify), cancellationToken)
+            .ConfigureAwait(false);
+        if (!write.Ok || write.Value is null)
+        {
+            throw new CliFailure(write.Error ?? ForgeError.Create(ForgeErrorCodes.Io, "初检报告写入失败。", null));
+        }
+
+        const string message = "RPG Maker 已是干净状态，无需回滚（未写入任何文件）。";
+        await stdout.WriteLineAsync($"[完成] {message}").ConfigureAwait(false);
+
+        var extra = new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["manifestPath"] = manifestPath,
+            ["alreadyClean"] = true,
+            ["restoredFiles"] = 0,
+            ["deletedFiles"] = 0,
+        };
+        return await WriteRpgMakerVerifyOutcomeAsync(
+            resolved, options, commandText, report, write.Value, null, extra, stdout, stderr, cancellationToken, message).ConfigureAwait(false);
+    }
+
     private static async Task<int> RunRpgMakerRollbackAsync(
         Resolved resolved,
         CliOptions options,
@@ -1430,12 +1574,12 @@ internal static class PipelineCommands
         TextWriter stderr,
         CancellationToken cancellationToken)
     {
-        if (manifest is null)
+        if (manifest is null || manifest.RolledBack)
         {
-            throw new CliFailure(ForgeError.Create(
-                ForgeErrorCodes.ArgumentInvalid,
-                $"找不到 RPG Maker 安装清单，无法回滚：{manifestPath}",
-                "先运行一次 forge install；RPG Maker 的账本在游戏目录 .gala11y\\install-manifest.json。"));
+            // 设计契约（22-rpgmaker-adapter-design.md §7）：二次回滚必须幂等。
+            // 账本不存在 = 可能已回滚或从未安装；账本已标记回滚 = 已干净。两种情况都 exit 0。
+            return await RunRpgMakerAlreadyCleanAsync(
+                resolved, options, commandText, manifestPath, manifest is not null, stdout, stderr, cancellationToken).ConfigureAwait(false);
         }
 
         var rolledBack = new RpgMakerDeployer().Rollback(
@@ -1444,6 +1588,12 @@ internal static class PipelineCommands
         if (!rolledBack.Ok || rolledBack.Value is null)
         {
             throw new CliFailure(rolledBack.Error ?? ForgeError.Create(ForgeErrorCodes.Internal, "回滚失败但没有错误信息。", null));
+        }
+
+        if (rolledBack.Value.AlreadyClean)
+        {
+            return await RunRpgMakerAlreadyCleanAsync(
+                resolved, options, commandText, manifestPath, ledgerExists: true, stdout, stderr, cancellationToken).ConfigureAwait(false);
         }
 
         var rollbackReport = rolledBack.Value;
@@ -1513,7 +1663,8 @@ internal static class PipelineCommands
         Dictionary<string, object?> extra,
         TextWriter stdout,
         TextWriter stderr,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? messageOverride = null)
     {
         var data = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
@@ -1554,7 +1705,7 @@ internal static class PipelineCommands
             await stdout.WriteLineAsync($"  语音证据：{speech.Detail}").ConfigureAwait(false);
         }
 
-        var message = report.Overall switch
+        var message = messageOverride ?? report.Overall switch
         {
             VerifyOverall.Pass => "初检通过（全部检查通过）。",
             VerifyOverall.PassWithSkips => $"初检完成但有 {report.SkipCount} 项跳过、{report.Unverified.Count} 项运行期未验证，不等于通过；见报告。",
@@ -1788,6 +1939,550 @@ internal static class PipelineCommands
     private static string NormalizeRelative(string relativePath)
         => relativePath.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
 
+    // ===== TyranoScript（0.2.89 引擎扩展）=====
+
+    private static bool IsTyrano(Resolved resolved)
+        => string.Equals(resolved.Adapter.EngineId, TyranoHookCatalog.EngineId, StringComparison.OrdinalIgnoreCase);
+
+    private static string TyranoFamily(Resolved resolved)
+        => TyranoAdapter.TryNormalizeFamily(resolved.Detection.Family, out var family)
+            ? family
+            : resolved.Detection.Family;
+
+    /// <summary>TyranoScript 的 build 阶段没有 dotnet 构建：造一个“已跳过”的 BuildResult。</summary>
+    private static BuildResult CreateTyranoSkippedBuild(GenerationResult generation)
+        => new()
+        {
+            OutputDirectory = generation.ProjectDirectory,
+            Artifacts = generation.Artifacts.Select(static artifact => artifact.RelativePath).ToList(),
+            Metadata = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["skipped"] = "js-plugin-no-build",
+                ["buildMode"] = TyranoGenerator.BuildMode,
+                ["note"] = "TyranoScript 是纯 JS 注入：没有 dotnet 构建步骤，直接 forge install。",
+            },
+        };
+
+    private static async Task<int> RunTyranoInstallAsync(
+        Resolved resolved,
+        CliOptions options,
+        PatchPlan plan,
+        string commandText,
+        TextWriter stdout,
+        TextWriter stderr,
+        CancellationToken cancellationToken)
+    {
+        var generation = await PrepareGenerationAsync(resolved, options, plan, stdout, cancellationToken).ConfigureAwait(false);
+        var build = CreateTyranoSkippedBuild(generation);
+        WriteStage(resolved, PipelineStage.Build, "build.json", build, options.DryRun);
+
+        var pluginSource = Path.Combine(generation.ProjectDirectory, TyranoGenerator.PluginFileName);
+        if (!File.Exists(pluginSource))
+        {
+            throw new CliFailure(ForgeError.Create(
+                ForgeErrorCodes.ArtifactMissing,
+                $"生成的 Tyrano 注入脚本不存在，无法安装：{pluginSource}",
+                "先运行 forge generate；若生成失败按错误码处理，不要手工伪造插件。"));
+        }
+
+        var deployed = TyranoDeployer.Deploy(
+            resolved.Context,
+            pluginSource,
+            new TyranoDeployOptions
+            {
+                Force = options.Force,
+                DeploymentId = resolved.Workspace.NewWorkId("deploy"),
+                PluginVersion = generation.Metadata.TryGetValue("generatorVersion", out var version) ? version : ForgeInfo.Version,
+            });
+        if (!deployed.Ok || deployed.Value is null)
+        {
+            throw new CliFailure(deployed.Error ?? ForgeError.Create(ForgeErrorCodes.Internal, "TyranoScript 安装失败但没有错误信息。", null));
+        }
+
+        var outcome = deployed.Value;
+        WriteStage(resolved, PipelineStage.Deploy, "deploy.json", outcome, options.DryRun);
+
+        var pluginPath = ResolveGamePath(resolved.GameDirectory, TyranoDeployer.PluginRelativePath);
+        var data = new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["engine"] = resolved.Detection.Family,
+            ["family"] = TyranoFamily(resolved),
+            ["reused"] = options.Reuse,
+            ["skipped"] = TyranoGenerator.BuildMode,
+            ["manifestPath"] = outcome.ManifestPath,
+            ["indexHtmlPath"] = outcome.IndexHtmlPath,
+            ["pluginPath"] = pluginPath,
+            ["backupPath"] = outcome.BackupPath,
+            ["alreadyInstalled"] = outcome.AlreadyInstalled,
+            ["installedFiles"] = outcome.Manifest.NewFiles.Count,
+            ["warnings"] = outcome.Warnings,
+            ["dryRun"] = false,
+        };
+
+        await stdout.WriteLineAsync($"[完成] 已安装 TyranoScript 注入：{outcome.IndexHtmlPath}").ConfigureAwait(false);
+        await stdout.WriteLineAsync($"  插件：{pluginPath}").ConfigureAwait(false);
+        if (!string.IsNullOrWhiteSpace(outcome.Manifest.InjectedLine))
+        {
+            await stdout.WriteLineAsync($"  注入行：{outcome.Manifest.InjectedLine}").ConfigureAwait(false);
+        }
+
+        await stdout.WriteLineAsync($"  安装清单：{outcome.ManifestPath}").ConfigureAwait(false);
+        if (!string.IsNullOrWhiteSpace(outcome.BackupPath))
+        {
+            await stdout.WriteLineAsync($"  备份：{outcome.BackupPath}").ConfigureAwait(false);
+        }
+
+        foreach (var warning in outcome.Warnings)
+        {
+            await stdout.WriteLineAsync($"  [注意] {warning}").ConfigureAwait(false);
+        }
+
+        await stdout.WriteLineAsync(
+            "  下一步：启动游戏听第一句；然后 forge verify（没有 --speech-log 时默认读取游戏目录下的 "
+            + "gala11y-speech.log；没有日志时朗读只能标未验证）。").ConfigureAwait(false);
+        return await WriteSuccessAsync(
+            commandText,
+            $"安装完成：{outcome.Manifest.NewFiles.Count} 个新增文件，清单在 {outcome.ManifestPath}。",
+            data,
+            stdout,
+            stderr,
+            options.Json).ConfigureAwait(false);
+    }
+
+    private static async Task<int> RunTyranoVerifyAsync(
+        Resolved resolved,
+        CliOptions options,
+        string commandText,
+        TextWriter stdout,
+        TextWriter stderr,
+        CancellationToken cancellationToken)
+    {
+        var manifestPath = TyranoDeployer.DefaultManifestPath(resolved.GameDirectory);
+        var mode = options.Rollback ? VerifyMode.Rollback : VerifyMode.Install;
+        var manifest = TryLoadTyranoManifest(manifestPath);
+
+        if (mode == VerifyMode.Rollback)
+        {
+            if (manifest is null && File.Exists(manifestPath))
+            {
+                throw new CliFailure(ForgeError.Create(
+                    ForgeErrorCodes.ArtifactInvalid,
+                    $"TyranoScript 安装清单损坏，无法安全回滚：{manifestPath}",
+                    "人工检查/移走 .gala11y\\install-manifest.json；如需从备份恢复 index.html，请先确认备份存在再操作；可用 forge diagnose 生成修复简报。",
+                    new Dictionary<string, string>(StringComparer.Ordinal) { ["manifestPath"] = manifestPath }));
+            }
+
+            return await RunTyranoRollbackAsync(resolved, options, commandText, manifestPath, manifest, stdout, stderr, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (!IsTyranoInstalled(resolved, manifest))
+        {
+            var notInstalled = new Dictionary<string, object?>(StringComparer.Ordinal)
+            {
+                ["engine"] = resolved.Detection.Family,
+                ["mode"] = "install",
+                ["installed"] = false,
+                ["manifestPath"] = manifestPath,
+            };
+            var error = ForgeError.Create(
+                CliErrorCodes.NotInstalled,
+                $"TyranoScript 插件尚未安装，无法验收（未安装不等于通过）：先运行 forge install。清单：{manifestPath}",
+                "先运行一次 forge install（参数与本条 verify 相同）；如果刚刚回滚过，同样需要重新安装。未安装时 verify 不解析语音日志，也不会以 0 退出。",
+                new Dictionary<string, string>(StringComparer.Ordinal) { ["manifestPath"] = manifestPath });
+            return await WriteFailureAsync(error, commandText, stdout, stderr, options.Json, notInstalled).ConfigureAwait(false);
+        }
+
+        var report = new VerifyReport
+        {
+            GeneratedAt = DateTimeOffset.Now.ToString("O", CultureInfo.InvariantCulture),
+            Slug = resolved.Slug,
+            GamePath = resolved.GameDirectory,
+            DeploymentId = manifest!.DeploymentId,
+            ManifestPath = manifestPath,
+            Mode = VerifyMode.Install,
+        };
+
+        var verifyOptions = new VerifyOptions
+        {
+            GameDirectory = resolved.GameDirectory,
+            WorkspaceRoot = resolved.WorkspaceRoot,
+            Slug = resolved.Slug,
+            ManifestPath = manifestPath,
+            Mode = VerifyMode.Install,
+            ProbeEnvironment = true,
+            SpeechLogPath = options.SpeechLogPath,
+        };
+        var tyranoChecks = await TyranoSpeechChecks.RunAsync(report, verifyOptions, cancellationToken).ConfigureAwait(false);
+        report.Overall = VerifyReport.ComputeOverall(report.Checks);
+
+        var write = await new VerifyReportWriter(resolved.GameDirectory)
+            .WriteAsync(report, resolved.Workspace.StageDirectory(resolved.Slug, PipelineStage.Verify), cancellationToken)
+            .ConfigureAwait(false);
+        if (!write.Ok || write.Value is null)
+        {
+            throw new CliFailure(write.Error ?? ForgeError.Create(ForgeErrorCodes.Io, "初检报告写入失败。", null));
+        }
+
+        var extra = new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["family"] = manifest.Family,
+            ["manifestPath"] = manifestPath,
+            ["indexHtmlPath"] = ResolveGamePath(resolved.GameDirectory, manifest.IndexHtmlRelativePath),
+            ["pluginPath"] = ResolveGamePath(resolved.GameDirectory, TyranoDeployer.PluginRelativePath),
+            ["backupPath"] = ResolveGamePath(resolved.GameDirectory, manifest.BackupRelativePath),
+        };
+        return await WriteTyranoVerifyOutcomeAsync(
+            resolved,
+            options,
+            commandText,
+            report,
+            write.Value,
+            tyranoChecks.Find(TyranoSpeechChecks.CheckSpeechId),
+            extra,
+            stdout,
+            stderr,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<int> RunTyranoRollbackAsync(
+        Resolved resolved,
+        CliOptions options,
+        string commandText,
+        string manifestPath,
+        TyranoManifest? manifest,
+        TextWriter stdout,
+        TextWriter stderr,
+        CancellationToken cancellationToken)
+    {
+        if (manifest is null || manifest.RolledBack)
+        {
+            return await RunTyranoAlreadyCleanAsync(
+                resolved, options, commandText, manifestPath, manifest is not null, stdout, stderr, cancellationToken).ConfigureAwait(false);
+        }
+
+        var rolledBack = TyranoDeployer.Rollback(
+            resolved.Context,
+            new RollbackOptions { Force = options.Force });
+        if (!rolledBack.Ok || rolledBack.Value is null)
+        {
+            throw new CliFailure(rolledBack.Error ?? ForgeError.Create(ForgeErrorCodes.Internal, "回滚失败但没有错误信息。", null));
+        }
+
+        if (rolledBack.Value.AlreadyClean)
+        {
+            return await RunTyranoAlreadyCleanAsync(
+                resolved, options, commandText, manifestPath, ledgerExists: true, stdout, stderr, cancellationToken).ConfigureAwait(false);
+        }
+
+        var rollbackReport = rolledBack.Value;
+        WriteStage(resolved, PipelineStage.Verify, "rollback.json", rollbackReport, options.DryRun);
+
+        var report = new VerifyReport
+        {
+            GeneratedAt = DateTimeOffset.Now.ToString("O", CultureInfo.InvariantCulture),
+            Slug = resolved.Slug,
+            GamePath = resolved.GameDirectory,
+            DeploymentId = manifest.DeploymentId,
+            ManifestPath = manifestPath,
+            Mode = VerifyMode.Rollback,
+        };
+        report.Checks.Add(new VerifyCheck
+        {
+            Id = "r-ts-rollback",
+            Name = "TyranoScript 回滚",
+            Priority = VerifyPriority.P0,
+            Status = rollbackReport.Ok && rollbackReport.HashMismatches.Count == 0 && rollbackReport.Errors.Count == 0
+                ? VerifyCheckStatus.Pass
+                : VerifyCheckStatus.Fail,
+            Detail = $"还原 {rollbackReport.RestoredFiles.Count} / 删除 {rollbackReport.DeletedFiles.Count} / "
+                + $"清理目录 {rollbackReport.CleanedDirectories.Count} / 哈希不一致 {rollbackReport.HashMismatches.Count}",
+            Evidence = rollbackReport.Warnings.Take(5).ToList(),
+        });
+        report.Checks.Add(BuildTyranoRollbackRegisteredCheck(resolved, manifest, rollbackReport));
+        report.Unverified.Add("回滚后 ts-registered 不再判定：index.html 已按账本还原（已还原=不再适用，不判通过）。");
+        report.Checks.Add(new VerifyCheck
+        {
+            Id = TyranoSpeechChecks.CheckSpeechId,
+            Name = "TyranoScript 朗读日志",
+            Priority = VerifyPriority.P1,
+            Status = VerifyCheckStatus.Skip,
+            Detail = "回滚后不再验证朗读。",
+        });
+        report.Unverified.Add("回滚后不再验证朗读（注入已移除）。");
+        report.Overall = VerifyReport.ComputeOverall(report.Checks);
+
+        var write = await new VerifyReportWriter(resolved.GameDirectory)
+            .WriteAsync(report, resolved.Workspace.StageDirectory(resolved.Slug, PipelineStage.Verify), cancellationToken)
+            .ConfigureAwait(false);
+        if (!write.Ok || write.Value is null)
+        {
+            throw new CliFailure(write.Error ?? ForgeError.Create(ForgeErrorCodes.Io, "初检报告写入失败。", null));
+        }
+
+        await stdout.WriteLineAsync(
+            $"[完成] 回滚：还原 {rollbackReport.RestoredFiles.Count} / 删除 {rollbackReport.DeletedFiles.Count} / "
+            + $"清理目录 {rollbackReport.CleanedDirectories.Count}，哈希不一致 {rollbackReport.HashMismatches.Count}。").ConfigureAwait(false);
+
+        var extra = new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["manifestPath"] = manifestPath,
+            ["indexHtmlPath"] = ResolveGamePath(resolved.GameDirectory, manifest.IndexHtmlRelativePath),
+            ["restoredFiles"] = rollbackReport.RestoredFiles.Count,
+            ["deletedFiles"] = rollbackReport.DeletedFiles.Count,
+        };
+        return await WriteTyranoVerifyOutcomeAsync(
+            resolved, options, commandText, report, write.Value, null, extra, stdout, stderr, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// 与 RPG Maker 对齐：账本不存在（从未安装/已回滚）或已标记回滚时，二次回滚必须幂等 exit 0。
+    /// 只有账本存在且损坏时才报错（见 RunTyranoVerifyAsync 的前置判断）。
+    /// </summary>
+    private static async Task<int> RunTyranoAlreadyCleanAsync(
+        Resolved resolved,
+        CliOptions options,
+        string commandText,
+        string manifestPath,
+        bool ledgerExists,
+        TextWriter stdout,
+        TextWriter stderr,
+        CancellationToken cancellationToken)
+    {
+        var rollbackReport = new RollbackReport
+        {
+            GameDirectory = resolved.GameDirectory,
+            WorkspaceRoot = resolved.WorkspaceRoot,
+            ManifestPath = manifestPath,
+            DryRun = options.DryRun,
+            AlreadyClean = true,
+            Ok = true,
+        };
+        rollbackReport.Warnings.Add(ledgerExists
+            ? "该 TyranoScript 部署账本已标记为已回滚，跳过重复回滚，未写入任何文件。"
+            : "未找到 TyranoScript 部署账本（可能已回滚过或从未安装），已是干净状态，未写入任何文件。");
+        WriteStage(resolved, PipelineStage.Verify, "rollback.json", rollbackReport, options.DryRun);
+
+        var report = new VerifyReport
+        {
+            GeneratedAt = DateTimeOffset.Now.ToString("O", CultureInfo.InvariantCulture),
+            Slug = resolved.Slug,
+            GamePath = resolved.GameDirectory,
+            ManifestPath = manifestPath,
+            Mode = VerifyMode.Rollback,
+        };
+        report.Checks.Add(new VerifyCheck
+        {
+            Id = "r-ts-rollback",
+            Name = "TyranoScript 回滚",
+            Priority = VerifyPriority.P0,
+            Status = VerifyCheckStatus.Pass,
+            Detail = ledgerExists
+                ? "账本已标记为已回滚，已是干净状态，无需重复回滚。"
+                : "未找到安装账本（可能已回滚过或从未安装），已是干净状态，无需回滚。",
+        });
+        report.Checks.Add(new VerifyCheck
+        {
+            Id = TyranoSpeechChecks.CheckSpeechId,
+            Name = "TyranoScript 朗读日志",
+            Priority = VerifyPriority.P1,
+            Status = VerifyCheckStatus.Skip,
+            Detail = "回滚后不再验证朗读。",
+        });
+        report.Unverified.Add("回滚后不再验证朗读（注入已移除）。");
+        report.Overall = VerifyReport.ComputeOverall(report.Checks);
+
+        var write = await new VerifyReportWriter(resolved.GameDirectory)
+            .WriteAsync(report, resolved.Workspace.StageDirectory(resolved.Slug, PipelineStage.Verify), cancellationToken)
+            .ConfigureAwait(false);
+        if (!write.Ok || write.Value is null)
+        {
+            throw new CliFailure(write.Error ?? ForgeError.Create(ForgeErrorCodes.Io, "初检报告写入失败。", null));
+        }
+
+        const string message = "TyranoScript 已是干净状态，无需回滚（未写入任何文件）。";
+        await stdout.WriteLineAsync($"[完成] {message}").ConfigureAwait(false);
+
+        var extra = new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["manifestPath"] = manifestPath,
+            ["alreadyClean"] = true,
+            ["restoredFiles"] = 0,
+            ["deletedFiles"] = 0,
+        };
+        return await WriteTyranoVerifyOutcomeAsync(
+            resolved, options, commandText, report, write.Value, null, extra, stdout, stderr, cancellationToken, message).ConfigureAwait(false);
+    }
+
+    private static async Task<int> WriteTyranoVerifyOutcomeAsync(
+        Resolved resolved,
+        CliOptions options,
+        string commandText,
+        VerifyReport report,
+        VerifyReportOutput write,
+        VerifyCheck? speech,
+        Dictionary<string, object?> extra,
+        TextWriter stdout,
+        TextWriter stderr,
+        CancellationToken cancellationToken,
+        string? messageOverride = null)
+    {
+        var data = new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["engine"] = resolved.Detection.Family,
+            ["mode"] = report.Mode.ToString().ToLowerInvariant(),
+            ["installer"] = "tyrano-js",
+            ["overall"] = report.Overall,
+            ["checks"] = report.Checks.Count,
+            ["failed"] = report.FailCount,
+            ["skipped"] = report.SkipCount,
+            ["unverified"] = report.Unverified,
+            ["jsonPath"] = write.JsonPath,
+            ["markdownPath"] = write.MarkdownPath,
+        };
+        foreach (var pair in extra)
+        {
+            data[pair.Key] = pair.Value;
+        }
+
+        if (speech is not null)
+        {
+            data["speech"] = new Dictionary<string, object?>(StringComparer.Ordinal)
+            {
+                ["check"] = TyranoSpeechChecks.CheckSpeechId,
+                ["name"] = speech.Name,
+                ["status"] = speech.Status.ToString(),
+                ["detail"] = speech.Detail,
+                ["metrics"] = speech.Metrics,
+            };
+        }
+
+        await stdout.WriteLineAsync(
+            $"[完成] 初检（{report.Mode}）：overall={report.Overall}，{report.Checks.Count} 项检查，失败 {report.FailCount} 项，"
+            + $"跳过 {report.SkipCount} 项，运行期未验证 {report.Unverified.Count} 项。").ConfigureAwait(false);
+        await stdout.WriteLineAsync($"  报告：{write.MarkdownPath}").ConfigureAwait(false);
+        if (speech is not null)
+        {
+            await stdout.WriteLineAsync($"  语音证据：{speech.Detail}").ConfigureAwait(false);
+        }
+
+        var message = messageOverride ?? report.Overall switch
+        {
+            VerifyOverall.Pass => "初检通过（全部检查通过）。",
+            VerifyOverall.PassWithSkips => $"初检完成但有 {report.SkipCount} 项跳过、{report.Unverified.Count} 项运行期未验证，不等于通过；见报告。",
+            VerifyOverall.Partial => "初检部分通过：存在非阻断失败项，见报告。",
+            _ => "初检未通过：存在阻断失败项，见报告与未验证项。",
+        };
+        var ok = report.Overall is VerifyOverall.Pass or VerifyOverall.PassWithSkips;
+        var exit = ok ? ExitCodes.Success : ExitCodes.PartialSuccess;
+        if (options.Json)
+        {
+            await stdout.WriteLineAsync(JsonSerializer.Serialize(
+                new CliResponse
+                {
+                    Ok = ok,
+                    Command = commandText,
+                    Code = ok ? null : ForgeErrorCodes.Partial,
+                    Message = message,
+                    Data = data,
+                },
+                ForgeJson.Compact)).ConfigureAwait(false);
+        }
+
+        return exit;
+    }
+
+    private static TyranoManifest? TryLoadTyranoManifest(string manifestPath)
+    {
+        if (!File.Exists(manifestPath))
+        {
+            return null;
+        }
+
+        try
+        {
+            return ForgeJson.Deserialize<TyranoManifest>(File.ReadAllText(manifestPath));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static bool IsTyranoInstalled(Resolved resolved, TyranoManifest? manifest)
+    {
+        if (manifest is null || manifest.RolledBack)
+        {
+            return false;
+        }
+
+        var pluginPath = ResolveGamePath(resolved.GameDirectory, TyranoDeployer.PluginRelativePath);
+        if (!File.Exists(pluginPath))
+        {
+            return false;
+        }
+
+        var index = ResolveGamePath(resolved.GameDirectory, manifest.IndexHtmlRelativePath);
+        return File.Exists(index) && IndexContains(index, TyranoSpeechChecks.InjectionMarker);
+    }
+
+    /// <summary>
+    /// F-4：回滚后的 ts-registered 不能按“index.html 里还有没有注入标记”判 Fail。
+    /// 账本还原会回到安装前状态；如果安装前本来就有外部注入（--force 接管场景），
+    /// 标记仍存在是正确结果，不是“回滚未清干净”。回滚动作与哈希一致性由 r-ts-rollback 判定，
+    /// 这里明确“已还原=不再适用，不判通过”。
+    /// </summary>
+    private static VerifyCheck BuildTyranoRollbackRegisteredCheck(
+        Resolved resolved,
+        TyranoManifest manifest,
+        RollbackReport rollbackReport)
+    {
+        var restored = rollbackReport.Ok
+            && rollbackReport.HashMismatches.Count == 0
+            && rollbackReport.Errors.Count == 0;
+        var index = ResolveGamePath(resolved.GameDirectory, manifest.IndexHtmlRelativePath);
+        var detail = restored
+            ? "回滚后不再检查注入项：index.html 已按账本还原到安装前状态（已还原=不再适用，不判通过）。"
+                + "安装前若已有外部注入，它属于安装前历史，不是本工具未清干净。"
+            : "回滚未完全成功：注入项不单独判定，见 r-ts-rollback（已还原=不再适用，不判通过）。";
+        return new VerifyCheck
+        {
+            Id = TyranoSpeechChecks.CheckRegisteredId,
+            Name = "TyranoScript index.html 注入",
+            Priority = VerifyPriority.P0,
+            Status = VerifyCheckStatus.Skip,
+            Detail = detail,
+            Evidence = File.Exists(index)
+                ? new List<string> { $"index.html：{Path.GetFileName(index)}" }
+                : new List<string>(),
+        };
+    }
+
+    private static bool IndexContains(string path, string marker)
+    {
+        try
+        {
+            return File.ReadAllText(path).Contains(marker, StringComparison.Ordinal);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    private static int CountOccurrences(string text, string marker)
+    {
+        var count = 0;
+        var index = 0;
+        while ((index = text.IndexOf(marker, index, StringComparison.Ordinal)) >= 0)
+        {
+            count++;
+            index += marker.Length;
+        }
+
+        return count;
+    }
+
+
     /// <summary>
     /// 生成/构建/安装前的加载器兼容性闸门（只对 Unity Mono 生效）。
     /// 背景：R20 实测，厂商裁剪 mscorlib 会缺 Module.GetPEKind，BepInEx 5/6 预加载器必崩，
@@ -2020,7 +2715,7 @@ internal static class PipelineCommands
             var dryData = new Dictionary<string, object?>
             {
                 ["engine"] = resolved.Detection.Family,
-                ["route"] = plan.Route.ToString(),
+                ["route"] = RouteWire(plan.Route),
                 ["outputDirectory"] = outputDirectory,
                 ["dryRun"] = true,
             };
@@ -2057,7 +2752,7 @@ internal static class PipelineCommands
         var data = new Dictionary<string, object?>
         {
             ["engine"] = resolved.Detection.Family,
-            ["route"] = plan.Route.ToString(),
+            ["route"] = RouteWire(plan.Route),
             ["jsonPath"] = written.Value.JsonPath,
             ["markdownPath"] = written.Value.MarkdownPath,
             ["humanTodosPath"] = humanTodosPath,
@@ -2674,6 +3369,13 @@ internal static class PipelineCommands
 
         return ExitCodes.FromError(error);
     }
+
+    /// <summary>
+    /// route 的对外写法：与 plan.json 同一份 JSON 口径（ForgeJson 的小写下划线枚举），
+    /// 避免 plan.json 是 <c>automatic_with_confirmation</c> 而 --json 信封是 CamelCase。
+    /// </summary>
+    private static string RouteWire(PlanRoute route)
+        => JsonSerializer.Serialize(route, ForgeJson.Options).Trim('"');
 
     private static string CommandText(CliCommand command) => command.ToString().ToLowerInvariant();
 

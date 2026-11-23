@@ -155,7 +155,10 @@ public static class CliApplication
             {
                 CliCommand.Doctor => await RunDoctorAsync(options, stdout, stderr, cancellationToken).ConfigureAwait(false),
                 CliCommand.Diagnose => await DiagnoseCommand.RunAsync(options, stdout, stderr, cancellationToken).ConfigureAwait(false),
-                CliCommand.Tools => await RunToolsAsync(options, stdout, stderr).ConfigureAwait(false),
+                CliCommand.Tools => await (string.IsNullOrWhiteSpace(options.Subcommand)
+                        || string.Equals(options.Subcommand, "re", StringComparison.OrdinalIgnoreCase)
+                    ? RunToolsAsync(options, stdout, stderr)
+                    : ToolsCommand.RunAsync(options, stdout, stderr, cancellationToken)).ConfigureAwait(false),
                 CliCommand.Detect => await RunDetectAsync(options, stdout, stderr, cancellationToken).ConfigureAwait(false),
                 CliCommand.Analyze or CliCommand.Plan or CliCommand.Generate
                     or CliCommand.Build or CliCommand.Install or CliCommand.Verify
@@ -654,6 +657,14 @@ public static class CliApplication
                 : "可选：没有找到 Framework 源；发布包用户不需要它（Framework 已随发布 zip 分发）。源码开发时可用 GALA11Y_FRAMEWORK_DIR 指定。",
         });
 
+        // 「工具」段：清单是唯一事实来源；只发现、不联网、不自动装。缺失时给一条可复制的安装命令。
+        report.Checks.Add(ToolsCommand.BuildDoctorCheck(
+            options,
+            workspace.RootPath,
+            ghidra.HomeDirectory,
+            bepInExArchive,
+            bepInEx6Archive));
+
         report.Ok = report.Checks.All(c => c.Passed || c.Optional);
         var data = new Dictionary<string, object?>
         {
@@ -967,8 +978,8 @@ public static class CliApplication
         writer.WriteLine("  analyze  分析文本管线，产出候选与覆盖声明（只读游戏目录）");
         writer.WriteLine("  plan     把分析结果变成补丁方案（含风险与人工待办）");
         writer.WriteLine("  generate 生成补丁工程 Demo（默认写工作区 03-generate/；生成工程被手改时默认拒绝覆盖）");
-        writer.WriteLine("  build    构建补丁（生成工程 Demo→dotnet build；只写工作区；加 --reuse 复用已改好的生成工程）；RPG Maker 是纯 JS 插件，会成功跳过并标 skipped: js-plugin-no-build");
-        writer.WriteLine("  install  安装补丁（写游戏目录前逐文件备份，可回滚；加 --reuse 同上）；RPG Maker 走 JS 插件安装与 .gala11y 账本");
+        writer.WriteLine("  build    构建补丁（生成工程 Demo→dotnet build；只写工作区；加 --reuse 复用已改好的生成工程）；RPG Maker 与 TyranoScript 是纯 JS 插件/注入，会成功跳过并标 skipped: js-plugin-no-build");
+        writer.WriteLine("  install  安装补丁（写游戏目录前逐文件备份，可回滚；加 --reuse 同上）；RPG Maker 走 JS 插件安装与 .gala11y 账本；TyranoScript 备份并改写 index.html 注入脚本");
         writer.WriteLine("  verify   安装后初检与回滚；--rollback 先按清单还原；--speech-log 检查“有没有真的读出来”；未安装时报 E_NOT_INSTALLED（退出码 3）：先 forge install");
         writer.WriteLine("  report   汇总报告（JSON + Markdown + 人工待办）");
         writer.WriteLine("  doctor   检查运行时、工作区、适配器注册表与语音后端");
@@ -1008,5 +1019,9 @@ public static class CliApplication
         writer.WriteLine("      RPG Maker MV/MZ（rpgmaker_mv / rpgmaker_mz）：JS 插件，不用 BepInEx、不需要 dotnet 构建；");
         writer.WriteLine("      build 会成功跳过（skipped: js-plugin-no-build），install 写游戏目录 .gala11y/install-manifest.json，");
         writer.WriteLine("      verify 检查 rm-installed / rm-registered / rm-backup / rm-speech；朗读必须用 --speech-log 才能验证。");
+        writer.WriteLine("      TyranoScript（tyranoscript）：纯 JS 注入（aria-live），不用 BepInEx、不需要 dotnet 构建；");
+        writer.WriteLine("      build 会成功跳过（skipped: js-plugin-no-build），install 备份并改写 index.html、写游戏目录 .gala11y/install-manifest.json，");
+        writer.WriteLine("      verify 检查 ts-installed / ts-registered / ts-backup / ts-speech；朗读日志默认读 <游戏目录>\\gala11y-speech.log。");
+        writer.WriteLine("      TyranoScript 目前是 L1 demo 级：生成/安装/回滚只在合成夹具上验证，真机朗读未验证。");
     }
 }

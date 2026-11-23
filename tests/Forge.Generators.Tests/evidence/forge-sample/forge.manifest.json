@@ -1,33 +1,33 @@
 {
   "schemaVersion": 1,
   "generator": "unity_mono",
-  "generatorVersion": "0.2.88.0",
+  "generatorVersion": "0.2.89.0",
   "frameworkFingerprint": "6df64c9ac3a3247493ed29bebdc73b4b3417579cd201d09c7c559677a9aa00b2",
   "gameSlug": "forge-golden",
   "namespace": "GalA11y.ForgeGolden",
   "pluginGuid": "09789c27-ba82-2a51-abdf-195685135660",
-  "pluginVersion": "0.2.88.0",
+  "pluginVersion": "0.2.89.0",
   "engine": "unity_mono",
   "planFingerprint": "b9bfeb980d6dfe8e68555704cfe6b5f00e29e49765c577d0f767d361804418e8",
   "files": [
     {
       "path": "ForgeGolden.A11y.csproj",
-      "sha256": "67bd3e1607d9285ad462f2b28e1b55714d921043421bd792f03179b534fd0df0",
+      "sha256": "025af413dc3bd9426088fd669a778cafaae89025489c99f00e5c68e71358088b",
       "kind": "project"
     },
     {
       "path": "Hooks/Hook_advance_on_click.cs",
-      "sha256": "3449b8aae7d1e26ab9ec996806b0682a79fe3b46b04690be9dd031f17f146b16",
+      "sha256": "f3454217d39cf71aeea6c7e3f2a985955d5769474a9bf425587a048e77f60abf",
       "kind": "source"
     },
     {
       "path": "Hooks/Hook_dialogue_set_text.cs",
-      "sha256": "6f084d6c325ffa71a2b197a6e53ab3ed21e8b63aff0b76b8cb5b666bdef12025",
+      "sha256": "832356aa5855dc73dd0f54d20564f589062799f8108f9adaff4fc8c692019c16",
       "kind": "source"
     },
     {
       "path": "NOTICE.md",
-      "sha256": "5b7f65a3bfdb9f194755a3ca5c5fb0558538465566e4f78e88039aa08cc629fc",
+      "sha256": "d2c7f01f3d6f5b7e354bdf12d5212919d5c83ee56227b267ae178e444d6127f9",
       "kind": "documentation"
     },
     {
@@ -37,7 +37,7 @@
     },
     {
       "path": "Platform/MethodResolver.cs",
-      "sha256": "d1adb03cf201ff6f008928b38b085ced862d03849da44c22d95f28ce3188be43",
+      "sha256": "089121e44c505e0ec6603a4adbcf453b829afa72a2b795c9cf58d5cdda71e46e",
       "kind": "source"
     },
     {
@@ -47,27 +47,27 @@
     },
     {
       "path": "Platform/SpeechGate.cs",
-      "sha256": "54d5f69e3ced3a5631e111b629563ef10ee0a5ce5eb4bc6a4e666c118a71841d",
+      "sha256": "ffe2da71ea10eb75f21347ddb896c3d7fd742a3a71d97cc166e6b46906fe48d9",
       "kind": "source"
     },
     {
       "path": "Plugin.cs",
-      "sha256": "280498882515a261a98e60d132c0d28e484b4548bc5c1a6f61e9f828d66531c5",
+      "sha256": "9e6828d91e7ba4b064533dbeb76d88ea7de0710ef53e6f953e0c05f586a7e8e4",
       "kind": "source"
     },
     {
       "path": "README.md",
-      "sha256": "7c7e192b87c6d56ce9692ac9054d28bc1057df7c6cde4e1833fe853e6459815e",
+      "sha256": "b514c75d679c5b1e624afc96a5a2d2b1188a13a5312e39bebe373a7e60114185",
       "kind": "documentation"
     },
     {
       "path": "build.ps1",
-      "sha256": "3690f8d91b7672ddded789a5ac4cfa908cbf58aa692db2eaa6aa660302a51fc8",
+      "sha256": "67c160517ad85a70c4b95d21965e89726d165b8f2ca0e219c8135dfa6adf296a",
       "kind": "script"
     },
     {
       "path": "profile.json",
-      "sha256": "a227b7dacf00fd9b742bd4523d7e2bb4ca94b7d421c1f05f4e1a7242da23f4dc",
+      "sha256": "c841cfda299210c1103491134857f871f092055376b59a7b7093d19b96df20eb",
       "kind": "config"
     },
     {

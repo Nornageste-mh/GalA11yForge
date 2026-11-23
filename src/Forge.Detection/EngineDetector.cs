@@ -3,6 +3,7 @@ using GalA11yForge.Core.Models;
 using GalA11yForge.Detection.Fingerprints;
 using GalA11yForge.Detection.Internal;
 using GalA11yForge.Detection.RpgMaker;
+using GalA11yForge.Detection.Tyrano;
 
 namespace GalA11yForge.Detection;
 
@@ -99,6 +100,9 @@ public sealed class EngineDetector
 
         // RPG Maker MV/MZ：专属规则 > 合并规则 rm_mv_mz；两者同时命中时收敛为冲突结论（不猜版本）。
         var rpgMakerConflict = RpgMakerResolution.Apply(ordered, index, evaluatedRules, cancellationToken);
+
+        // TyranoScript：R29/R30/R31/R32 是重叠的档位规则，合并成一个候选（档位只影响 confidence）。
+        TyranoResolution.Apply(ordered, index, cancellationToken);
 
         var primaryCandidate = ordered.FirstOrDefault(candidate => !candidate.IsSuppressed);
         var primary = rpgMakerConflict
@@ -284,6 +288,8 @@ public sealed class EngineDetector
             "unverified:version 未从 renpy/__init__.py 读到 version_tuple（version=null，不编造）",
         "rpgmaker_mv" or "rpgmaker_mz" =>
             "unverified:version 未从 rpg_core.js/rmmz_core.js 头部注释或 package.json 读到版本（version=null，不编造）",
+        "tyranoscript" =>
+            "unverified:version TyranoScript 没有静态版本来源（游戏目录不带版本文件；version=null，不编造）",
         _ =>
             "unverified:version 该引擎没有静态版本来源（version=null，不编造）",
     };

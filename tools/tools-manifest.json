@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "updated": "2026-11-23",
+  "description": "GalA11y Forge 受管工具清单（唯一事实来源）。bundled=随发布包分发只校验；auto-download=用户显式 forge tools install 才下载；discover-only=只发现本机安装，不下载不代装。修改 sha256/sizeBytes 必须与资产同步。",
+  "tools": [
+    {
+      "id": "bepinex5",
+      "displayName": "BepInEx 5",
+      "kind": "bundled",
+      "version": "5.4.23.5",
+      "purpose": "Unity Mono 游戏挂载 a11y 插件（0.2.x 主力方案）",
+      "license": "LGPL-2.1",
+      "source": "https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5",
+      "path": "bepinex/BepInEx_win_x64_5.4.23.5.zip",
+      "sizeBytes": 639118,
+      "sha256": "82f9878551030f54657792c0740d9d51a09500eeae1fba21106b0c441e6732c4",
+      "hashKind": "file",
+      "archive": "zip",
+      "notes": "随包 zip 只校验，不复制进缓存；解压/安装到游戏目录由 build 流程负责。"
+    },
+    {
+      "id": "bepinex6",
+      "displayName": "BepInEx 6",
+      "kind": "bundled",
+      "version": "6.0.0-be.788",
+      "purpose": "Unity IL2CPP / 新 Mono 游戏的实验加载器",
+      "license": "LGPL-2.1",
+      "source": "https://github.com/BepInEx/BepInEx/releases/tag/v6.0.0-be.788",
+      "path": "bepinex6/BepInEx_win_x64_6.0.0-be.788.zip",
+      "sizeBytes": 34336405,
+      "sha256": "f4cc496bd098a0df4164b81e3737297707f13a47c2478dba2f60eefab784817a",
+      "hashKind": "file",
+      "archive": "zip",
+      "notes": "随包 zip 只校验，不复制进缓存；IL2CPP 路线仍属实验，失败要产出人工待办。"
+    },
+    {
+      "id": "framework",
+      "displayName": "A11yFramework 平台层与契约层",
+      "kind": "bundled",
+      "version": "0.2.7.3",
+      "purpose": "生成补丁工程时引用的 C# 平台层/契约层源码（只读参考，不复制进工具缓存）",
+      "license": "MIT",
+      "path": "../Framework",
+      "sizeBytes": 1212132,
+      "sha256": "f59141c11d6ed98162e84d6b39ea7795adaba76c0aaab99e096fff4927791bd6",
+      "hashKind": "tree",
+      "marker": "platform/Speech.cs",
+      "notes": "目录型随包资产：tree 哈希覆盖全部 83 个文件；工作区只引用路径，不复制。"
+    },
+    {
+      "id": "ghidra",
+      "displayName": "Ghidra",
+      "kind": "auto-download",
+      "version": "12.2",
+      "purpose": "无头（analyzeHeadless）分析非 Unity / Native 引擎的文本管线",
+      "license": "Apache-2.0",
+      "source": "https://github.com/NationalSecurityAgency/ghidra/releases/tag/Ghidra_12.2_build",
+      "downloadUrl": "https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip",
+      "sizeBytes": 569712708,
+      "sha256": "2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67",
+      "hashKind": "file",
+      "marker": "support/analyzeHeadless.bat",
+      "archive": "zip",
+      "stripSingleRoot": true,
+      "environmentVariables": [
+        "GHIDRA_INSTALL_DIR",
+        "GHIDRA_HOME"
+      ],
+      "registryKeys": [],
+      "probeDirectories": [
+        "%ProgramFiles%\\ghidra_*",
+        "%USERPROFILE%\\ghidra_*",
+        "D:\\ghidra_*"
+      ],
+      "executables": [
+        "analyzeHeadless.bat"
+      ],
+      "versionFile": "Ghidra/application.properties",
+      "versionLinePrefix": "application.version=",
+      "installHint": "forge tools install ghidra --yes",
+      "notes": "需 JDK 21。下载地址与 sha256 取自官方 GitHub Release（Ghidra 12.2，2026-10-22 发布）。"
+    },
+    {
+      "id": "dotnet",
+      "displayName": ".NET SDK",
+      "kind": "discover-only",
+      "version": "8.0",
+      "purpose": "构建生成的补丁工程（forge build / compile_check）",
+      "license": "MIT",
+      "source": "https://dotnet.microsoft.com/download",
+      "environmentVariables": [
+        "DOTNET_ROOT"
+      ],
+      "registryKeys": [
+        "HKLM\\SOFTWARE\\dotnet\\Setup\\InstalledVersions\\x64"
+      ],
+      "registryValueName": "InstallLocation",
+      "probeDirectories": [
+        "%ProgramFiles%\\dotnet",
+        "%ProgramFiles(x86)%\\dotnet",
+        "%USERPROFILE%\\AppData\\Local\\Microsoft\\dotnet"
+      ],
+      "executables": [
+        "dotnet.exe"
+      ],
+      "versionDirectory": "sdk",
+      "installHint": "winget install Microsoft.DotNet.SDK.8",
+      "notes": "本工具只发现、不代装；发现顺序里的注册表一步读不到 InstallLocation 会跳过。"
+    },
+    {
+      "id": "jdk",
+      "displayName": "JDK 21",
+      "kind": "discover-only",
+      "version": "21",
+      "purpose": "Ghidra 12.x 要求 Java 21（无头分析启动依赖）",
+      "license": "GPL-2.0 WITH Classpath-exception-2.0",
+      "licenseUrl": "https://openjdk.org/legal/gplv2+ce.html",
+      "source": "https://adoptium.net/temurin/releases/?version=21",
+      "environmentVariables": [
+        "JAVA_HOME"
+      ],
+      "registryKeys": [
+        "HKLM\\SOFTWARE\\JavaSoft\\JDK",
+        "HKLM\\SOFTWARE\\JavaSoft\\Java Development Kit"
+      ],
+      "registryValueName": "JavaHome",
+      "probeDirectories": [
+        "%ProgramFiles%\\Eclipse Adoptium\\jdk-*",
+        "%ProgramFiles%\\Java\\jdk-*",
+        "%ProgramFiles%\\Microsoft\\jdk-*",
+        "%USERPROFILE%\\.jdks\\*",
+        "D:\\jdk*"
+      ],
+      "executables": [
+        "java.exe"
+      ],
+      "versionFile": "release",
+      "versionLinePrefix": "JAVA_VERSION=",
+      "installHint": "winget install EclipseAdoptium.Temurin.21.JDK",
+      "notes": "只发现、不代装；JAVA_HOME / 注册表 JavaHome / 常见目录 / PATH 四条路都试。"
+    }
+  ]
+}

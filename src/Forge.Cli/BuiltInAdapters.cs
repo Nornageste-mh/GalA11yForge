@@ -5,6 +5,7 @@ using GalA11yForge.Build;
 using GalA11yForge.Core.Abstractions;
 using GalA11yForge.Core.Workspaces;
 using GalA11yForge.Detection.RpgMaker;
+using GalA11yForge.Detection.Tyrano;
 
 namespace GalA11yForge.Cli;
 
@@ -66,6 +67,7 @@ internal static class BuiltInAdapters
         var il2cpp = new Il2CppAdapter();
         var rpgMaker = new RpgMakerAdapter();
         var rpgMakerConflict = new RpgMakerConflictAdapter();
+        var tyrano = new TyranoAdapter();
         var map = new Dictionary<string, BuiltInAdapter>(StringComparer.OrdinalIgnoreCase)
         {
             [UnityMonoAdapter.EngineId] = new BuiltInAdapter
@@ -124,6 +126,15 @@ internal static class BuiltInAdapters
                 Analyzer = rpgMakerConflict,
                 Planner = rpgMakerConflict,
                 Generator = rpgMakerConflict,
+            },
+            [TyranoHookCatalog.EngineId] = new BuiltInAdapter
+            {
+                EngineId = TyranoHookCatalog.EngineId,
+                Name = TyranoAdapter.DisplayName,
+                Version = TyranoAdapter.AdapterVersion,
+                Analyzer = tyrano,
+                Planner = tyrano,
+                Generator = tyrano,
             },
         };
 

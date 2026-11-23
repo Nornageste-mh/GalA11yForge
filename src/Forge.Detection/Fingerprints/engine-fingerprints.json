@@ -1370,6 +1370,52 @@
     "[文件] tmp/engine-research/R1-rpgmaker.md（MZ 部署在 js/，核心 rmmz_core.js）",
     "[推断] 依据：MZ 的 data/*.json 与插件机制是公开文档化结构；验证方法：任一 MZ 作放插件测 Window_Message"
    ]
+  },
+  {
+   "id": "tyranoscript",
+   "name": "TyranoScript（ティラノスクリプト / NW.js）",
+   "family": "TyranoScript",
+   "difficulty": "B",
+   "needs_sample": true,
+   "sample_verified": false,
+   "fingerprints": {
+    "files": [
+     "data/scenario/first.ks",
+     "data/scenario/*.ks",
+     "tyrano/plugins/kag/kag.js",
+     "data/system/Config.tjs",
+     "data/system/KeyConfig.js",
+     "index.html",
+     "package.json",
+     "nw.pak",
+     "nw.dll"
+    ],
+    "dirs": [
+     "data/scenario",
+     "tyrano/plugins/kag",
+     "data/system"
+    ],
+    "magic": [],
+    "pe_strings": [],
+    "text": []
+   },
+   "text_storage": [
+    "data/scenario/*.ks 明文标签脚本（[p][r][l] 等），台词跟在标签后面；只读解析即可，不需要解包",
+    "data/system/Config.tjs、KeyConfig.js 与 .ks 都是文本；台词正文在 .ks 里，计划阶段不读正文、只统计"
+   ],
+   "hook_points": [
+    "纯 JS 注入（不改游戏脚本）：TYRANO.kag.ftag.master_tag.message 与 #root_layer_system 的 DOM（.message_inner p）",
+    "名字 .chara_name_area、选项 div.glink_button、backlog .backlog_text；完整 6 条 ts-* 见 TyranoHookCatalog（设计文档 §3）"
+   ],
+   "tools": [
+    "NW.js（旧 Chromium，注入脚本需 ES5 语法）",
+    "DevTools / CDP（若游戏未关闭 DevTools）"
+   ],
+   "notes": "0.2.89 新增，检测侧先落地。本机无 Tyrano 样本：路径与钩子依据 docs/iteration/27-tyrano-adapter-design.md §2/§3 与 tmp/engine-research/R2-html-engines.md；未真机验证。TyranoScript 本身没有静态版本文件，version 恒为 null（不编造）。",
+   "evidence": [
+    "[文件] docs/iteration/27-tyrano-adapter-design.md §2（检测指纹表）、§3（6 条钩子表）",
+    "[推断] 依据：TyranoScript 是公开的 NW.js 视觉小说引擎，data/scenario/*.ks、tyrano/plugins/kag/kag.js、data/system/Config.tjs 是公开目录结构；验证方法：任一 Tyrano 作品列目录 + DevTools 看 DOM"
+   ]
   }
  ],
  "rules": [
@@ -1848,6 +1894,84 @@
     {
      "type": "file_glob",
      "glob": "data/System.json"
+    }
+   ]
+  },
+  {
+   "id": "R29",
+   "engine": "tyranoscript",
+   "score": 92,
+   "all": [
+    {
+     "type": "file_any",
+     "globs": [
+      "data/scenario/*.ks",
+      "first.ks"
+     ]
+    },
+    {
+     "type": "file_glob",
+     "glob": "tyrano/plugins/kag/kag.js"
+    },
+    {
+     "type": "file_any",
+     "globs": [
+      "data/system/Config.tjs",
+      "data/system/KeyConfig.js"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "R30",
+   "engine": "tyranoscript",
+   "score": 70,
+   "all": [
+    {
+     "type": "file_any",
+     "globs": [
+      "data/scenario/*.ks",
+      "first.ks"
+     ]
+    },
+    {
+     "type": "file_glob",
+     "glob": "tyrano/plugins/kag/kag.js"
+    }
+   ]
+  },
+  {
+   "id": "R31",
+   "engine": "tyranoscript",
+   "score": 70,
+   "all": [
+    {
+     "type": "file_any",
+     "globs": [
+      "data/scenario/*.ks",
+      "first.ks"
+     ]
+    },
+    {
+     "type": "file_any",
+     "globs": [
+      "data/system/Config.tjs",
+      "data/system/KeyConfig.js"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "R32",
+   "engine": "tyranoscript",
+   "score": 50,
+   "all": [
+    {
+     "type": "file_any",
+     "globs": [
+      "data/scenario/*.ks",
+      "first.ks"
+     ]
     }
    ]
   }

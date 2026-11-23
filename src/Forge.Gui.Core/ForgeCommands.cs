@@ -223,6 +223,19 @@ public static class ForgeCommands
         ForgeCommandKind.Verify,
     };
 
+    /// <summary>
+    /// TyranoScript 的一键序列：纯 JS 注入（NW.js），同样没有 dotnet 构建步骤，
+    /// 所以「构建」换成「安装」；安装仍会先弹确认框（默认「否」），不确认就不写游戏目录。
+    /// </summary>
+    public static IReadOnlyList<ForgeCommandKind> TyranoOneClickSequence { get; } = new[]
+    {
+        ForgeCommandKind.Detect,
+        ForgeCommandKind.Analyze,
+        ForgeCommandKind.Generate,
+        ForgeCommandKind.Install,
+        ForgeCommandKind.Verify,
+    };
+
     /// <summary>引擎家族是否 Ren'Py（大小写不敏感；未知/null 返回 false）。</summary>
     public static bool IsRenpy(string? engineFamily)
         => string.Equals(engineFamily?.Trim(), "renpy", StringComparison.OrdinalIgnoreCase);
@@ -236,9 +249,15 @@ public static class ForgeCommands
             || string.Equals(value, "rpgmaker_mv_mz", StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>按引擎挑一键序列：Ren'Py / RPG Maker 跳过 Build 步，其它引擎保持原四步。</summary>
+    /// <summary>引擎家族是否 TyranoScript（大小写不敏感；未知/null 返回 false）。</summary>
+    public static bool IsTyrano(string? engineFamily)
+        => string.Equals(engineFamily?.Trim(), "tyranoscript", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>按引擎挑一键序列：Ren'Py / RPG Maker / TyranoScript 跳过 Build 步，其它引擎保持原四步。</summary>
     public static IReadOnlyList<ForgeCommandKind> OneClickSequenceFor(string? engineFamily)
-        => IsRenpy(engineFamily) || IsRpgMaker(engineFamily) ? RenpyOneClickSequence : OneClickSequence;
+        => IsRenpy(engineFamily) || IsRpgMaker(engineFamily) || IsTyrano(engineFamily)
+            ? RenpyOneClickSequence
+            : OneClickSequence;
 
     public static ForgeCommandDescriptor Of(ForgeCommandKind kind) => kind switch
     {

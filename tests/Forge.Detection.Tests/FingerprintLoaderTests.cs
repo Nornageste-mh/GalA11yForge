@@ -10,8 +10,8 @@ public class FingerprintLoaderTests
         var database = FingerprintLoader.LoadDefault();
 
         Assert.Equal(FingerprintLoader.ExpectedSchema, database.Schema);
-        Assert.Equal(28, database.Engines.Count);
-        Assert.Equal(28, database.Rules.Count);
+        Assert.Equal(29, database.Engines.Count);
+        Assert.Equal(32, database.Rules.Count);
         Assert.Equal(5, database.Disambiguation.Count);
         Assert.Equal(7, database.ConditionTypes.Count);
         Assert.All(database.Rules, rule => Assert.NotNull(database.FindEngine(rule.Engine)));
@@ -20,6 +20,12 @@ public class FingerprintLoaderTests
         Assert.NotNull(database.FindEngine("rpgmaker_mv"));
         Assert.NotNull(database.FindEngine("rpgmaker_mz"));
         Assert.NotNull(database.FindEngine("rm_mv_mz"));
+
+        // 0.2.89：TyranoScript（检测侧先落地，29 引擎 / 32 规则）。
+        var tyrano = database.FindEngine("tyranoscript");
+        Assert.NotNull(tyrano);
+        Assert.False(string.IsNullOrWhiteSpace(tyrano!.Name));
+        Assert.Equal(4, database.Rules.Count(rule => rule.Engine == "tyranoscript"));
 
         var unity = database.FindEngine("unity_mono");
         Assert.NotNull(unity);

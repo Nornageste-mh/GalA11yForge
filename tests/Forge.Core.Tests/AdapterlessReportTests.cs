@@ -46,7 +46,7 @@ public sealed class AdapterlessReportTests
             Assert.Equal(0, exitCode);
             var output = stdout.ToString();
             Assert.Contains("\"ok\":true", output);
-            Assert.Contains("Unsupported", output);
+            Assert.Contains("\"route\":\"unsupported\"", output);
             Assert.Contains("humanTodoCount", output);
             Assert.Contains("blockingTodos", output);
             Assert.Contains("suggestedTodos", output);

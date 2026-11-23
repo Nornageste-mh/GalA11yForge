@@ -174,4 +174,44 @@ public sealed class CommandsTests
             }
         }
     }
+
+    [Theory]
+    [InlineData("tyranoscript")]
+    [InlineData(" TyranoScript ")]
+    [InlineData("TYRANOSCRIPT")]
+    public void TyranoOneClick_SkipsBuildAndInstallsInstead(string family)
+    {
+        // TyranoScript 是纯 JS 注入：没有 dotnet 构建步，一键改成 生成 → 安装 → 自检。
+        var sequence = ForgeCommands.OneClickSequenceFor(family);
+
+        Assert.Equal(
+            new[]
+            {
+                ForgeCommandKind.Detect,
+                ForgeCommandKind.Analyze,
+                ForgeCommandKind.Generate,
+                ForgeCommandKind.Install,
+                ForgeCommandKind.Verify,
+            },
+            sequence);
+        Assert.DoesNotContain(ForgeCommandKind.Build, sequence);
+        Assert.Equal(ForgeCommands.TyranoOneClickSequence, sequence);
+        Assert.True(ForgeCommands.IsTyrano(family));
+        Assert.False(ForgeCommands.IsTyrano("renpy"));
+        Assert.False(ForgeCommands.IsTyrano("rpgmaker_mv"));
+    }
+
+    [Fact]
+    public void TyranoInstallStep_StillRequiresConfirmation()
+    {
+        // Tyrano 安装会改写 index.html；一键里必须仍是带确认的步骤，不能静默写游戏目录。
+        foreach (var kind in ForgeCommands.TyranoOneClickSequence)
+        {
+            var descriptor = ForgeCommands.Of(kind);
+            if (descriptor.WritesToGame)
+            {
+                Assert.True(descriptor.RequiresConfirmation, descriptor.Title);
+            }
+        }
+    }
 }
