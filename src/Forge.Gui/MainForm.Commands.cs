@@ -115,10 +115,10 @@ public sealed partial class MainForm
         var oneClick = GuiStateMachine.EvaluateOneClick(inputs);
         _oneClickButton.Enabled = oneClick.Enabled;
         _oneClickButton.AccessibleDescription = oneClick.Enabled
-            ? "依次执行识别、分析、生成、构建四步；Ren'Py 游戏没有构建步骤，改为生成后安装（会先弹确认框）再自检；任一步失败就停下。Alt 加 O。"
+            ? "依次执行识别、分析、生成、构建四步；Ren'Py 或 RPG Maker 游戏没有构建步骤，改为生成后安装（会先弹确认框）再自检；任一步失败就停下。Alt 加 O。"
             : $"一键当前不可用：{oneClick.Reason}";
         _toolTip.SetToolTip(_oneClickButton, oneClick.Enabled
-            ? "依次执行识别→分析→生成→构建（不安装）。Ren'Py 游戏会改为生成→安装→自检。Alt+O"
+            ? "依次执行识别→分析→生成→构建（不安装）。Ren'Py / RPG Maker 游戏会改为生成→安装→自检。Alt+O"
             : oneClick.Reason ?? string.Empty);
 
         var stop = GuiStateMachine.EvaluateStop(inputs);
@@ -277,6 +277,7 @@ public sealed partial class MainForm
         var allGood = true;
         var adapterlessStop = false;
         var renpyRoute = false;
+        var rpgmakerRoute = false;
         var installDeclined = false;
         _cts = new CancellationTokenSource();
 
@@ -342,7 +343,7 @@ public sealed partial class MainForm
 
                 // 识别完才知道引擎家族：Ren'Py 没有 dotnet 构建器，继续构建必然失败，
                 // 所以把后面的步骤换成「生成→安装→自检」，让一键在 Ren'Py 上也能走完。
-                if (multiStep && !renpyRoute && index == 0 && kind == ForgeCommandKind.Detect)
+                if (multiStep && !renpyRoute && !rpgmakerRoute && index == 0 && kind == ForgeCommandKind.Detect)
                 {
                     var family = AdapterlessFlow.TryGetEngineFamily(outcome.Envelope);
                     if (ForgeCommands.IsRenpy(family))
@@ -350,6 +351,16 @@ public sealed partial class MainForm
                         renpyRoute = true;
                         steps = new List<ForgeCommandKind>(ForgeCommands.RenpyOneClickSequence);
                         index = 0; // 两个序列都以「识别」开头，下一轮自然从「分析」继续
+                    }
+                    else if (ForgeCommands.IsRpgMaker(family))
+                    {
+                        rpgmakerRoute = true;
+                        steps = new List<ForgeCommandKind>(ForgeCommands.RpgMakerOneClickSequence);
+                        index = 0;
+                        var note = "识别为 RPG Maker MV/MZ：JS 插件不需要构建，一键将改为 生成→安装→自检。";
+                        _hintLabel.Text = note;
+                        _toolTip.SetToolTip(_hintLabel, note);
+                        _narration.Announce(note);
                     }
                 }
 
@@ -387,7 +398,7 @@ public sealed partial class MainForm
             var summary = installDeclined
                 ? "一键已停止：工程已生成，但没有安装（你取消了确认）。要安装请按 Alt+I，装完按 Alt+Y 自检。"
                 : allGood
-                    ? (renpyRoute
+                    ? (renpyRoute || rpgmakerRoute
                         ? "一键完成：识别、分析、生成、安装、自检都成功。"
                         : "一键完成：识别、分析、生成、构建都成功。")
                     : "一键已停止：有步骤未成功，结果区里保留了每一步的输出。";

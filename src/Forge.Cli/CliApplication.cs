@@ -967,8 +967,8 @@ public static class CliApplication
         writer.WriteLine("  analyze  分析文本管线，产出候选与覆盖声明（只读游戏目录）");
         writer.WriteLine("  plan     把分析结果变成补丁方案（含风险与人工待办）");
         writer.WriteLine("  generate 生成补丁工程 Demo（默认写工作区 03-generate/；生成工程被手改时默认拒绝覆盖）");
-        writer.WriteLine("  build    构建补丁（生成工程 Demo→dotnet build；只写工作区；加 --reuse 复用已改好的生成工程）");
-        writer.WriteLine("  install  安装补丁（写游戏目录前逐文件备份，可回滚；加 --reuse 同上）");
+        writer.WriteLine("  build    构建补丁（生成工程 Demo→dotnet build；只写工作区；加 --reuse 复用已改好的生成工程）；RPG Maker 是纯 JS 插件，会成功跳过并标 skipped: js-plugin-no-build");
+        writer.WriteLine("  install  安装补丁（写游戏目录前逐文件备份，可回滚；加 --reuse 同上）；RPG Maker 走 JS 插件安装与 .gala11y 账本");
         writer.WriteLine("  verify   安装后初检与回滚；--rollback 先按清单还原；--speech-log 检查“有没有真的读出来”；未安装时报 E_NOT_INSTALLED（退出码 3）：先 forge install");
         writer.WriteLine("  report   汇总报告（JSON + Markdown + 人工待办）");
         writer.WriteLine("  doctor   检查运行时、工作区、适配器注册表与语音后端");
@@ -1005,5 +1005,8 @@ public static class CliApplication
         writer.WriteLine("      生成工程被手改时默认拒绝覆盖；要保留改动用 --reuse（计划没变；generate 没有 --reuse，请用 build/install --reuse）");
         writer.WriteLine("      或加 --force（先备份并移走被改文件再重新生成）。");
         writer.WriteLine("      生成工程账本（forge.manifest.json）由生成器写出：Unity Mono 与 Ren'Py 都支持；旧/未知引擎没有账本时 --reuse 会报 E_GENERATE_STALE。");
+        writer.WriteLine("      RPG Maker MV/MZ（rpgmaker_mv / rpgmaker_mz）：JS 插件，不用 BepInEx、不需要 dotnet 构建；");
+        writer.WriteLine("      build 会成功跳过（skipped: js-plugin-no-build），install 写游戏目录 .gala11y/install-manifest.json，");
+        writer.WriteLine("      verify 检查 rm-installed / rm-registered / rm-backup / rm-speech；朗读必须用 --speech-log 才能验证。");
     }
 }

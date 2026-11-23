@@ -2,6 +2,7 @@ using System.Diagnostics;
 using GalA11yForge.Core.Models;
 using GalA11yForge.Detection.Fingerprints;
 using GalA11yForge.Detection.Internal;
+using GalA11yForge.Detection.RpgMaker;
 
 namespace GalA11yForge.Detection;
 
@@ -96,10 +97,14 @@ public sealed class EngineDetector
         var ordered = hits.OrderByDescending(candidate => candidate.Score).ToList();
         ApplyDisambiguation(ordered);
 
+        // RPG Maker MV/MZ：专属规则 > 合并规则 rm_mv_mz；两者同时命中时收敛为冲突结论（不猜版本）。
+        var rpgMakerConflict = RpgMakerResolution.Apply(ordered, index, evaluatedRules, cancellationToken);
+
         var primaryCandidate = ordered.FirstOrDefault(candidate => !candidate.IsSuppressed);
-        var primary = primaryCandidate is null
-            ? BuildUnknown(index, evaluatedRules)
-            : BuildPrimary(index, primaryCandidate, ordered, evaluatedRules, cancellationToken);
+        var primary = rpgMakerConflict
+            ?? (primaryCandidate is null
+                ? BuildUnknown(index, evaluatedRules)
+                : BuildPrimary(index, primaryCandidate, ordered, evaluatedRules, cancellationToken));
 
         PlaceholderBinaryCheck.Apply(index.RootPath, primary);
 
@@ -266,7 +271,7 @@ public sealed class EngineDetector
         };
     }
 
-    private static string ScanLine(GameDirectoryIndex index, int evaluatedRules, int hits) =>
+    internal static string ScanLine(GameDirectoryIndex index, int evaluatedRules, int hits) =>
         $"scan:files={index.Files.Count} dirs={index.DirectoriesScanned} "
         + $"reparse_skipped={index.ReparsePointsSkipped} truncated={index.Truncated.ToString().ToLowerInvariant()} "
         + $"rules_evaluated={evaluatedRules} hits={hits}";
@@ -277,6 +282,8 @@ public sealed class EngineDetector
             "unverified:version 未从 *_Data/globalgamemanagers / UnityPlayer.dll 读到 Unity 版本（version=null，不编造）",
         "renpy" =>
             "unverified:version 未从 renpy/__init__.py 读到 version_tuple（version=null，不编造）",
+        "rpgmaker_mv" or "rpgmaker_mz" =>
+            "unverified:version 未从 rpg_core.js/rmmz_core.js 头部注释或 package.json 读到版本（version=null，不编造）",
         _ =>
             "unverified:version 该引擎没有静态版本来源（version=null，不编造）",
     };

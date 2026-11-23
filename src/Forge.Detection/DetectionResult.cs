@@ -92,6 +92,9 @@ public sealed class DetectionResult
     /// <summary>按契约 §3.1 的 camelCase 序列化主结论（null 字段不写）。</summary>
     public string ToJson() => ForgeJson.Serialize(Primary);
 
+    /// <summary>主结论的 EngineInfo 视图（family/version/evidence），供 CLI/GUI 直接序列化。</summary>
+    public EngineInfo Info => EngineInfo.FromDetection(Primary);
+
     /// <summary>任务卡要求的 (engine, confidence, evidence) 元组视图。</summary>
     public List<(string Engine, double Confidence, IReadOnlyList<string> Evidence)> ToTuples() =>
         Candidates

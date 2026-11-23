@@ -4,6 +4,7 @@ using GalA11yForge.Adapters.UnityMono;
 using GalA11yForge.Build;
 using GalA11yForge.Core.Abstractions;
 using GalA11yForge.Core.Workspaces;
+using GalA11yForge.Detection.RpgMaker;
 
 namespace GalA11yForge.Cli;
 
@@ -63,6 +64,8 @@ internal static class BuiltInAdapters
         var renpy = new RenpyAdapter();
         var unityMono = new UnityMonoAdapter();
         var il2cpp = new Il2CppAdapter();
+        var rpgMaker = new RpgMakerAdapter();
+        var rpgMakerConflict = new RpgMakerConflictAdapter();
         var map = new Dictionary<string, BuiltInAdapter>(StringComparer.OrdinalIgnoreCase)
         {
             [UnityMonoAdapter.EngineId] = new BuiltInAdapter
@@ -94,6 +97,33 @@ internal static class BuiltInAdapters
                 Planner = renpy,
                 Generator = renpy,
                 Verifier = renpy,
+            },
+            [RpgMakerHookCatalog.MvEngine] = new BuiltInAdapter
+            {
+                EngineId = RpgMakerHookCatalog.MvEngine,
+                Name = RpgMakerAdapter.DisplayName,
+                Version = RpgMakerAdapter.AdapterVersion,
+                Analyzer = rpgMaker,
+                Planner = rpgMaker,
+                Generator = rpgMaker,
+            },
+            [RpgMakerHookCatalog.MzEngine] = new BuiltInAdapter
+            {
+                EngineId = RpgMakerHookCatalog.MzEngine,
+                Name = RpgMakerAdapter.DisplayName,
+                Version = RpgMakerAdapter.AdapterVersion,
+                Analyzer = rpgMaker,
+                Planner = rpgMaker,
+                Generator = rpgMaker,
+            },
+            [RpgMakerHookCatalog.ConflictEngine] = new BuiltInAdapter
+            {
+                EngineId = RpgMakerHookCatalog.ConflictEngine,
+                Name = RpgMakerConflictAdapter.DisplayName,
+                Version = RpgMakerAdapter.AdapterVersion,
+                Analyzer = rpgMakerConflict,
+                Planner = rpgMakerConflict,
+                Generator = rpgMakerConflict,
             },
         };
 

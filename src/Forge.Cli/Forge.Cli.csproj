@@ -14,6 +14,7 @@
     <ProjectReference Include="..\Forge.Core\Forge.Core.csproj" />
     <ProjectReference Include="..\Forge.Detection\Forge.Detection.csproj" />
     <ProjectReference Include="..\Forge.Analyzers.Ghidra\Forge.Analyzers.Ghidra.csproj" />
+    <ProjectReference Include="..\Forge.Generators\Forge.Generators.csproj" />
     <ProjectReference Include="..\Forge.Adapters.Renpy\Forge.Adapters.Renpy.csproj" />
     <ProjectReference Include="..\Forge.Adapters.UnityMono\Forge.Adapters.UnityMono.csproj" />
   <ProjectReference Include="..\Forge.Adapters.Il2Cpp\Forge.Adapters.Il2Cpp.csproj" />

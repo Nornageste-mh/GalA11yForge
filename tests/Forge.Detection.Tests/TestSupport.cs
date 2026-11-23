@@ -178,4 +178,39 @@ internal static class GameFixtures
         game.WriteBytes("game.exe", PeFixtures.PeImage(0x8664));
         return game;
     }
+
+    /// <summary>
+    /// RPG Maker MV 的最小可识别目录：www/js/plugins.js + www/js/rpg_core.js + www/data/System.json。
+    /// coreHeader 传 null 表示核心 JS 没有版本注释（用来测 package.json 回退与 unverified）。
+    /// </summary>
+    public static TempGameDirectory RpgMakerMv(string? coreHeader = "// rpg_core.js v1.6.2\n")
+    {
+        var game = new TempGameDirectory("rpgmaker-mv");
+        game.WriteBytes("Game.exe", PeFixtures.PeImage(0x8664));
+        game.WriteText("www/js/plugins.js", "{ \"$plugins\": [ { \"name\": \"GalA11y\", \"status\": true, \"description\": \"\" } ] }\n");
+        game.WriteText("www/js/rpg_core.js", (coreHeader ?? string.Empty) + "// RPG Maker MV core（测试样本，非真实游戏资源）\n");
+        game.WriteText("www/data/System.json", "{\"gameTitle\":\"测试 RPG Maker MV 作品\"}\n");
+        return game;
+    }
+
+    /// <summary>RPG Maker MZ 的最小可识别目录：js/plugins.js + js/rmmz_core.js + data/System.json。</summary>
+    public static TempGameDirectory RpgMakerMz(string? coreHeader = "// rmmz_core.js - ver1.7.0\n")
+    {
+        var game = new TempGameDirectory("rpgmaker-mz");
+        game.WriteBytes("Game.exe", PeFixtures.PeImage(0x8664));
+        game.WriteText("js/plugins.js", "{ \"$plugins\": [ { \"name\": \"GalA11y\", \"status\": true, \"description\": \"\" } ] }\n");
+        game.WriteText("js/rmmz_core.js", (coreHeader ?? string.Empty) + "// RPG Maker MZ core（测试样本，非真实游戏资源）\n");
+        game.WriteText("data/System.json", "{\"gameTitle\":\"测试 RPG Maker MZ 作品\"}\n");
+        return game;
+    }
+
+    /// <summary>普通 HTML5 游戏（只有 index.html/script.js），不应被认成 RPG Maker。</summary>
+    public static TempGameDirectory PlainHtmlGame()
+    {
+        var game = new TempGameDirectory("plain-html");
+        game.WriteText("index.html", "<html><body><canvas id=\"game\"></canvas></body></html>");
+        game.WriteText("script.js", "console.log('plain html game');");
+        game.WriteText("data/config.json", "{}");
+        return game;
+    }
 }

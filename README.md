@@ -6,11 +6,12 @@
 
 ## 当前版本
 
+- **0.2.88.0（2026-11-23，本机交付）**：引擎扩展 —— RPG Maker MV/MZ 适配器（识别/分析/规划/生成 6 件套 JS 插件/build 跳过/安装回滚/verify 4 项），复用 MIT 方案（F&H/F&H 核心插件、Craig Brett MV Access），并收口 0.2.87 批评 round7 的 P2/P3（复制工作区账本诊断、tuning 报错、allow-missing-hook 人工待办、verify 计数口径、version --json）。详见 `docs/140-发布说明-v0.2.88.md`。未真机 MV/MZ、无人耳，Tyrano/GameCreator/WebGAL/KKZ 仅在调研与计划（`docs/iteration/21-engine-expansion-plan.md`）。
 - **0.2.87.0（2026-11-22，本机交付）**：AI 微调闭环——`build`/`install --reuse` 保留生成工程改动、`games/<slug>/tuning.json` 微调、`forge diagnose` 修复简报、GUI「复用构建 (Alt+U)」「诊断/修复简报 (Alt+K)」、`doctor` 语音后端检查、Ren'Py 一键跳过构建、改为 生成→安装→自检；发布改为整包 zip（含 `Framework/`）。详见 `docs/139-发布说明-v0.2.87.md`。
 - **0.2.86.0（2026-11-19）**：改名 GalA11y Demo，统一"生成工程 Demo"文案，README 增加 Vibe Coding 警告；行为不变，测试基线见下方说明。
 - 近期版本：0.2.85 校验钩子挂载对账；0.2.84 verify 新增 s-06；0.2.83 同名重载钩子修复；0.2.82 `--speech-log` 相对路径修复；0.2.80 发布包全文件校验清单。
 - 历史版本与发布包见 `releases/`（只保留最新一版）。版本统一按 `0.2.x` 叠加，不设 1.0。
-- 测试数说明：本机完整工作区 `dotnet test` 为 **1014/1014 通过、0 失败**（含 `Framework/`；0 警告 0 错误）。没有 `Framework/` 的干净 clone 里已知 2 个依赖它的 UnityMono 用例失败（原因见 `docs/139` 第 6.2 节），所以这里不声称「全部通过」。
+- 测试数说明：本机完整工作区 `dotnet test` 为 **1088/1088 通过、0 失败**（含 `Framework/`；0 警告 0 错误）。没有 `Framework/` 的干净 clone 里已知 2 个依赖它的 UnityMono 用例失败（原因见 `docs/139` 第 6.2 节），所以这里不声称「全部通过」。
 
 ## 能力现状（如实）
 
@@ -20,7 +21,9 @@
 | Ren'Py | 已覆盖 | 有（覆盖层）；install/rollback 已接 CLI | 可启动、同步朗读已修；DDLC 副本安装/回滚通过；未做人耳验收 |
 | Unity IL2CPP | 已覆盖 | 有（interop/dump.cs，BepInEx6） | **已验证到 19 行**（《硅心》副本）；未逐条比对 |
 | KiriKiri Z | 已覆盖 | 研究完成；本版不提供自动安装 | 未验证，只识别+人工待办 |
-| RPG Maker / 其他 | 已识别 | 未做 | 未做 |
+| RPG Maker MV/MZ | 已覆盖（MV/MZ 指纹，双命中不猜） | 有（6 件套 JS 插件；build 跳过 js-plugin-no-build） | 未验证（合成夹具 1088 测试内；无真机样本、未在浏览器/NVDA 实测 aria-live） |
+| TyranoScript / GameCreator / WebGAL | 调研+计划（见 docs/iteration/21） | 未做 | 未做 |
+| 其他未知引擎 | 兼容模式 / Ghidra 兜底 | 无补丁 | 未验证 |
 
 加载器兼容性预检会拦住"运行库被裁剪、BepInEx 必崩"的游戏，build/install 提前拒绝。
 

@@ -10,11 +10,16 @@ public class FingerprintLoaderTests
         var database = FingerprintLoader.LoadDefault();
 
         Assert.Equal(FingerprintLoader.ExpectedSchema, database.Schema);
-        Assert.Equal(26, database.Engines.Count);
-        Assert.Equal(26, database.Rules.Count);
+        Assert.Equal(28, database.Engines.Count);
+        Assert.Equal(28, database.Rules.Count);
         Assert.Equal(5, database.Disambiguation.Count);
         Assert.Equal(7, database.ConditionTypes.Count);
         Assert.All(database.Rules, rule => Assert.NotNull(database.FindEngine(rule.Engine)));
+
+        // 0.2.88：RPG Maker MV/MZ 从合并的 rm_mv_mz 拆成两个 family。
+        Assert.NotNull(database.FindEngine("rpgmaker_mv"));
+        Assert.NotNull(database.FindEngine("rpgmaker_mz"));
+        Assert.NotNull(database.FindEngine("rm_mv_mz"));
 
         var unity = database.FindEngine("unity_mono");
         Assert.NotNull(unity);

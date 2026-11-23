@@ -19,6 +19,8 @@ internal sealed class ArtifactProbeResult
 ///   （本机 5 个 Unity 作品实测均在此偏移），回退 UnityPlayer.dll 的 ProductVersion；
 /// - Ren'Py 版本：renpy/__init__.py 的 version_tuple，第 5 项标识符（如 vc_version）
 ///   去 renpy/&lt;name&gt;.py 解析成数字后拼点分版本；
+/// - RPG Maker MV/MZ 版本：核心 JS（rpg_core.js / rmmz_core.js）头部注释里的版本串，
+///   回退 package.json 的 version；
 /// - 位数：根目录最大的 *.exe 的 PE COFF Machine。
 /// 读不到就返回 null / 0 并留 unverified 证据，绝不编造。
 /// </summary>
@@ -27,12 +29,21 @@ internal static class ArtifactProbe
     private const int PePrefixBytes = 64 * 1024;
     private const int UnityHeaderBytes = 512;
     private const int RenpyReadBytes = 256 * 1024;
+    private const int RpgMakerReadBytes = 64 * 1024;
 
     private static readonly Regex UnityVersionPattern =
         new(@"\d{4}\.\d+\.\d+[abcfp]\d+", RegexOptions.CultureInvariant);
 
     private static readonly Regex RenpyTuplePattern =
         new(@"version_tuple\s*=\s*\(([^)]*)\)", RegexOptions.CultureInvariant);
+
+    /// <summary>核心 JS 头部注释里的版本串，如 "// rpg_core.js v1.6.2" / "// rmmz_core.js - ver1.4.4"。</summary>
+    private static readonly Regex RpgMakerHeaderVersionPattern =
+        new(@"(?:rpg_core|rmmz_core)\.js[^\r\n]{0,64}?(\d+\.\d+(?:\.\d+)?)", RegexOptions.CultureInvariant);
+
+    /// <summary>package.json 的 "version": "x.y.z"；只用正则，不引入 JSON 解析依赖。</summary>
+    private static readonly Regex PackageVersionPattern =
+        new("\"version\"\\s*:\\s*\"([0-9][^\"]*)\"", RegexOptions.CultureInvariant);
 
     public static ArtifactProbeResult Probe(GameDirectoryIndex index, string engineId, CancellationToken cancellationToken)
     {
@@ -49,6 +60,24 @@ internal static class ArtifactProbe
 
             case "renpy":
                 result.Version = TryRenpyVersion(index, result.Evidence, cancellationToken);
+                break;
+
+            case "rpgmaker_mv":
+                result.Version = TryRpgMakerVersion(
+                    index,
+                    "www/js/rpg_core.js",
+                    new[] { "www/package.json", "package.json" },
+                    result.Evidence,
+                    cancellationToken);
+                break;
+
+            case "rpgmaker_mz":
+                result.Version = TryRpgMakerVersion(
+                    index,
+                    "js/rmmz_core.js",
+                    new[] { "package.json", "www/package.json" },
+                    result.Evidence,
+                    cancellationToken);
                 break;
         }
 
@@ -242,6 +271,63 @@ internal static class ArtifactProbe
             var note = unresolved ? "，后续项未能解析" : string.Empty;
             evidence.Add($"measured:version {version}（{file.RelativePath} version_tuple{note}）");
             return version;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// RPG Maker 版本：先读核心 JS 头部注释里紧跟文件名后的版本串（MV/MZ 官方核心文件都带这种注释），
+    /// 读不到再回退 package.json 的 version。两处都没有就返回 null，由调用方补 unverified 行。
+    /// </summary>
+    private static string? TryRpgMakerVersion(
+        GameDirectoryIndex index,
+        string coreGlob,
+        IReadOnlyList<string> packageGlobs,
+        List<string> evidence,
+        CancellationToken cancellationToken)
+    {
+        foreach (var file in index.Match(coreGlob))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!SafeFileReader.TryReadPrefix(file.FullPath, RpgMakerReadBytes, out var head) || head.Length == 0)
+            {
+                continue;
+            }
+
+            var text = Encoding.UTF8.GetString(head);
+            var match = RpgMakerHeaderVersionPattern.Match(text);
+            if (!match.Success)
+            {
+                continue;
+            }
+
+            var version = match.Groups[1].Value;
+            evidence.Add($"measured:version {version}（{file.RelativePath} 头部注释）");
+            return version;
+        }
+
+        foreach (var glob in packageGlobs)
+        {
+            foreach (var file in index.Match(glob))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!SafeFileReader.TryReadPrefix(file.FullPath, RpgMakerReadBytes, out var head) || head.Length == 0)
+                {
+                    continue;
+                }
+
+                var text = Encoding.UTF8.GetString(head);
+                var match = PackageVersionPattern.Match(text);
+                if (!match.Success)
+                {
+                    continue;
+                }
+
+                var version = match.Groups[1].Value;
+                evidence.Add($"measured:version {version}（{file.RelativePath} package.json version）");
+                return version;
+            }
         }
 
         return null;

@@ -68,3 +68,10 @@
 - 新增回归：`--force` 重装后回滚回最初基线、签名纯 Cecil/尾随内容拒绝、7 个错误示例可原样 apply、problems P0 排序、改名 exe 前缀、工作区复制、version --json 等。
 - 代码基线 commit `2cdb303`（其上 `54848ab` 为文档）；发布包 `app/forge.exe` `1055A6BD…4028A0`、`gui/Forge.Gui.exe` `07EBDB4A…4AC4FD92`；整包 129,785,954B、SHA256 `674B0B34C0D7873E9CE2FC212C4C2FCEF0FE8DA8BF30C95AC6CED9E912C735BD`。
 - 证据：clone 黑盒 `evidence/tuning-loop-round6/`（30/30 PASS）、发布包黑盒 `evidence/tuning-loop-round6-pkg/`（17/17 PASS）。
+## 0.2.88 引擎扩展批（2026-11-23）
+
+- 内容：RPG Maker MV/MZ 适配器（检测/分析/规划/生成/构建跳过/安装回滚/verify 4 项）+ CLI/GUI 接线 + 版本号 0.2.88.0。
+- 全量：**1088/1088 通过、0 失败、0 跳过**（Core 238、Verify 116、Gui 215、UnityMono 44、Generators 94、Detection 43、Ghidra 72、Cli 69、Il2Cpp 56、Build 97、Renpy 44）；`dotnet build -warnaserror` 0 警告 0 错误。
+- 关键文件：`src/Forge.Cli/RpgMakerAdapter.cs`、`src/Forge.Generators/RpgMakerGenerator.cs`、`src/Forge.Build/RpgMakerDeployer.cs`、`src/Forge.Verify/RpgMakerSpeech*.cs`、`src/Forge.Detection/RpgMaker/**`、`src/Forge.Core/Tuning/**`（R7 修复）。
+- 边界：无真机 MV/MZ 样本；合成夹具证据待 task-44；未在浏览器/NVDA 实测 aria-live；无人耳。
+- 发布包与 SHA：待 0.2.88 release 重建后回填。

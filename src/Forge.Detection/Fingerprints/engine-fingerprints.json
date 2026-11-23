@@ -1288,6 +1288,88 @@
    "evidence": [
     "[推断] 依据：WOLF RPG Editor 作品普遍带 Data\\BasicData 目录；验证方法：取任一 WOLF 作品列目录 + 试开 Game.dat"
    ]
+  },
+  {
+   "id": "rpgmaker_mv",
+   "name": "RPG Maker MV",
+   "family": "RPG Maker",
+   "difficulty": "A",
+   "needs_sample": true,
+   "sample_verified": false,
+   "fingerprints": {
+    "files": [
+     "www/js/plugins.js",
+     "www/js/rpg_core.js",
+     "www/data/System.json",
+     "www/package.json",
+     "www/nw.pak"
+    ],
+    "dirs": [
+     "www/js",
+     "www/data"
+    ],
+    "magic": [],
+    "pe_strings": [],
+    "text": []
+   },
+   "text_storage": [
+    "www/data/*.json 明文（Map###.json 事件指令、CommonEvents.json）；插件参数在 www/js/plugins.js",
+    "图片/音频加密时扩展名变 .rpgmvp/.rpgmvo/.png_（解密 key 在 www/data/System.json 的 encryptionKey）"
+   ],
+   "hook_points": [
+    "官方插件机制：往 www/js/plugins/ 放一个 a11y 插件，hook `Window_Message.prototype.startMessage` 取当前台词 → 推 TTS，零注入",
+    "NW.js 壳：DevTools 可用（若未关），也能从外部 CDP 接"
+   ],
+   "tools": [
+    "NW.js",
+    "rpgmvp 解密（key 在 System.json）"
+   ],
+   "notes": "0.2.88 起与 MZ 拆开（此前合并为 rm_mv_mz）。本机无样本：路径与版本来源见 R1-rpgmaker.md，未真机验证。",
+   "evidence": [
+    "[文件] tmp/engine-research/R1-rpgmaker.md（MV 部署在 www/js/，核心 rpg_core.js）",
+    "[推断] 依据：MV 的 data/*.json 与插件机制是公开文档化结构；验证方法：任一 MV 作放插件测 Window_Message"
+   ]
+  },
+  {
+   "id": "rpgmaker_mz",
+   "name": "RPG Maker MZ",
+   "family": "RPG Maker",
+   "difficulty": "A",
+   "needs_sample": true,
+   "sample_verified": false,
+   "fingerprints": {
+    "files": [
+     "js/plugins.js",
+     "js/rmmz_core.js",
+     "data/System.json",
+     "package.json",
+     "js/rmmz_managers.js"
+    ],
+    "dirs": [
+     "js/plugins",
+     "data"
+    ],
+    "magic": [],
+    "pe_strings": [],
+    "text": []
+   },
+   "text_storage": [
+    "data/*.json 明文（Map###.json 事件指令、CommonEvents.json）；插件参数在 js/plugins.js",
+    "MZ 的图片/音频加密扩展名同样是 .png_/.m4a_ 等（解密 key 在 data/System.json 的 encryptionKey）"
+   ],
+   "hook_points": [
+    "官方插件机制：往 js/plugins/ 放一个 a11y 插件，hook `Window_Message.prototype.startMessage` / `Window_NameBox.prototype.setName`，零注入",
+    "MZ 无 rmmz.* 命名空间，类仍是 function+prototype，hook 方式与 MV 相同"
+   ],
+   "tools": [
+    "NW.js",
+    "rmmz 资源解密（key 在 System.json）"
+   ],
+   "notes": "0.2.88 起与 MV 拆开（此前合并为 rm_mv_mz）。本机无样本：路径与版本来源见 R1-rpgmaker.md，未真机验证。",
+   "evidence": [
+    "[文件] tmp/engine-research/R1-rpgmaker.md（MZ 部署在 js/，核心 rmmz_core.js）",
+    "[推断] 依据：MZ 的 data/*.json 与插件机制是公开文档化结构；验证方法：任一 MZ 作放插件测 Window_Message"
+   ]
   }
  ],
  "rules": [
@@ -1728,6 +1810,44 @@
     {
      "type": "file_glob",
      "glob": "winhttp.dll"
+    }
+   ]
+  },
+  {
+   "id": "R27",
+   "engine": "rpgmaker_mv",
+   "score": 92,
+   "all": [
+    {
+     "type": "file_glob",
+     "glob": "www/js/plugins.js"
+    },
+    {
+     "type": "file_glob",
+     "glob": "www/js/rpg_core.js"
+    },
+    {
+     "type": "file_glob",
+     "glob": "www/data/System.json"
+    }
+   ]
+  },
+  {
+   "id": "R28",
+   "engine": "rpgmaker_mz",
+   "score": 92,
+   "all": [
+    {
+     "type": "file_glob",
+     "glob": "js/plugins.js"
+    },
+    {
+     "type": "file_glob",
+     "glob": "js/rmmz_core.js"
+    },
+    {
+     "type": "file_glob",
+     "glob": "data/System.json"
     }
    ]
   }

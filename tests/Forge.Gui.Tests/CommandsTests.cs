@@ -135,4 +135,43 @@ public sealed class CommandsTests
             }
         }
     }
+
+    [Theory]
+    [InlineData("rpgmaker_mv")]
+    [InlineData("rpgmaker_mz")]
+    [InlineData("rpgmaker_mv_mz")]
+    [InlineData(" RPGMAKER_MV ")]
+    public void RpgMakerOneClick_SkipsBuildAndInstallsInstead(string family)
+    {
+        // RPG Maker 是纯 JS 插件：没有 dotnet 构建步，一键改成 生成 → 安装 → 自检。
+        var sequence = ForgeCommands.OneClickSequenceFor(family);
+
+        Assert.Equal(
+            new[]
+            {
+                ForgeCommandKind.Detect,
+                ForgeCommandKind.Analyze,
+                ForgeCommandKind.Generate,
+                ForgeCommandKind.Install,
+                ForgeCommandKind.Verify,
+            },
+            sequence);
+        Assert.DoesNotContain(ForgeCommandKind.Build, sequence);
+        Assert.Equal(ForgeCommands.RpgMakerOneClickSequence, sequence);
+        Assert.True(ForgeCommands.IsRpgMaker(family));
+    }
+
+    [Fact]
+    public void RpgMakerInstallStep_StillRequiresConfirmation()
+    {
+        // 一键不弹安装确认就直接写游戏目录是不允许的；RPG Maker 路线同样要确认。
+        foreach (var kind in ForgeCommands.RpgMakerOneClickSequence)
+        {
+            var descriptor = ForgeCommands.Of(kind);
+            if (descriptor.WritesToGame)
+            {
+                Assert.True(descriptor.RequiresConfirmation, descriptor.Title);
+            }
+        }
+    }
 }
