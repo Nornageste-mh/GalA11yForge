@@ -74,4 +74,4 @@
 - 全量：**1088/1088 通过、0 失败、0 跳过**（Core 238、Verify 116、Gui 215、UnityMono 44、Generators 94、Detection 43、Ghidra 72、Cli 69、Il2Cpp 56、Build 97、Renpy 44）；`dotnet build -warnaserror` 0 警告 0 错误。
 - 关键文件：`src/Forge.Cli/RpgMakerAdapter.cs`、`src/Forge.Generators/RpgMakerGenerator.cs`、`src/Forge.Build/RpgMakerDeployer.cs`、`src/Forge.Verify/RpgMakerSpeech*.cs`、`src/Forge.Detection/RpgMaker/**`、`src/Forge.Core/Tuning/**`（R7 修复）。
 - 边界：无真机 MV/MZ 样本；合成夹具证据待 task-44；未在浏览器/NVDA 实测 aria-live；无人耳。
-- 发布包与 SHA：待 0.2.88 release 重建后回填。
+- 发布包：`releases/v0.2.88/GalA11yForge-v0.2.88-win-x64.zip` = 129,858,634B、SHA256 `1F66EF711D0A5439C38B8648DCFE6A723B0AF19B757B13D54FAC28BC207BB3CE`；`app/forge.exe` = `8955A0C04DFA8DB6A8F9F65F208E6080C3D3E6BFEC70D6619B73A3898BF414D0`、`gui/Forge.Gui.exe` = `425C299D603BED271DBB472CD6B28BABC89D7E2206BB1D0DCED76715E3CDF330`；98 校验对象、100 文件条目、0 bad；代码基线 `9f7be32`。
