@@ -124,13 +124,13 @@ public static class TuningApplier
             var field = $"addHooks[{i}]";
             if (hook is null)
             {
-                return Invalid(sourcePath, field, "不能为 null", HookExample);
+                return Invalid(sourcePath, field, "不能为 null", BuildHookExample(knownTargets.FirstOrDefault(), knownSignatures));
             }
 
             var target = hook.Target ?? string.Empty;
             if (string.IsNullOrWhiteSpace(target))
             {
-                return Invalid(sourcePath, $"{field}.target", "不能为空", HookExample);
+                return Invalid(sourcePath, $"{field}.target", "不能为空", BuildHookExample(knownTargets.FirstOrDefault(), knownSignatures));
             }
 
             if (target.Any(char.IsWhiteSpace))
@@ -139,12 +139,12 @@ public static class TuningApplier
                     sourcePath,
                     $"{field}.target",
                     "不能包含空白字符（不要写 \"Assembly-CSharp.dll!/\" 之类前缀）",
-                    HookExample);
+                    BuildHookExample(knownTargets.FirstOrDefault(), knownSignatures));
             }
 
             if (target.Contains("..", StringComparison.Ordinal))
             {
-                return Invalid(sourcePath, $"{field}.target", "不能包含 ..", HookExample);
+                return Invalid(sourcePath, $"{field}.target", "不能包含 ..", BuildHookExample(knownTargets.FirstOrDefault(), knownSignatures));
             }
 
             if (!target.Contains(':'))
@@ -153,13 +153,13 @@ public static class TuningApplier
                     sourcePath,
                     $"{field}.target",
                     "必须写成「类型:方法」（也接受 类型::方法），例如 Game.Text:SetText",
-                    HookExample);
+                    BuildHookExample(knownTargets.FirstOrDefault(), knownSignatures));
             }
 
             var signature = hook.Signature ?? string.Empty;
             if (string.IsNullOrWhiteSpace(signature))
             {
-                return Invalid(sourcePath, $"{field}.signature", "不能为空", HookExample);
+                return Invalid(sourcePath, $"{field}.signature", "不能为空", BuildHookExample(knownTargets.FirstOrDefault(), knownSignatures));
             }
 
             var open = signature.IndexOf('(');
@@ -170,7 +170,7 @@ public static class TuningApplier
                     sourcePath,
                     $"{field}.signature",
                     "必须是含参数括号的完整签名，例如 System.Void Game.Text:SetText(System.String text)",
-                    HookExample);
+                    BuildHookExample(knownTargets.FirstOrDefault(), knownSignatures));
             }
 
             var signatureHead = signature[..open].Trim();
@@ -180,7 +180,7 @@ public static class TuningApplier
                     sourcePath,
                     $"{field}.signature",
                     "参数括号前必须是「返回类型 类型:方法」，例如 System.Void Game.Text:SetText(...)",
-                    HookExample);
+                    BuildHookExample(knownTargets.FirstOrDefault(), knownSignatures));
             }
 
             if (knownMethodTargets is null)
@@ -356,7 +356,7 @@ public static class TuningApplier
                     $"addHooks[{duplicateIndex}].target",
                     $"与 addHooks 里另一个钩子的 Target 重复（{candidate.Target}）"
                     + "；同一个 Target 只能有一个 addHooks 条目，删掉重复项即可",
-                    HookExample);
+                    BuildDropExample(duplicate.Id));
             }
 
             return Invalid(
@@ -370,11 +370,15 @@ public static class TuningApplier
         var finalHookCount = points.Count(p => p.Kind == PatchPointKind.Hook);
         if (originalHookCount > 0 && finalHookCount == 0)
         {
+            var firstHook = originalPoints.FirstOrDefault(p => p.Kind == PatchPointKind.Hook);
             return Invalid(
                 sourcePath,
                 "dropPoints",
-                "tuning 把钩子全删了，生成器没有可生成内容",
-                HookExample);
+                "tuning 把钩子全删了，生成器没有可生成内容；至少保留一个钩子，或把 dropPoints 改成只删不需要的补丁点"
+                + "（想换朗读点：先 dropPoints 删掉旧点，再用相同 Target addHooks）",
+                firstHook is null
+                    ? HookExample
+                    : BuildHookExample(firstHook.Target, knownSignatures));
         }
 
         // 5) mainHook：PointId 优先；没命中时列出可用补丁点，方便用户直接改 tuning.json。

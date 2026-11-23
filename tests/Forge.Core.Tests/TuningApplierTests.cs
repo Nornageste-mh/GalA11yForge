@@ -821,4 +821,47 @@ public sealed class TuningApplierTests
         Assert.Contains("--allow-missing-hook", result.Error!.Message);
         Assert.Contains("System.Void Game.Text:SetText(System.String text)", result.Error.Message);
     }
+
+    [Fact]
+    public void Apply_DropPoints_AllHooks_ExampleUsesFirstPlanHook()
+    {
+        var plan = TestData.Plan();
+        var tuning = new TuningDocument
+        {
+            DropPoints = new List<string> { "pp-001" },
+        };
+
+        var result = TuningApplier.Apply(plan, tuning, "sample-game");
+
+        Assert.False(result.Ok);
+        Assert.Equal("E_PROFILE_INVALID", result.Error!.Code);
+        Assert.Contains("至少保留一个钩子", result.Error.Message);
+        Assert.Contains("DialogueManager::ShowText", result.Error.Message);
+        Assert.DoesNotContain("Game.Text:SetText", result.Error.Message);
+    }
+
+    [Fact]
+    public void Apply_AddHooks_EmptyTarget_ExampleUsesKnownEvidence()
+    {
+        var plan = TestData.Plan();
+        var tuning = new TuningDocument
+        {
+            AddHooks = new List<TuningHook> { Hook(target: " ") },
+        };
+        var knownSignatures = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Game.Text:SetText"] = "System.Void Game.Text:SetText(System.String text)",
+        };
+
+        var result = TuningApplier.Apply(
+            plan,
+            tuning,
+            "sample-game",
+            new[] { "Game.Text:SetText" },
+            allowMissingTargets: false,
+            knownMethodSignatures: knownSignatures);
+
+        Assert.False(result.Ok);
+        Assert.Contains("System.Void Game.Text:SetText(System.String text)", result.Error!.Message);
+    }
 }
