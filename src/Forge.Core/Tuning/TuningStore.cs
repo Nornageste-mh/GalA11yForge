@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using GalA11yForge.Core.Results;
 using GalA11yForge.Core.Serialization;
 using GalA11yForge.Core.Workspaces;
@@ -14,10 +15,9 @@ public static class TuningStore
     public const string FileName = "tuning.json";
 
     private const string MinimalExample =
-        "{\"schemaVersion\":1,\"mainHook\":{\"pointId\":\"pp-001\"},"
-        + "\"dropPoints\":[\"pp-002\"],"
-        + "\"addHooks\":[{\"target\":\"Game.Text:SetText\","
-        + "\"signature\":\"System.Void Game.Text:SetText(System.String text)\"}]}";
+        "{\"schemaVersion\":1,\"mainHook\":{\"pointId\":\"hook-001\"}}"
+        + "（hook-001 要换成 plan.json 的 patchPoints[].id 里真实存在的 id；"
+        + "需要增删钩子时再加 dropPoints/addHooks，完整写法见 docs/18 使用指南）";
 
     /// <summary>读取 &lt;workspaceRoot&gt;/games/&lt;slug&gt;/tuning.json；不存在返回 Ok(null)。</summary>
     public static ForgeResult<TuningDocument?> LoadForSlug(string workspaceRoot, string slug)
@@ -68,7 +68,127 @@ public static class TuningStore
                     $"删除该文件使用默认方案，或写入最小示例：{MinimalExample}"));
             }
 
-            var document = ForgeJson.Deserialize<TuningDocument>(json);
+            // 先按 JSON 节点校验形状：这样“JSON 合法但字段类型错”不会被误报成“JSON 语法错误”，
+            // 也能把错误定位到具体字段、给出中文说明。
+            JsonNode? parsed;
+            try
+            {
+                parsed = JsonNode.Parse(json);
+            }
+            catch (JsonException ex)
+            {
+                var location = ex.LineNumber is long line
+                    ? $"（第 {line + 1} 行，第 {(ex.BytePositionInLine ?? 0) + 1} 列）"
+                    : string.Empty;
+                return ForgeResult<TuningDocument?>.Failure(ForgeError.Create(
+                    ForgeErrorCodes.ProfileInvalid,
+                    $"tuning.json 不是合法 JSON：{path}{location}。",
+                    $"检查括号、逗号、引号是否配对；最小示例：{MinimalExample}"));
+            }
+
+            if (parsed is not JsonObject root)
+            {
+                return ForgeResult<TuningDocument?>.Failure(ForgeError.Create(
+                    ForgeErrorCodes.ProfileInvalid,
+                    $"tuning.json 不是 JSON 对象：{path}（顶层必须是 JSON 对象）。",
+                    $"最小示例：{MinimalExample}"));
+            }
+
+            // mainHook 允许两种写法：对象 {"pointId":"hook-001"}，或字符串 "hook-001"（等价 pointId）。
+            if (root.TryGetPropertyValue("mainHook", out var mainHookNode) && mainHookNode is not null)
+            {
+                switch (mainHookNode.GetValueKind())
+                {
+                    case JsonValueKind.Object:
+                        break;
+                    case JsonValueKind.String when mainHookNode is JsonValue value
+                        && value.TryGetValue<string>(out var pointId):
+                        root["mainHook"] = new JsonObject { ["pointId"] = pointId };
+                        break;
+                    default:
+                        return ForgeResult<TuningDocument?>.Failure(ForgeError.Create(
+                            ForgeErrorCodes.ProfileInvalid,
+                            $"tuning.json 的 mainHook 类型不正确（{path}）：必须是对象或字符串，实际是 {mainHookNode.GetValueKind()}。",
+                            "写成 {\"mainHook\":{\"pointId\":\"hook-001\"}} 或 {\"mainHook\":\"hook-001\"}；"
+                            + "hook-001 要换成 plan.json 里真实存在的补丁点 id（patchPoints[].id），不要写分析里不存在的占位 id。"));
+                }
+            }
+
+            if (root.TryGetPropertyValue("dropPoints", out var dropNode) && dropNode is not null)
+            {
+                if (dropNode is not JsonArray dropArray)
+                {
+                    return ForgeResult<TuningDocument?>.Failure(ForgeError.Create(
+                        ForgeErrorCodes.ProfileInvalid,
+                        $"tuning.json 的 dropPoints 必须是字符串数组：{path}。",
+                        "写成 {\"dropPoints\":[\"hook-002\"]}；id 从 plan.json 的 patchPoints[].id 里取。"));
+                }
+
+                for (var i = 0; i < dropArray.Count; i++)
+                {
+                    if (dropArray[i] is not JsonValue dropValue
+                        || !dropValue.TryGetValue<string>(out _))
+                    {
+                        return ForgeResult<TuningDocument?>.Failure(ForgeError.Create(
+                            ForgeErrorCodes.ProfileInvalid,
+                            $"tuning.json 的 dropPoints[{i}] 必须是字符串：{path}。",
+                            "写成 {\"dropPoints\":[\"hook-002\"]}；如果只是想关掉某个补丁点，把它的 id 写进数组。"));
+                    }
+                }
+            }
+
+            if (root.TryGetPropertyValue("addHooks", out var addNode) && addNode is not null)
+            {
+                if (addNode is not JsonArray addArray)
+                {
+                    return ForgeResult<TuningDocument?>.Failure(ForgeError.Create(
+                        ForgeErrorCodes.ProfileInvalid,
+                        $"tuning.json 的 addHooks 必须是数组：{path}。",
+                        "写成 {\"addHooks\":[{\"target\":\"Type:Method\",\"signature\":\"System.Void Type:Method(...)\"}]}；"
+                        + "target/signature 从 plan.json 的补丁点或 analyze 证据里照抄。"));
+                }
+
+                for (var i = 0; i < addArray.Count; i++)
+                {
+                    if (addArray[i] is not JsonObject hookObject)
+                    {
+                        return ForgeResult<TuningDocument?>.Failure(ForgeError.Create(
+                            ForgeErrorCodes.ProfileInvalid,
+                            $"tuning.json 的 addHooks[{i}] 必须是对象：{path}。",
+                            "写成 {\"target\":\"Type:Method\",\"signature\":\"System.Void Type:Method(...)\"}。"));
+                    }
+
+                    foreach (var required in new[] { "target", "signature" })
+                    {
+                        if (hookObject.TryGetPropertyValue(required, out var fieldNode)
+                            && fieldNode is not null
+                            && (fieldNode is not JsonValue fieldValue
+                                || !fieldValue.TryGetValue<string>(out _)))
+                        {
+                            return ForgeResult<TuningDocument?>.Failure(ForgeError.Create(
+                                ForgeErrorCodes.ProfileInvalid,
+                                $"tuning.json 的 addHooks[{i}].{required} 必须是字符串：{path}。",
+                                $"写成 {{\"addHooks\":[{{\"target\":\"Type:Method\",\"signature\":\"System.Void Type:Method(...)\"}}]}}；"
+                                + "target 和 signature 都要从 plan.json/analyze 证据照抄。"));
+                        }
+                    }
+                }
+            }
+
+            TuningDocument? document;
+            try
+            {
+                document = ForgeJson.Deserialize<TuningDocument>(root.ToJsonString());
+            }
+            catch (JsonException ex)
+            {
+                var field = string.IsNullOrWhiteSpace(ex.Path) ? "（未知字段）" : ex.Path;
+                return ForgeResult<TuningDocument?>.Failure(ForgeError.Create(
+                    ForgeErrorCodes.ProfileInvalid,
+                    $"tuning.json 字段类型不正确（{path}）：字段 {field} 的值类型不对。",
+                    $"对照 docs/18 的 tuning 示例检查该字段；最小示例：{MinimalExample}"));
+            }
+
             if (document is null)
             {
                 return ForgeResult<TuningDocument?>.Failure(ForgeError.Create(

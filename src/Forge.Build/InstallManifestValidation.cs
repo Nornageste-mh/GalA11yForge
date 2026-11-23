@@ -35,6 +35,17 @@ public static class InstallManifestValidation
                 "升级 Gal 无障碍辅助 Demo 快速生成工具（GalA11y Demo），或使用对应版本的账本。");
         }
 
+        // R7-01：工作区被复制/移动后，账本里的 workspacePath 仍指向原工作区。
+        // 这个检查必须先于 backupRoot 与文件校验，否则会被“backupRoot 不在当前工作区 backup/ 下”掩盖，
+        // 用户看不出真实原因（账本属于另一个工作区）。
+        if (!string.IsNullOrWhiteSpace(manifest.WorkspacePath)
+            && !PathGuard.SamePath(manifest.WorkspacePath, workspace.RootPath))
+        {
+            return Fail(ForgeErrorCodes.PathUnsafe,
+                $"账本属于工作区 {manifest.WorkspacePath}，当前工作区是 {workspace.RootPath}；复制/移动工作区后账本不能直接复用。",
+                "用原工作区回滚；或删除当前工作区的 05-deploy/install-manifest.json 后重新安装；确认要接管当前工作区时，用 --force 重新部署（旧账本会归档）。");
+        }
+
         if (!PathSafety.IsValidSlug(manifest.DeploymentId))
         {
             return Fail(ForgeErrorCodes.ArtifactInvalid,
@@ -81,14 +92,6 @@ public static class InstallManifestValidation
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
         {
             return Fail(ForgeErrorCodes.ArtifactInvalid, $"账本路径非法：{ex.Message}", "重新部署生成账本。");
-        }
-
-        if (!string.IsNullOrWhiteSpace(manifest.WorkspacePath)
-            && !PathGuard.SamePath(manifest.WorkspacePath, workspace.RootPath))
-        {
-            return Fail(ForgeErrorCodes.PathUnsafe,
-                $"账本属于其他工作区：{manifest.WorkspacePath}（当前 {workspace.RootPath}）",
-                "用生成该账本时的工作区回滚，或恢复备份后重新部署。");
         }
 
         if (string.IsNullOrWhiteSpace(manifest.CreatedAt))

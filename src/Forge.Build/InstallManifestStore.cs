@@ -195,17 +195,37 @@ public static class InstallManifestStore
         }
     }
 
-    /// <summary>账本存在且已被标记为“已回滚”（即补丁已卸载、可以重新安装而不必 --force）。</summary>
-    public static bool IsRolledBack(ForgeWorkspace workspace, string path)
+    /// <summary>
+    /// 判断账本是否已回滚：不存在 → Ok(false)；账本损坏、来自其他工作区、备份缺失等无法读取的情况
+    /// → Failure（返回真实原因，不再静默当成“未回滚”，避免 install/rollback 被通用文案掩盖）。
+    /// </summary>
+    public static ForgeResult<bool> TryIsRolledBack(ForgeWorkspace workspace, string path)
     {
-        if (workspace is null || string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        if (workspace is null)
         {
-            return false;
+            return ForgeResult<bool>.Failure(ForgeError.Create(
+                ForgeErrorCodes.ArgumentInvalid, "缺少工作区。", "检查调用参数。"));
+        }
+
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        {
+            return ForgeResult<bool>.Success(false);
         }
 
         var loaded = Load(workspace, path);
-        return loaded.Ok && loaded.Value is { RolledBack: true };
+        if (!loaded.Ok)
+        {
+            return ForgeResult<bool>.Failure(loaded.Error!);
+        }
+
+        return ForgeResult<bool>.Success(loaded.Value is { RolledBack: true });
     }
+
+    /// <summary>
+    /// 兼容旧调用：无法读取账本时返回 false。新代码应改用 <see cref="TryIsRolledBack"/> 以拿到诊断信息。
+    /// </summary>
+    public static bool IsRolledBack(ForgeWorkspace workspace, string path)
+        => TryIsRolledBack(workspace, path) is { Ok: true, Value: true };
 
     private static void TryDelete(string path)
     {

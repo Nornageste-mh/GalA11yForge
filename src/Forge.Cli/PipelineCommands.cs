@@ -17,6 +17,8 @@ using GalA11yForge.Core.Tuning;
 using GalA11yForge.Core.Workspaces;
 using GalA11yForge.Detection;
 using GalA11yForge.Detection.Fingerprints;
+using GalA11yForge.Detection.RpgMaker;
+using GalA11yForge.Generators;
 using GalA11yForge.Verify;
 using GalA11yForge.Verify.Models;
 using GalA11yForge.Verify.Reporting;
@@ -533,7 +535,15 @@ internal static class PipelineCommands
             await stdout.WriteLineAsync($"    {artifact.RelativePath}  {artifact.Description ?? string.Empty}").ConfigureAwait(false);
         }
 
-        await stdout.WriteLineAsync("  下一步：forge build（Unity Mono 需要 BepInEx 离线包）→ forge install → forge verify。").ConfigureAwait(false);
+        if (IsRpgMaker(resolved))
+        {
+            await stdout.WriteLineAsync("  下一步：forge install（RPG Maker 是 JS 插件，不需要 build）→ forge verify。").ConfigureAwait(false);
+        }
+        else
+        {
+            await stdout.WriteLineAsync("  下一步：forge build（Unity Mono 需要 BepInEx 离线包）→ forge install → forge verify。").ConfigureAwait(false);
+        }
+
         return await WriteSuccessAsync(commandText, $"生成完成：{files} 个文件。", data, stdout, stderr, options.Json).ConfigureAwait(false);
     }
 
@@ -599,6 +609,34 @@ internal static class PipelineCommands
             };
             await stdout.WriteLineAsync("[完成] dry-run：分析与方案已完成；未生成、未构建。").ConfigureAwait(false);
             return await WriteSuccessAsync(commandText, "dry-run 完成，未构建。", dryData, stdout, stderr, options.Json).ConfigureAwait(false);
+        }
+
+        if (IsRpgMaker(resolved))
+        {
+            // RPG Maker 是纯 JS 插件：没有 dotnet 构建步骤。这里必须“成功跳过”而不是报未实现，
+            // 也不能静默——阶段文件、stdout 与 --json 都要写清楚 skipped=js-plugin-no-build。
+            var rpgGeneration = await PrepareGenerationAsync(resolved, options, plan, stdout, cancellationToken).ConfigureAwait(false);
+            var skippedBuild = CreateRpgMakerSkippedBuild(rpgGeneration);
+            WriteStage(resolved, PipelineStage.Build, "build.json", skippedBuild, options.DryRun);
+
+            var rpgBuildData = new Dictionary<string, object?>
+            {
+                ["engine"] = resolved.Detection.Family,
+                ["reused"] = options.Reuse,
+                ["skipped"] = "js-plugin-no-build",
+                ["buildMode"] = RpgMakerGenerator.BuildMode,
+                ["outputDirectory"] = skippedBuild.OutputDirectory,
+                ["artifacts"] = skippedBuild.Artifacts,
+                ["note"] = "RPG Maker 是纯 JS 插件：没有 dotnet 构建步骤，直接 forge install。",
+            };
+            await stdout.WriteLineAsync("[完成] 构建已跳过（skipped: js-plugin-no-build）：RPG Maker 是纯 JS 插件，不需要 dotnet 构建。").ConfigureAwait(false);
+            foreach (var artifact in skippedBuild.Artifacts.Take(10))
+            {
+                await stdout.WriteLineAsync($"    {artifact}").ConfigureAwait(false);
+            }
+
+            await stdout.WriteLineAsync("  下一步：forge install → forge verify（朗读要用 --speech-log 验证）。").ConfigureAwait(false);
+            return await WriteSuccessAsync(commandText, "构建已跳过（skipped: js-plugin-no-build）：JS 插件无需构建。", rpgBuildData, stdout, stderr, options.Json).ConfigureAwait(false);
         }
 
         var isIl2Cpp = IsUnityIl2Cpp(resolved);
@@ -679,6 +717,11 @@ internal static class PipelineCommands
             };
             await stdout.WriteLineAsync("[完成] dry-run：只做到方案；未生成、未构建、未写游戏目录。").ConfigureAwait(false);
             return await WriteSuccessAsync(commandText, "dry-run 完成，未部署。", dryData, stdout, stderr, options.Json).ConfigureAwait(false);
+        }
+
+        if (IsRpgMaker(resolved))
+        {
+            return await RunRpgMakerInstallAsync(resolved, options, plan, commandText, stdout, stderr, cancellationToken).ConfigureAwait(false);
         }
 
         // 0.2.49 闸门：计划里没有任何正文入口时不装（否则就是“安装成功但一句台词都不读”，
@@ -879,6 +922,11 @@ internal static class PipelineCommands
         var mode = options.Rollback ? VerifyMode.Rollback : VerifyMode.Install;
         var isRenpy = IsRenpy(resolved);
 
+        if (IsRpgMaker(resolved))
+        {
+            return await RunRpgMakerVerifyAsync(resolved, options, commandText, stdout, stderr, cancellationToken).ConfigureAwait(false);
+        }
+
         if (mode == VerifyMode.Install && !IsPatchInstalled(resolved, manifestPath))
         {
             // 回滚后账本文件仍保留（用于追溯），所以不能只看清单存在与否；
@@ -1005,7 +1053,9 @@ internal static class PipelineCommands
             ["overall"] = verifyReport.Overall,
             ["checks"] = verifyReport.Checks.Count,
             ["failed"] = failed,
+            ["skipped"] = verifyReport.SkipCount,
             ["unverified"] = verifyReport.Unverified,
+            ["engineInfo"] = EngineInfo.FromDetection(resolved.Detection),
             ["jsonPath"] = write.Value.JsonPath,
             ["markdownPath"] = write.Value.MarkdownPath,
             ["archivedMarkdownPath"] = archivedMarkdown,
@@ -1060,7 +1110,8 @@ internal static class PipelineCommands
         }
 
         await stdout.WriteLineAsync(
-            $"[完成] 初检（{mode}）：overall={verifyReport.Overall}，{verifyReport.Checks.Count} 项检查，失败 {failed} 项，未验证 {verifyReport.Unverified.Count} 项。").ConfigureAwait(false);
+            $"[完成] 初检（{mode}）：overall={verifyReport.Overall}，{verifyReport.Checks.Count} 项检查，失败 {failed} 项，"
+            + $"跳过 {verifyReport.SkipCount} 项，运行期未验证 {verifyReport.Unverified.Count} 项。").ConfigureAwait(false);
         await stdout.WriteLineAsync($"  报告：{write.Value.MarkdownPath}").ConfigureAwait(false);
         if (speechCheck is not null)
         {
@@ -1071,7 +1122,7 @@ internal static class PipelineCommands
         var message = verifyReport.Overall switch
         {
             VerifyOverall.Pass => "初检通过（全部检查通过）。",
-            VerifyOverall.PassWithSkips => $"初检完成但有 {verifyReport.Unverified.Count} 项未验证，不等于通过；见报告。",
+            VerifyOverall.PassWithSkips => $"初检完成但有 {verifyReport.SkipCount} 项跳过、{verifyReport.Unverified.Count} 项运行期未验证，不等于通过；见报告。",
             VerifyOverall.Partial => "初检部分通过：存在非阻断失败项，见报告。",
             _ => "初检未通过：存在阻断失败项，见报告与未验证项。",
         };
@@ -1181,6 +1232,561 @@ internal static class PipelineCommands
 
     private static bool IsRenpy(Resolved resolved)
         => string.Equals(resolved.Adapter.EngineId, "renpy", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsRpgMaker(Resolved resolved)
+        => string.Equals(resolved.Adapter.EngineId, RpgMakerHookCatalog.MvEngine, StringComparison.OrdinalIgnoreCase)
+           || string.Equals(resolved.Adapter.EngineId, RpgMakerHookCatalog.MzEngine, StringComparison.OrdinalIgnoreCase);
+
+    private static string RpgMakerFamily(Resolved resolved)
+        => RpgMakerAdapter.TryNormalizeFamily(resolved.Detection.Family, out var family, out _)
+            ? family
+            : resolved.Detection.Family;
+
+    /// <summary>
+    /// RPG Maker 的 build 阶段没有 dotnet 构建：统一造一个“已跳过”的 BuildResult，
+    /// 阶段文件里的 Metadata.skipped 固定为 js-plugin-no-build（JSON 与 stdout 都据此说明）。
+    /// </summary>
+    private static BuildResult CreateRpgMakerSkippedBuild(GenerationResult generation)
+        => new()
+        {
+            OutputDirectory = generation.ProjectDirectory,
+            Artifacts = generation.Artifacts.Select(static artifact => artifact.RelativePath).ToList(),
+            Metadata = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["skipped"] = "js-plugin-no-build",
+                ["buildMode"] = RpgMakerGenerator.BuildMode,
+                ["note"] = "RPG Maker 是纯 JS 插件：没有 dotnet 构建步骤，直接 forge install。",
+            },
+        };
+
+    private static async Task<int> RunRpgMakerInstallAsync(
+        Resolved resolved,
+        CliOptions options,
+        PatchPlan plan,
+        string commandText,
+        TextWriter stdout,
+        TextWriter stderr,
+        CancellationToken cancellationToken)
+    {
+        var generation = await PrepareGenerationAsync(resolved, options, plan, stdout, cancellationToken).ConfigureAwait(false);
+        var build = CreateRpgMakerSkippedBuild(generation);
+        WriteStage(resolved, PipelineStage.Build, "build.json", build, options.DryRun);
+
+        var family = RpgMakerFamily(resolved);
+        var pluginSource = Path.Combine(generation.ProjectDirectory, RpgMakerGenerator.PluginFileName);
+        if (!File.Exists(pluginSource))
+        {
+            throw new CliFailure(ForgeError.Create(
+                ForgeErrorCodes.ArtifactMissing,
+                $"生成的插件文件不存在，无法安装：{pluginSource}",
+                "先运行 forge generate；若生成失败按错误码处理，不要手工伪造插件。"));
+        }
+
+        var deployed = new RpgMakerDeployer().Deploy(
+            resolved.Context,
+            family,
+            pluginSource,
+            new RpgMakerDeployOptions
+            {
+                Force = options.Force,
+                DeploymentId = resolved.Workspace.NewWorkId("deploy"),
+                PluginVersion = generation.Metadata.TryGetValue("generatorVersion", out var version) ? version : ForgeInfo.Version,
+            });
+        if (!deployed.Ok || deployed.Value is null)
+        {
+            throw new CliFailure(deployed.Error ?? ForgeError.Create(ForgeErrorCodes.Internal, "RPG Maker 安装失败但没有错误信息。", null));
+        }
+
+        var outcome = deployed.Value;
+        WriteStage(resolved, PipelineStage.Deploy, "deploy.json", outcome, options.DryRun);
+
+        var data = new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["engine"] = resolved.Detection.Family,
+            ["family"] = family,
+            ["reused"] = options.Reuse,
+            ["skipped"] = RpgMakerGenerator.BuildMode,
+            ["manifestPath"] = outcome.ManifestPath,
+            ["pluginPath"] = outcome.PluginPath,
+            ["pluginsPath"] = outcome.PluginsPath,
+            ["backupPath"] = outcome.BackupPath,
+            ["alreadyInstalled"] = outcome.AlreadyInstalled,
+            ["installedFiles"] = outcome.Manifest.Files.Count,
+            ["warnings"] = outcome.Warnings,
+            ["dryRun"] = false,
+        };
+
+        await stdout.WriteLineAsync($"[完成] 已安装 RPG Maker JS 插件：{outcome.PluginPath}").ConfigureAwait(false);
+        await stdout.WriteLineAsync($"  注册文件：{outcome.PluginsPath}（$plugins 已追加 {RpgMakerDeployer.PluginName}）").ConfigureAwait(false);
+        await stdout.WriteLineAsync($"  安装清单：{outcome.ManifestPath}").ConfigureAwait(false);
+        if (!string.IsNullOrWhiteSpace(outcome.BackupPath))
+        {
+            await stdout.WriteLineAsync($"  备份：{outcome.BackupPath}").ConfigureAwait(false);
+        }
+
+        foreach (var warning in outcome.Warnings)
+        {
+            await stdout.WriteLineAsync($"  [注意] {warning}").ConfigureAwait(false);
+        }
+
+        await stdout.WriteLineAsync(
+            "  下一步：启动游戏听第一句；然后 forge verify（没有 --speech-log 时朗读只能标未验证；"
+            + "游戏目录下的 GalA11ySpeech.log 会自动读取）。").ConfigureAwait(false);
+        return await WriteSuccessAsync(
+            commandText,
+            $"安装完成：{outcome.Manifest.Files.Count} 个文件操作，清单在 {outcome.ManifestPath}。",
+            data,
+            stdout,
+            stderr,
+            options.Json).ConfigureAwait(false);
+    }
+
+    private static async Task<int> RunRpgMakerVerifyAsync(
+        Resolved resolved,
+        CliOptions options,
+        string commandText,
+        TextWriter stdout,
+        TextWriter stderr,
+        CancellationToken cancellationToken)
+    {
+        var manifestPath = RpgMakerDeployer.DefaultManifestPath(resolved.GameDirectory);
+        var mode = options.Rollback ? VerifyMode.Rollback : VerifyMode.Install;
+        var manifest = TryLoadRpgMakerManifest(manifestPath);
+
+        if (mode == VerifyMode.Rollback)
+        {
+            return await RunRpgMakerRollbackAsync(resolved, options, commandText, manifestPath, manifest, stdout, stderr, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (!IsRpgMakerInstalled(resolved, manifest))
+        {
+            // 与其它引擎一致：没安装不是“通过”，也不是“跳过”，必须以非 0 退出。
+            var notInstalled = new Dictionary<string, object?>(StringComparer.Ordinal)
+            {
+                ["engine"] = resolved.Detection.Family,
+                ["mode"] = "install",
+                ["installed"] = false,
+                ["manifestPath"] = manifestPath,
+            };
+            var error = ForgeError.Create(
+                CliErrorCodes.NotInstalled,
+                $"RPG Maker 插件尚未安装，无法验收（未安装不等于通过）：先运行 forge install。清单：{manifestPath}",
+                "先运行一次 forge install（参数与本条 verify 相同）；如果刚刚回滚过，同样需要重新安装。未安装时 verify 不解析语音日志，也不会以 0 退出。",
+                new Dictionary<string, string>(StringComparer.Ordinal) { ["manifestPath"] = manifestPath });
+            return await WriteFailureAsync(error, commandText, stdout, stderr, options.Json, notInstalled).ConfigureAwait(false);
+        }
+
+        var report = new VerifyReport
+        {
+            GeneratedAt = DateTimeOffset.Now.ToString("O", CultureInfo.InvariantCulture),
+            Slug = resolved.Slug,
+            GamePath = resolved.GameDirectory,
+            DeploymentId = manifest!.DeploymentId,
+            ManifestPath = manifestPath,
+            Mode = VerifyMode.Install,
+        };
+        report.Checks.Add(BuildRpgMakerInstalledCheck(resolved, manifest));
+        report.Checks.Add(BuildRpgMakerRegisteredCheck(resolved));
+        report.Checks.Add(BuildRpgMakerBackupCheck(resolved, manifest));
+
+        var speechPath = options.SpeechLogPath;
+        if (string.IsNullOrWhiteSpace(speechPath))
+        {
+            var defaultLog = RpgMakerSpeechLogInspector.GetDefaultLogPath(resolved.GameDirectory);
+            if (File.Exists(defaultLog))
+            {
+                speechPath = defaultLog;
+            }
+        }
+
+        var speech = await RpgMakerSpeechChecks.RunAsync(report, speechPath, cancellationToken).ConfigureAwait(false);
+        report.Overall = VerifyReport.ComputeOverall(report.Checks);
+
+        var write = await new VerifyReportWriter(resolved.GameDirectory)
+            .WriteAsync(report, resolved.Workspace.StageDirectory(resolved.Slug, PipelineStage.Verify), cancellationToken)
+            .ConfigureAwait(false);
+        if (!write.Ok || write.Value is null)
+        {
+            throw new CliFailure(write.Error ?? ForgeError.Create(ForgeErrorCodes.Io, "初检报告写入失败。", null));
+        }
+
+        var extra = new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["family"] = manifest.Family,
+            ["pluginPath"] = ResolveGamePath(resolved.GameDirectory, manifest.PluginRelativePath),
+            ["pluginsPath"] = ResolveGamePath(resolved.GameDirectory, manifest.PluginsRelativePath),
+            ["manifestPath"] = manifestPath,
+        };
+        return await WriteRpgMakerVerifyOutcomeAsync(resolved, options, commandText, report, write.Value, speech, extra, stdout, stderr, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<int> RunRpgMakerRollbackAsync(
+        Resolved resolved,
+        CliOptions options,
+        string commandText,
+        string manifestPath,
+        RpgMakerManifest? manifest,
+        TextWriter stdout,
+        TextWriter stderr,
+        CancellationToken cancellationToken)
+    {
+        if (manifest is null)
+        {
+            throw new CliFailure(ForgeError.Create(
+                ForgeErrorCodes.ArgumentInvalid,
+                $"找不到 RPG Maker 安装清单，无法回滚：{manifestPath}",
+                "先运行一次 forge install；RPG Maker 的账本在游戏目录 .gala11y\\install-manifest.json。"));
+        }
+
+        var rolledBack = new RpgMakerDeployer().Rollback(
+            resolved.Context,
+            new RollbackOptions { Force = options.Force });
+        if (!rolledBack.Ok || rolledBack.Value is null)
+        {
+            throw new CliFailure(rolledBack.Error ?? ForgeError.Create(ForgeErrorCodes.Internal, "回滚失败但没有错误信息。", null));
+        }
+
+        var rollbackReport = rolledBack.Value;
+        WriteStage(resolved, PipelineStage.Verify, "rollback.json", rollbackReport, options.DryRun);
+
+        var report = new VerifyReport
+        {
+            GeneratedAt = DateTimeOffset.Now.ToString("O", CultureInfo.InvariantCulture),
+            Slug = resolved.Slug,
+            GamePath = resolved.GameDirectory,
+            DeploymentId = manifest.DeploymentId,
+            ManifestPath = manifestPath,
+            Mode = VerifyMode.Rollback,
+        };
+        report.Checks.Add(new VerifyCheck
+        {
+            Id = "r-rm-rollback",
+            Name = "RPG Maker 回滚",
+            Priority = VerifyPriority.P0,
+            Status = rollbackReport.Ok && rollbackReport.HashMismatches.Count == 0 && rollbackReport.Errors.Count == 0
+                ? VerifyCheckStatus.Pass
+                : VerifyCheckStatus.Fail,
+            Detail = $"还原 {rollbackReport.RestoredFiles.Count} / 删除 {rollbackReport.DeletedFiles.Count} / "
+                + $"清理目录 {rollbackReport.CleanedDirectories.Count} / 哈希不一致 {rollbackReport.HashMismatches.Count}",
+            Evidence = rollbackReport.Warnings.Take(5).ToList(),
+        });
+        report.Checks.Add(BuildRpgMakerUnregisteredCheck(resolved));
+        report.Checks.Add(new VerifyCheck
+        {
+            Id = RpgMakerSpeechChecks.CheckId,
+            Name = RpgMakerSpeechChecks.CheckName,
+            Priority = VerifyPriority.P1,
+            Status = VerifyCheckStatus.Skip,
+            Detail = "回滚后不再验证朗读。",
+        });
+        report.Unverified.Add("回滚后不再验证朗读（插件已移除）。");
+        report.Overall = VerifyReport.ComputeOverall(report.Checks);
+
+        var write = await new VerifyReportWriter(resolved.GameDirectory)
+            .WriteAsync(report, resolved.Workspace.StageDirectory(resolved.Slug, PipelineStage.Verify), cancellationToken)
+            .ConfigureAwait(false);
+        if (!write.Ok || write.Value is null)
+        {
+            throw new CliFailure(write.Error ?? ForgeError.Create(ForgeErrorCodes.Io, "初检报告写入失败。", null));
+        }
+
+        await stdout.WriteLineAsync(
+            $"[完成] 回滚：还原 {rollbackReport.RestoredFiles.Count} / 删除 {rollbackReport.DeletedFiles.Count} / "
+            + $"清理目录 {rollbackReport.CleanedDirectories.Count}，哈希不一致 {rollbackReport.HashMismatches.Count}。").ConfigureAwait(false);
+
+        var extra = new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["manifestPath"] = manifestPath,
+            ["restoredFiles"] = rollbackReport.RestoredFiles.Count,
+            ["deletedFiles"] = rollbackReport.DeletedFiles.Count,
+        };
+        return await WriteRpgMakerVerifyOutcomeAsync(resolved, options, commandText, report, write.Value, null, extra, stdout, stderr, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<int> WriteRpgMakerVerifyOutcomeAsync(
+        Resolved resolved,
+        CliOptions options,
+        string commandText,
+        VerifyReport report,
+        VerifyReportOutput write,
+        RpgMakerSpeechLogResult? speech,
+        Dictionary<string, object?> extra,
+        TextWriter stdout,
+        TextWriter stderr,
+        CancellationToken cancellationToken)
+    {
+        var data = new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["engine"] = resolved.Detection.Family,
+            ["mode"] = report.Mode.ToString().ToLowerInvariant(),
+            ["installer"] = "rpgmaker-js",
+            ["overall"] = report.Overall,
+            ["checks"] = report.Checks.Count,
+            ["failed"] = report.FailCount,
+            ["skipped"] = report.SkipCount,
+            ["unverified"] = report.Unverified,
+            ["jsonPath"] = write.JsonPath,
+            ["markdownPath"] = write.MarkdownPath,
+        };
+        foreach (var pair in extra)
+        {
+            data[pair.Key] = pair.Value;
+        }
+
+        if (speech is not null)
+        {
+            data["speech"] = new Dictionary<string, object?>(StringComparer.Ordinal)
+            {
+                ["check"] = RpgMakerSpeechChecks.CheckId,
+                ["name"] = RpgMakerSpeechChecks.CheckName,
+                ["status"] = speech.Status,
+                ["detail"] = speech.Detail,
+                ["metrics"] = speech.Metrics,
+            };
+        }
+
+        await stdout.WriteLineAsync(
+            $"[完成] 初检（{report.Mode}）：overall={report.Overall}，{report.Checks.Count} 项检查，失败 {report.FailCount} 项，"
+            + $"跳过 {report.SkipCount} 项，运行期未验证 {report.Unverified.Count} 项。").ConfigureAwait(false);
+        await stdout.WriteLineAsync($"  报告：{write.MarkdownPath}").ConfigureAwait(false);
+        if (speech is not null)
+        {
+            await stdout.WriteLineAsync($"  语音证据：{speech.Detail}").ConfigureAwait(false);
+        }
+
+        var message = report.Overall switch
+        {
+            VerifyOverall.Pass => "初检通过（全部检查通过）。",
+            VerifyOverall.PassWithSkips => $"初检完成但有 {report.SkipCount} 项跳过、{report.Unverified.Count} 项运行期未验证，不等于通过；见报告。",
+            VerifyOverall.Partial => "初检部分通过：存在非阻断失败项，见报告。",
+            _ => "初检未通过：存在阻断失败项，见报告与未验证项。",
+        };
+        var ok = report.Overall is VerifyOverall.Pass or VerifyOverall.PassWithSkips;
+        var exit = ok ? ExitCodes.Success : ExitCodes.PartialSuccess;
+        if (options.Json)
+        {
+            await stdout.WriteLineAsync(JsonSerializer.Serialize(
+                new CliResponse
+                {
+                    Ok = ok,
+                    Command = commandText,
+                    Code = ok ? null : ForgeErrorCodes.Partial,
+                    Message = message,
+                    Data = data,
+                },
+                ForgeJson.Compact)).ConfigureAwait(false);
+        }
+
+        return exit;
+    }
+
+    private static RpgMakerManifest? TryLoadRpgMakerManifest(string manifestPath)
+    {
+        if (!File.Exists(manifestPath))
+        {
+            return null;
+        }
+
+        try
+        {
+            return ForgeJson.Deserialize<RpgMakerManifest>(File.ReadAllText(manifestPath));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static bool IsRpgMakerInstalled(Resolved resolved, RpgMakerManifest? manifest)
+    {
+        if (manifest is null || manifest.RolledBack)
+        {
+            return false;
+        }
+
+        var pluginPath = ResolveGamePath(resolved.GameDirectory, manifest.PluginRelativePath);
+        if (!File.Exists(pluginPath))
+        {
+            return false;
+        }
+
+        var pluginEntry = FindRpgMakerManifestEntry(manifest, manifest.PluginRelativePath);
+        return pluginEntry?.Sha256After is not { Length: > 0 } sha || FileHashes.MatchesFile(pluginPath, sha);
+    }
+
+    private static VerifyCheck BuildRpgMakerInstalledCheck(Resolved resolved, RpgMakerManifest manifest)
+    {
+        var pluginPath = ResolveGamePath(resolved.GameDirectory, manifest.PluginRelativePath);
+        var pluginsPath = ResolveGamePath(resolved.GameDirectory, manifest.PluginsRelativePath);
+        var details = new List<string>();
+        var passed = true;
+
+        var pluginEntry = FindRpgMakerManifestEntry(manifest, manifest.PluginRelativePath);
+        if (!File.Exists(pluginPath))
+        {
+            passed = false;
+            details.Add($"插件文件缺失：{manifest.PluginRelativePath}");
+        }
+        else if (pluginEntry?.Sha256After is { Length: > 0 } pluginSha && !FileHashes.MatchesFile(pluginPath, pluginSha))
+        {
+            passed = false;
+            details.Add("插件文件哈希与安装时不一致（被改过或被替换）");
+        }
+        else
+        {
+            details.Add($"插件存在且哈希一致：{manifest.PluginRelativePath}");
+        }
+
+        if (!File.Exists(pluginsPath))
+        {
+            passed = false;
+            details.Add($"注册文件缺失：{manifest.PluginsRelativePath}");
+        }
+
+        return new VerifyCheck
+        {
+            Id = "rm-installed",
+            Name = "RPG Maker 插件文件",
+            Priority = VerifyPriority.P0,
+            Status = passed ? VerifyCheckStatus.Pass : VerifyCheckStatus.Fail,
+            Detail = string.Join("；", details),
+        };
+    }
+
+    private static VerifyCheck BuildRpgMakerRegisteredCheck(Resolved resolved)
+    {
+        var path = Path.GetDirectoryName(Path.GetDirectoryName(resolved.GameDirectory)) ?? resolved.GameDirectory;
+        _ = path; // 仅用于说明：注册文件位置由账本给出，下面按两种布局兜底。
+        var found = TryReadRpgMakerRegistration(resolved.GameDirectory, out var registrationCount, out var pluginsPath);
+        return new VerifyCheck
+        {
+            Id = "rm-registered",
+            Name = "RPG Maker $plugins 注册项",
+            Priority = VerifyPriority.P0,
+            Status = found && registrationCount == 1 ? VerifyCheckStatus.Pass : VerifyCheckStatus.Fail,
+            Detail = found
+                ? registrationCount == 1
+                    ? $"{pluginsPath} 中注册项恰好 1 处"
+                    : $"{pluginsPath} 中注册项出现 {registrationCount} 次（应为 1 次）"
+                : $"找不到 plugins.js（{pluginsPath}），无法确认注册项",
+            Evidence = found ? new List<string> { pluginsPath! } : new List<string>(),
+        };
+    }
+
+    private static VerifyCheck BuildRpgMakerUnregisteredCheck(Resolved resolved)
+    {
+        var found = TryReadRpgMakerRegistration(resolved.GameDirectory, out var registrationCount, out var pluginsPath);
+        return new VerifyCheck
+        {
+            Id = "rm-registered",
+            Name = "RPG Maker $plugins 注册项",
+            Priority = VerifyPriority.P0,
+            Status = !found || registrationCount == 0 ? VerifyCheckStatus.Pass : VerifyCheckStatus.Fail,
+            Detail = !found
+                ? "plugins.js 不存在或已恢复为安装前状态（没有注册项记录）"
+                : registrationCount == 0
+                    ? $"{pluginsPath} 中已无本工具注册项"
+                    : $"{pluginsPath} 中仍有 {registrationCount} 处本工具注册项（回滚未清干净）",
+        };
+    }
+
+    private static VerifyCheck BuildRpgMakerBackupCheck(Resolved resolved, RpgMakerManifest manifest)
+    {
+        var entries = manifest.Files
+            .Where(file => !string.IsNullOrWhiteSpace(file.BackupPath) && !string.IsNullOrWhiteSpace(file.Sha256Before))
+            .ToList();
+        if (entries.Count == 0)
+        {
+            return new VerifyCheck
+            {
+                Id = "rm-backup",
+                Name = "RPG Maker 安装前备份",
+                Priority = VerifyPriority.P1,
+                Status = VerifyCheckStatus.Skip,
+                Detail = "账本里没有需要备份的既有文件（或备份信息不完整）。",
+            };
+        }
+
+        var details = new List<string>();
+        var passed = true;
+        foreach (var entry in entries)
+        {
+            var backupPath = ResolveGamePath(resolved.GameDirectory, entry.BackupPath!);
+            if (!File.Exists(backupPath))
+            {
+                passed = false;
+                details.Add($"备份缺失：{entry.BackupPath}");
+                continue;
+            }
+
+            if (!FileHashes.MatchesFile(backupPath, entry.Sha256Before!))
+            {
+                passed = false;
+                details.Add($"备份哈希不一致：{entry.BackupPath}");
+            }
+        }
+
+        return new VerifyCheck
+        {
+            Id = "rm-backup",
+            Name = "RPG Maker 安装前备份",
+            Priority = VerifyPriority.P1,
+            Status = passed ? VerifyCheckStatus.Pass : VerifyCheckStatus.Fail,
+            Detail = passed ? $"{entries.Count} 个备份文件存在且哈希一致" : string.Join("；", details),
+        };
+    }
+
+    private static bool TryReadRpgMakerRegistration(string gameDirectory, out int registrationCount, out string? pluginsPath)
+    {
+        registrationCount = 0;
+        pluginsPath = null;
+        foreach (var relative in new[] { RpgMakerGenerator.MvRegisterFile, RpgMakerGenerator.MzRegisterFile })
+        {
+            var candidate = ResolveGamePath(gameDirectory, relative);
+            if (!File.Exists(candidate))
+            {
+                continue;
+            }
+
+            pluginsPath = candidate;
+            try
+            {
+                var text = File.ReadAllText(candidate);
+                var index = 0;
+                while (true)
+                {
+                    var next = text.IndexOf(RpgMakerDeployer.PluginName, index, StringComparison.Ordinal);
+                    if (next < 0)
+                    {
+                        break;
+                    }
+
+                    registrationCount++;
+                    index = next + RpgMakerDeployer.PluginName.Length;
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return false;
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    private static RpgMakerManifestFile? FindRpgMakerManifestEntry(RpgMakerManifest manifest, string relativePath)
+        => manifest.Files.FirstOrDefault(file =>
+            string.Equals(NormalizeRelative(file.RelativePath), NormalizeRelative(relativePath), StringComparison.OrdinalIgnoreCase));
+
+    private static string ResolveGamePath(string gameDirectory, string relativePath)
+        => Path.IsPathRooted(relativePath)
+            ? relativePath
+            : Path.Combine(gameDirectory, NormalizeRelative(relativePath));
+
+    private static string NormalizeRelative(string relativePath)
+        => relativePath.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
 
     /// <summary>
     /// 生成/构建/安装前的加载器兼容性闸门（只对 Unity Mono 生效）。

@@ -1,0 +1,24 @@
+PASS	prepare-game-copy	robocopy exit=1, files=211
+PASS	baseline-detect	exit=0
+PASS	baseline-analyze	exit=0
+PASS	baseline-plan	exit=0
+PASS	baseline-generate	exit=0
+PASS	r7-03b-broken-json-formed	exit=2, message=错误 [E_PROFILE_INVALID]：tuning.json 不是合法 JSON：C:\Users\user\AppData\Local\Temp\ga-r7-ws\games\ga-r7-game\tuning.json（第 1 行，第 19 列）。
+建议：检查括号、逗号、引号是否配对；最小示例：{"schemaVersion":1,"mainHook":{"pointId":"hook-001"}}（hook-001 要换成 plan.json 的 patchPoints[].id 里真实存在的 id；需要增删钩子时再加 dropPoints/addHooks，完整写法见 docs/18 使用指南）
+
+PASS	r7-03c-mainhook-type-explain	exit=2, message=错误 [E_PROFILE_INVALID]：tuning.json 的 mainHook 类型不正确（C:\Users\user\AppData\Local\Temp\ga-r7-ws\games\ga-r7-game\tuning.json）：必须是对象或字符串，实际是 Number。
+建议：写成 {"mainHook":{"pointId":"hook-001"}} 或 {"mainHook":"hook-001"}；hook-001 要换成 plan.json 里真实存在的补丁点 id（patchPoints[].id），不要写分析里不存在的占位 id。
+
+PASS	r7-04-allow-missing-manual-todo	exit=0, todoHit=1, pointConfidence=0.5
+PASS	plan-clean	exit=0
+PASS	generate-clean	exit=0
+PASS	install	exit=0
+PASS	r7-02-verify-counts-separate	exit=5, hasBoth=True, report=C:\Users\user\AppData\Local\Temp\ga-r7-ws\games\ga-r7-game\06-verify\verify.md
+PASS	r7-01-copy-rollback-diagnosis	exit=2, message=错误 [E_PATH_UNSAFE]：账本属于工作区 C:\Users\user\AppData\Local\Temp\ga-r7-ws，当前工作区是 C:\Users\user\AppData\Local\Temp\ga-r7-ws-copy；复制/移动工作区后账本不能直接复用。
+建议：用原工作区回滚；或删除当前工作区的 05-deploy/install-manifest.json 后重新安装；确认要接管当前工作区时，用 --force 重新部署（旧账本会归档）。
+
+PASS	r7-01-copy-install-diagnosis	exit=2, message=tuning 已应用：主钩子 未改、新增 0、删除 0。
+错误 [E_PATH_UNSAFE]：账本属于工作区 C:\Users\user\AppData\Local\Temp\ga-r7-ws，当前工作区是 C:\Users\user\AppData\Local\Temp\ga-r7-ws-copy；复制/移动工作区后账本不能直接复用。
+建议：用原工作区回滚；或删除当前工作区的 05-deploy/install-manifest.json 后重新安装；确认要接管当前工作区时，用 --force 重新部署（旧账本会归档）。
+
+PASS	rollback-original	exit=0, files=211/211

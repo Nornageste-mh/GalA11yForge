@@ -1,0 +1,4 @@
+tuning 已应用：主钩子 未改、新增 0、删除 0。
+错误 [E_PATH_UNSAFE]：账本属于工作区 C:\Users\user\AppData\Local\Temp\ga-r7-ws，当前工作区是 C:\Users\user\AppData\Local\Temp\ga-r7-ws-copy；复制/移动工作区后账本不能直接复用。
+建议：用原工作区回滚；或删除当前工作区的 05-deploy/install-manifest.json 后重新安装；确认要接管当前工作区时，用 --force 重新部署（旧账本会归档）。
+

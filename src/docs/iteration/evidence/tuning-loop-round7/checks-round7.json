@@ -1,0 +1,81 @@
+{
+  "Passed": 15,
+  "Total": 15,
+  "Checks": [
+    {
+      "Check": "prepare-game-copy",
+      "Pass": true,
+      "Detail": "robocopy exit=1, files=211"
+    },
+    {
+      "Check": "baseline-detect",
+      "Pass": true,
+      "Detail": "exit=0"
+    },
+    {
+      "Check": "baseline-analyze",
+      "Pass": true,
+      "Detail": "exit=0"
+    },
+    {
+      "Check": "baseline-plan",
+      "Pass": true,
+      "Detail": "exit=0"
+    },
+    {
+      "Check": "baseline-generate",
+      "Pass": true,
+      "Detail": "exit=0"
+    },
+    {
+      "Check": "r7-03b-broken-json-formed",
+      "Pass": true,
+      "Detail": "exit=2, message=错误 [E_PROFILE_INVALID]：tuning.json 不是合法 JSON：C:\\Users\\user\\AppData\\Local\\Temp\\ga-r7-ws\\games\\ga-r7-game\\tuning.json（第 1 行，第 19 列）。\r\n建议：检查括号、逗号、引号是否配对；最小示例：{\"schemaVersion\":1,\"mainHook\":{\"pointId\":\"hook-001\"}}（hook-001 要换成 plan.json 的 patchPoints[].id 里真实存在的 id；需要增删钩子时再加 dropPoints/addHooks，完整写法见 docs/18 使用指南）\r\n"
+    },
+    {
+      "Check": "r7-03c-mainhook-type-explain",
+      "Pass": true,
+      "Detail": "exit=2, message=错误 [E_PROFILE_INVALID]：tuning.json 的 mainHook 类型不正确（C:\\Users\\user\\AppData\\Local\\Temp\\ga-r7-ws\\games\\ga-r7-game\\tuning.json）：必须是对象或字符串，实际是 Number。\r\n建议：写成 {\"mainHook\":{\"pointId\":\"hook-001\"}} 或 {\"mainHook\":\"hook-001\"}；hook-001 要换成 plan.json 里真实存在的补丁点 id（patchPoints[].id），不要写分析里不存在的占位 id。\r\n"
+    },
+    {
+      "Check": "r7-04-allow-missing-manual-todo",
+      "Pass": true,
+      "Detail": "exit=0, todoHit=1, pointConfidence=0.5"
+    },
+    {
+      "Check": "plan-clean",
+      "Pass": true,
+      "Detail": "exit=0"
+    },
+    {
+      "Check": "generate-clean",
+      "Pass": true,
+      "Detail": "exit=0"
+    },
+    {
+      "Check": "install",
+      "Pass": true,
+      "Detail": "exit=0"
+    },
+    {
+      "Check": "r7-02-verify-counts-separate",
+      "Pass": true,
+      "Detail": "exit=5, hasBoth=True, report=C:\\Users\\user\\AppData\\Local\\Temp\\ga-r7-ws\\games\\ga-r7-game\\06-verify\\verify.md"
+    },
+    {
+      "Check": "r7-01-copy-rollback-diagnosis",
+      "Pass": true,
+      "Detail": "exit=2, message=错误 [E_PATH_UNSAFE]：账本属于工作区 C:\\Users\\user\\AppData\\Local\\Temp\\ga-r7-ws，当前工作区是 C:\\Users\\user\\AppData\\Local\\Temp\\ga-r7-ws-copy；复制/移动工作区后账本不能直接复用。\r\n建议：用原工作区回滚；或删除当前工作区的 05-deploy/install-manifest.json 后重新安装；确认要接管当前工作区时，用 --force 重新部署（旧账本会归档）。\r\n"
+    },
+    {
+      "Check": "r7-01-copy-install-diagnosis",
+      "Pass": true,
+      "Detail": "exit=2, message=tuning 已应用：主钩子 未改、新增 0、删除 0。\r\n错误 [E_PATH_UNSAFE]：账本属于工作区 C:\\Users\\user\\AppData\\Local\\Temp\\ga-r7-ws，当前工作区是 C:\\Users\\user\\AppData\\Local\\Temp\\ga-r7-ws-copy；复制/移动工作区后账本不能直接复用。\r\n建议：用原工作区回滚；或删除当前工作区的 05-deploy/install-manifest.json 后重新安装；确认要接管当前工作区时，用 --force 重新部署（旧账本会归档）。\r\n"
+    },
+    {
+      "Check": "rollback-original",
+      "Pass": true,
+      "Detail": "exit=0, files=211/211"
+    }
+  ]
+}

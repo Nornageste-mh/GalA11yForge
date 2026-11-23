@@ -413,6 +413,7 @@ public static class TuningApplier
             originalPoints.Select(p => p.Id ?? string.Empty),
             StringComparer.OrdinalIgnoreCase);
         var added = new List<PatchPoint>(addHooks.Count);
+        var existenceUnverifiedPointIds = new List<string>();
         var sequence = 1;
         for (var i = 0; i < addHooks.Count; i++)
         {
@@ -434,6 +435,13 @@ public static class TuningApplier
                 Description = CecilSignaturePrefix + hook.Signature
                     + (existenceUnverified.Contains(i) ? "（存在性未校验：分析未发现该目标）" : string.Empty),
             });
+
+            if (existenceUnverified.Contains(i))
+            {
+                // 机器搞不定的部分必须进入人工待办，而不是只在 description 里留一行字：
+                // --allow-missing-hook 只是放行，运行期是否真的挂上需要用户/真机日志确认。
+                existenceUnverifiedPointIds.Add(id);
+            }
         }
 
         // 3) 合并原 plan 与本次新点，再应用 dropPoints（匹配 Id 或 CandidateId，大小写不敏感）。
@@ -626,6 +634,20 @@ public static class TuningApplier
         }
 
         var appliedPlan = ClonePlan(plan, points);
+        foreach (var unverifiedId in existenceUnverifiedPointIds)
+        {
+            var point = points.FirstOrDefault(p =>
+                string.Equals(p.Id, unverifiedId, StringComparison.OrdinalIgnoreCase));
+            appliedPlan.ManualTodo.Add(new ManualTodoItem
+            {
+                Id = "manual-" + unverifiedId,
+                Title = $"运行期确认钩子「{unverifiedId}」真的挂上",
+                Detail = "tuning.json 用 --allow-missing-hook 放行了一个 analyze 没有发现的目标："
+                    + $"{point?.Target ?? "（目标缺失）"}。生成/安装后看语音日志里是否出现「[Hook] 已挂载」；"
+                    + "如果一直没挂上，把 addHooks 的 target/signature 改成 plan.json 里真实存在的补丁点，或删掉该条。",
+                Blocking = false,
+            });
+        }
 
         var application = new TuningApplication
         {

@@ -311,7 +311,27 @@ public sealed class PluginDeployer : IDeployer
 
         var manifestExists = File.Exists(state.ManifestPath);
         // 0.2.47：上一批部署成功回滚后，账本保留但标记 rolledBack；这时不该再要求 --force。
-        var previousRolledBack = manifestExists && InstallManifestStore.IsRolledBack(_workspace, state.ManifestPath);
+        // R7-01：账本无法读取（损坏/来自其他工作区/备份缺失）时必须直接报真实原因，
+        // 不能被下面的通用“已有部署账本”文案覆盖。
+        var previousRolledBack = false;
+        if (manifestExists)
+        {
+            var rolledBack = InstallManifestStore.TryIsRolledBack(_workspace, state.ManifestPath);
+            if (!rolledBack.Ok)
+            {
+                if (!_options.AllowRedeploy)
+                {
+                    return ForgeResult<DeploymentPlan>.Failure(rolledBack.Error!);
+                }
+
+                warnings.Add($"已有部署账本无法读取，--force 将按接管处理（不合并旧基线）：{rolledBack.Error!.Message}");
+            }
+            else
+            {
+                previousRolledBack = rolledBack.Value;
+            }
+        }
+
         if (manifestExists && !_options.AllowRedeploy && !previousRolledBack)
         {
             return Failure<DeploymentPlan>(
@@ -518,7 +538,25 @@ public sealed class PluginDeployer : IDeployer
         }
 
         var hadExistingManifest = File.Exists(plan.ManifestPath);
-        var hadRolledBackManifest = hadExistingManifest && InstallManifestStore.IsRolledBack(_workspace, plan.ManifestPath);
+        var hadRolledBackManifest = false;
+        if (hadExistingManifest)
+        {
+            var rolledBack = InstallManifestStore.TryIsRolledBack(_workspace, plan.ManifestPath);
+            if (!rolledBack.Ok)
+            {
+                if (!_options.AllowRedeploy)
+                {
+                    return ForgeResult<DeploymentOutcome>.Failure(rolledBack.Error!);
+                }
+
+                plan.Warnings.Add($"已有部署账本无法读取，--force 将按接管处理（不合并旧基线）：{rolledBack.Error!.Message}");
+            }
+            else
+            {
+                hadRolledBackManifest = rolledBack.Value;
+            }
+        }
+
         if (hadExistingManifest && !_options.AllowRedeploy && !hadRolledBackManifest)
         {
             return Failure<DeploymentOutcome>(ForgeErrorCodes.ArtifactInvalid,
@@ -535,14 +573,21 @@ public sealed class PluginDeployer : IDeployer
             var previousLoad = InstallManifestStore.Load(_workspace, plan.ManifestPath);
             if (!previousLoad.Ok)
             {
-                var previousError = previousLoad.Error!;
-                return Failure<DeploymentOutcome>(previousError.Code,
-                    $"已有部署账本无法读取，不能安全保留最初回滚基线：{previousError.Message}",
-                    "先回滚上一次部署；或修复/移走 05-deploy/install-manifest.json 后再部署。");
-            }
+                if (!_options.AllowRedeploy)
+                {
+                    var previousError = previousLoad.Error!;
+                    return Failure<DeploymentOutcome>(previousError.Code,
+                        $"已有部署账本无法读取，不能安全保留最初回滚基线：{previousError.Message}",
+                        "先回滚上一次部署；或修复/移走 05-deploy/install-manifest.json 后再部署。");
+                }
 
-            previousManifest = previousLoad.Value!;
-            previousFilesByPath = IndexManifestFiles(previousManifest);
+                plan.Warnings.Add($"已有部署账本无法读取，--force 接管不会合并旧基线，回滚只能恢复到本次部署前状态：{previousLoad.Error!.Message}");
+            }
+            else
+            {
+                previousManifest = previousLoad.Value!;
+                previousFilesByPath = IndexManifestFiles(previousManifest);
+            }
         }
 
         var pluginsResult = CollectPlugins(build, state, dryRun: false, new List<string>());

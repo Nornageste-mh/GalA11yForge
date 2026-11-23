@@ -1,0 +1,13 @@
+[完成] 补丁方案：route=automaticwithconfirmation，6 个补丁点，17 个生成物。
+  目标：unity_mono 6000.0.49f1（64 位），规划置信度 79%
+    hook-001 hook 90%  Assembly-CSharp.dll!/UIText:AnimateText
+    hook-002 hook 85%  Assembly-CSharp.dll!/UIText:DOText
+    hook-003 hook 85%  Assembly-CSharp.dll!/UIText:Choice
+    hook-004 hook 80%  Assembly-CSharp.dll!/UIText:HandleMessageText
+    hook-005 hook 70%  Assembly-CSharp.dll!/UIText:HandleMainText
+    hook-006 hook 65%  Assembly-CSharp.dll!/UIText:PushButton
+  人工待办：6 条（阻断 2 条）
+  风险：4 条（高风险 1 条）
+    [R-101] 静态计划未验证运行期调用顺序/参数非空；本计划 6 个入口（UIText::AnimateText、UIText::DOText、UIText::Choice、UIText::HandleMessageText）需在 manual 模式复核。
+  输出：C:\Users\user\AppData\Local\Temp\ga-r7-ws\games\ga-r7-game\02-decide\plan.json
+

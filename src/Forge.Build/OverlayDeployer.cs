@@ -263,9 +263,30 @@ public sealed class OverlayDeployer : IDeployer
         }
 
         var ledgerExists = File.Exists(manifestPath);
+        var warnings = new List<string>();
         // 0.2.47：上一批部署已经成功回滚（账本标记 rolledBack）时，补丁其实已经卸载，
         // 不该再要求 --force；旧账本会在部署阶段归档到备份目录。
-        var previousRolledBack = ledgerExists && InstallManifestStore.IsRolledBack(_workspace, manifestPath);
+        // R7-01：账本无法读取（损坏/来自其他工作区/备份缺失）时直接报真实原因，
+        // 不能落到下面的通用“工作区已有部署账本”文案。
+        var previousRolledBack = false;
+        if (ledgerExists)
+        {
+            var rolledBack = InstallManifestStore.TryIsRolledBack(_workspace, manifestPath);
+            if (!rolledBack.Ok)
+            {
+                if (!_options.AllowRedeploy)
+                {
+                    return ForgeResult<OverlayDeploymentPlan>.Failure(rolledBack.Error!);
+                }
+
+                warnings.Add($"已有部署账本无法读取，--force 将按接管处理：{rolledBack.Error!.Message}");
+            }
+            else
+            {
+                previousRolledBack = rolledBack.Value;
+            }
+        }
+
         if (ledgerExists && !_options.AllowRedeploy && !previousRolledBack)
         {
             return Failure<OverlayDeploymentPlan>(
@@ -274,7 +295,6 @@ public sealed class OverlayDeployer : IDeployer
                 "先 verify --rollback 卸载旧覆盖层；确认要叠加时加 --force（旧账本会归档到备份目录）。");
         }
 
-        var warnings = new List<string>();
         if (ledgerExists)
         {
             warnings.Add(previousRolledBack
@@ -500,14 +520,22 @@ public sealed class OverlayDeployer : IDeployer
         }
 
         // 0.2.47：计划阶段已确认“上一批已回滚”的账本可以重装（旧账本随后归档），这里同样放行。
-        if (File.Exists(manifestPath)
-            && !plan.AllowRedeploy
-            && !InstallManifestStore.IsRolledBack(_workspace, manifestPath))
+        // R7-01：账本无法读取时直接返回真实原因（其他工作区/损坏），而不是通用“部署账本已存在”。
+        if (File.Exists(manifestPath) && !plan.AllowRedeploy)
         {
-            return Failure<DeployResult>(
-                ForgeErrorCodes.ArtifactInvalid,
-                $"部署账本已存在：{manifestPath}",
-                "先 verify --rollback，或加 --force 重新部署。");
+            var rolledBack = InstallManifestStore.TryIsRolledBack(_workspace, manifestPath);
+            if (!rolledBack.Ok)
+            {
+                return ForgeResult<DeployResult>.Failure(rolledBack.Error!);
+            }
+
+            if (!rolledBack.Value)
+            {
+                return Failure<DeployResult>(
+                    ForgeErrorCodes.ArtifactInvalid,
+                    $"部署账本已存在：{manifestPath}",
+                    "先 verify --rollback，或加 --force 重新部署。");
+            }
         }
 
         // 写盘前复核计划里的每一项，避免“计划后目录被改过”导致半装。
