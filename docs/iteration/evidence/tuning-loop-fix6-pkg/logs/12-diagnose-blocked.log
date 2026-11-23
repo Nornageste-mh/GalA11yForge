@@ -1,0 +1,12 @@
+[完成] 修复简报：卡在 生成 阶段，4 个问题（P0 1、P1 3）。
+摘要：发现 4 个问题（P0 1、P1 3、P2 0），最可能卡在「generate」阶段：生成工程文件损坏，构建会失败：games/fivedays/03-generate/Fivedays.A11y.csproj
+- [P1] 管线还没跑完：缺少 2 个阶段产物（最早缺的是 05-deploy/deploy.json）
+- [P1] 构建阶段没有产物（04-build/build.json 不存在：还没跑 build，或 build 失败时 CLI 不写 build.json）
+- [P1] 生成工程被手工改过（1 个文件与生成账本不一致）
+- [P0] 生成工程文件损坏，构建会失败：games/fivedays/03-generate/Fivedays.A11y.csproj
+下一步：forge build --game "$env:USERPROFILE\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\games\fivedays" --workspace "$env:USERPROFILE\AppData\Local\Temp\ga-fix6-pkg-ws" --force
+下一步：forge build --reuse --game "$env:USERPROFILE\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\games\fivedays" --workspace "$env:USERPROFILE\AppData\Local\Temp\ga-fix6-pkg-ws"
+未能自动判断：3 项（见简报“未验证”一节）。
+简报：C:\Users\user\AppData\Local\Temp\ga-fix6-pkg-ws\reports\fivedays\repair-brief.json
+人读版：C:\Users\user\AppData\Local\Temp\ga-fix6-pkg-ws\reports\fivedays\REPAIR.md
+退出码 5：有 P0 阻断，按上面“下一步”处理后重跑 diagnose。

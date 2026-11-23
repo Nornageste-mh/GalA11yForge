@@ -1,0 +1,2 @@
+错误 [E_ARG_INVALID]：--allow-missing-hook 只能和 plan、generate、build、install 一起用（这些命令才会应用 tuning.json）。
+建议：例如：forge plan --game <游戏目录> --allow-missing-hook。

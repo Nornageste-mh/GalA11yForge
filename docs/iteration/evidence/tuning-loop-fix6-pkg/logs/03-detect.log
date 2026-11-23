@@ -1,0 +1,14 @@
+[完成] 识别为 unity_mono（置信度 95%，高）。
+  游戏目录：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\out\iteration-e2e\games\fivedays
+  研究 id：unity_mono　契约 id：unity_mono
+  版本：6000.0.49f1　位数：64
+  扫描：211 文件 / 22 目录，耗时 138 ms
+  加载器兼容性：可加载（BepInEx 预检通过）
+  证据：file:UnityPlayer.dll
+  证据：file:5omeday_Data/Managed/Assembly-CSharp.dll
+  证据：rule:R01 engine=unity_mono score=95
+  证据：measured:bitness 64（UnityCrashHandler64.exe PE Machine=0x8664）
+  证据：measured:version 6000.0.49f1（5omeday_Data/globalgamemanagers @48）
+  证据：scan:files=211 dirs=22 reparse_skipped=0 truncated=false rules_evaluated=26 hits=1
+  候选：
+    unity_mono 95 分 Unity (Mono 后端) 

@@ -32,3 +32,12 @@
 - 变更：E_GENERATE_EDITS 提示「生成工程里 1 个文件被删除/缺失」补空格；commit 5df696f。
 - 复跑：dotnet build src\GalA11yForge.sln -c Release -warnaserror → 0 警告 0 错误；dotnet test 全解决方案 -c Release → **969/969 通过、0 失败、0 跳过**（分布同修复轮 5），日志 full-test-suite-0.2.87-fix5b.log。
 - 最终发布包：129,772,453B，SHA256=7465DC93E18BC1125EFC3D1398A718F0F6EE3F9C23B81CD7D4A0B797DD1FB163；exe SHA256=1A29568E…56CDD；真机复核 docs/iteration/15-fix5-evidence.md。
+## 修复轮 6（批评 round3 收口）
+
+- 全量测试：**976/976 通过、0 失败、0 跳过**（本机完整工作区，含 `Framework/`；命令 `dotnet test src\GalA11yForge.sln -c Release`）。
+- 分布：Core 221、Verify 99、Gui 210、UnityMono 44、Generators 80、Detection 30、Ghidra 72、Cli 38、Il2Cpp 56、Build 82、Renpy 44。
+- 构建：`dotnet build src\GalA11yForge.sln -c Release -warnaserror` → 0 警告 0 错误；日志 `docs/iteration/evidence/final/build-warnaserror-fix6.log`。
+- 新增回归：tuning addHooks 存在性校验（5 例）、`--allow-missing-hook`（2 例）、REPAIR 命令 `$env:USERPROFILE`（RepairBriefTests 更新）、生成模板能力表/安装说明（golden/evidence 刷新）。
+- 测试日志：`docs/iteration/evidence/final/full-test-suite-0.2.87-fix6.log`。
+- 代码基线：commit `7e89750`（在 `694d471`、`5df696f` 之上）。
+- CLI 黑盒证据：`docs/iteration/evidence/tuning-loop-fix6/`（`checks-fix6.txt` 全 PASS）。
