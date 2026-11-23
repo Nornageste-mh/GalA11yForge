@@ -214,21 +214,48 @@ public static class CommandLineParser
             };
         }
 
+        var gamePath = ExpandPath(game);
+        var outputPath = ExpandPath(output);
+        var workspacePath = ExpandPath(workspace);
+        var bepInExPath = ExpandPath(bepInEx);
+        var speechRuntimePath = ExpandPath(speechRuntime);
+        var speechLogPath = ExpandPath(speechLog);
+
+        // 未定义的环境变量会被 ExpandEnvironmentVariables 原样保留（例如 %NOPE%\x）；
+        // 这种路径若继续使用，会静默建到当前目录下的怪异名字里，必须直接报参数错误。
+        foreach (var (optionName, path) in new[]
+                 {
+                     ("--game", gamePath),
+                     ("--out", outputPath),
+                     ("--workspace", workspacePath),
+                     ("--bepinex", bepInExPath),
+                     ("--speech-runtime", speechRuntimePath),
+                     ("--speech-log", speechLogPath),
+                 })
+        {
+            if (!string.IsNullOrEmpty(path) && path.Contains('%', StringComparison.Ordinal))
+            {
+                return Error(
+                    $"路径里的环境变量没有展开（{optionName} {path}）。",
+                    "环境变量不存在时 %VAR% 会原样保留；请检查变量名，或直接写绝对路径。");
+            }
+        }
+
         return new CliParseResult
         {
             Options = new CliOptions
             {
                 Command = parsedCommand,
-                GamePath = ExpandPath(game),
-                OutputPath = ExpandPath(output),
-                WorkspacePath = ExpandPath(workspace),
+                GamePath = gamePath,
+                OutputPath = outputPath,
+                WorkspacePath = workspacePath,
                 Json = json,
                 DryRun = dryRun,
                 Verbose = verbose,
                 Advanced = advanced,
-                BepInExPath = ExpandPath(bepInEx),
-                SpeechRuntimePath = ExpandPath(speechRuntime),
-                SpeechLogPath = ExpandPath(speechLog),
+                BepInExPath = bepInExPath,
+                SpeechRuntimePath = speechRuntimePath,
+                SpeechLogPath = speechLogPath,
                 Rollback = rollback,
                 Force = force,
                 Reuse = reuse,

@@ -20,6 +20,9 @@ public static class TuningApplier
     /// <summary>addHooks 生成的补丁点描述前缀；生成器从这里解析文本参数，不要改格式。</summary>
     public const string CecilSignaturePrefix = "tuning.json 指定。完整签名（Cecil）：";
 
+    /// <summary>分析器/plan 里描述补丁点时，签名前的标记（不带 tuning 前缀）。</summary>
+    public const string CecilSignatureMarker = "完整签名（Cecil）：";
+
     private const string TuningFileName = "tuning.json";
 
     private const string HookExample =
@@ -69,17 +72,18 @@ public static class TuningApplier
         var originalHookCount = originalPoints.Count(p => p.Kind == PatchPointKind.Hook);
 
         // 存在性校验的“已知方法集”：分析结果发现的方法（调用方传入）+ plan 里现有的补丁点。
+        // plan 里的 target 永远参与“大小写一致性”校验（运行期 MethodResolver 用 Ordinal）。
         var knownTargets = new List<string>();
+        knownTargets.AddRange(originalPoints
+            .Select(p => p.Target)
+            .Where(t => !string.IsNullOrWhiteSpace(t))!);
         if (knownMethodTargets is not null)
         {
             knownTargets.AddRange(knownMethodTargets.Where(t => !string.IsNullOrWhiteSpace(t)));
-            knownTargets.AddRange(originalPoints
-                .Select(p => p.Target)
-                .Where(t => !string.IsNullOrWhiteSpace(t))!);
         }
 
         // 签名校验的“已知签名表”：分析证据（调用方传入）+ plan 补丁点描述里的“完整签名（Cecil）”。
-        var knownSignatures = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var knownSignatures = new Dictionary<string, string>(StringComparer.Ordinal);
         if (knownMethodSignatures is not null)
         {
             foreach (var pair in knownMethodSignatures)
@@ -102,13 +106,13 @@ public static class TuningApplier
             }
 
             var description = point.Description ?? string.Empty;
-            var marker = description.IndexOf(CecilSignaturePrefix, StringComparison.Ordinal);
+            var marker = description.IndexOf(CecilSignatureMarker, StringComparison.Ordinal);
             if (marker < 0)
             {
                 continue;
             }
 
-            var signature = description[(marker + CecilSignaturePrefix.Length)..].Trim();
+            var signature = description[(marker + CecilSignatureMarker.Length)..].Trim();
             if (signature.Length > 0)
             {
                 knownSignatures[NormalizeTargetForCompare(pointTarget)] = signature;
@@ -183,13 +187,36 @@ public static class TuningApplier
                     BuildHookExample(knownTargets.FirstOrDefault(), knownSignatures));
             }
 
+            // 大小写一致性：plan/分析证据里的真实写法必须一致；运行期 MethodResolver 用 Ordinal，
+            // 写成小写会让 plan/generate/build 全成功、运行期永远挂不上（假成功）。
+            var exactKnown = knownTargets.FirstOrDefault(known => TargetsEqual(known, target));
+            var normalizedTargetForCase = NormalizeTargetForCompare(target);
+            if (exactKnown is null && normalizedTargetForCase.Length > 0)
+            {
+                var caseKnown = knownTargets.FirstOrDefault(known =>
+                    string.Equals(
+                        NormalizeTargetForCompare(known),
+                        normalizedTargetForCase,
+                        StringComparison.OrdinalIgnoreCase));
+                if (caseKnown is not null)
+                {
+                    var canonical = NormalizeTargetForCompare(caseKnown);
+                    return Invalid(
+                        sourcePath,
+                        $"{field}.target",
+                        $"大小写与分析/plan 证据不一致：真实写法是「{canonical}」；运行期 MethodResolver 区分大小写，"
+                        + $"写「{target}」会永远挂不上，请改成真实大小写。",
+                        BuildHookExample(canonical, knownSignatures));
+                }
+            }
+
             if (knownMethodTargets is null)
             {
                 continue;
             }
 
             // 存在性校验：不允许“凭猜测写一个不存在的方法”后全链路报成功。
-            if (!knownTargets.Any(known => TargetsEqual(known, target)))
+            if (exactKnown is null)
             {
                 var message =
                     $"在分析结果里找不到方法「{target}」：addHooks 只能加 analyze 真正发现过的方法，不能凭猜测写方法名。"
@@ -210,6 +237,11 @@ public static class TuningApplier
             }
             else
             {
+                var planPointForTarget = originalPoints.FirstOrDefault(p => TargetsEqual(p.Target, target));
+                var hasEvidenceSignature = TryGetKnownSignature(knownSignatures, target, out var evidenceSignature);
+                var signatureFixExample = BuildSignatureFixExample(
+                    planPointForTarget, target, hasEvidenceSignature ? evidenceSignature : null, signature, knownSignatures);
+
                 var signatureMethod = MethodNameFromSignature(signature);
                 var targetMethod = target[(target.LastIndexOf(':') + 1)..].Trim();
                 if (signatureMethod.Length > 0
@@ -220,12 +252,12 @@ public static class TuningApplier
                         $"{field}.signature",
                         $"签名里的方法名「{signatureMethod}」与 target 的方法名「{targetMethod}」不一致；"
                         + "签名必须来自分析证据（plan.json/analysis.json 的“完整签名（Cecil）”），不要手改方法名。",
-                        BuildHookExample(target, knownSignatures));
+                        signatureFixExample);
                 }
 
                 // 签名校验：分析/plan 证据里有完整签名时，参数表必须一致；
                 // 否则“空参数签名”会通过 plan/build，生成出只有骨架、不朗读的钩子（假成功）。
-                if (TryGetKnownSignature(knownSignatures, target, out var evidenceSignature)
+                if (hasEvidenceSignature
                     && !SignaturesEquivalent(signature, evidenceSignature))
                 {
                     return Invalid(
@@ -233,11 +265,11 @@ public static class TuningApplier
                         $"{field}.signature",
                         $"签名与分析证据不一致。分析/plan 记录的完整签名是「{evidenceSignature}」；"
                         + "请照抄 plan.json“补丁点”或 analysis.json 候选里的“完整签名（Cecil）”，不要用空参数或手改参数表。",
-                        BuildHookExample(target, knownSignatures));
+                        signatureFixExample);
                 }
 
                 if (knownMethodSignatures is not null
-                    && !TryGetKnownSignature(knownSignatures, target, out _))
+                    && !hasEvidenceSignature)
                 {
                     warnings.Add(
                         $"{field}.signature 未能与分析证据核对（分析没有给出该方法的完整签名）；"
@@ -407,6 +439,23 @@ public static class TuningApplier
             {
                 mainHookField = "mainHook.target";
                 hit = points.FirstOrDefault(p => TargetsEqual(p.Target, target));
+                if (hit is null && !string.IsNullOrWhiteSpace(target))
+                {
+                    var normalizedMainTarget = NormalizeTargetForCompare(target);
+                    var caseHit = points.FirstOrDefault(p => string.Equals(
+                        NormalizeTargetForCompare(p.Target),
+                        normalizedMainTarget,
+                        StringComparison.OrdinalIgnoreCase));
+                    if (caseHit is not null)
+                    {
+                        return Invalid(
+                            sourcePath,
+                            mainHookField,
+                            $"大小写与 plan 证据不一致：真实写法是「{NormalizeTargetForCompare(caseHit.Target)}」；"
+                            + "运行期 MethodResolver 区分大小写，mainHook 也必须用真实大小写。",
+                            BuildMainHookExample(points));
+                    }
+                }
             }
 
             if (hit is null)
@@ -426,6 +475,23 @@ public static class TuningApplier
 
             hit.IsPrimary = true;
             mainHookPointId = hit.Id;
+
+            // 主朗读点如果只有“没有文本参数”的钩子，生成物会全部停在缓冲、没有 SpeechGate.Say，
+            // 只能靠 0.3s 轮询兜底——明确告警，避免用户以为直读已生效。
+            var hitDescription = hit.Description ?? string.Empty;
+            var hitSignatureIndex = hitDescription.IndexOf(CecilSignatureMarker, StringComparison.Ordinal);
+            if (hitSignatureIndex >= 0)
+            {
+                var hitSignature = hitDescription[(hitSignatureIndex + CecilSignatureMarker.Length)..].Trim();
+                var looksLikeTextChannel = hitSignature.Contains("System.String", StringComparison.Ordinal);
+                if (!looksLikeTextChannel)
+                {
+                    warnings.Add(
+                        $"mainHook 指向的补丁点「{hit.Id}」没有 string 形参（只有实例字段/选项等证据）；"
+                        + "如果生成器只能把它做成“缓冲后再读”，直读可能不生效、只剩轮询兜底，"
+                        + "建议换成带 text 参数的钩子（例如 hook-001）。");
+                }
+            }
         }
 
         var appliedPlan = ClonePlan(plan, points);
@@ -465,6 +531,25 @@ public static class TuningApplier
             + ",\"signature\":" + signatureJson + "}]}";
     }
 
+    private static string BuildSignatureFixExample(
+        PatchPoint? planPoint,
+        string target,
+        string? evidenceSignature,
+        string fallbackSignature,
+        IReadOnlyDictionary<string, string> knownSignatures)
+    {
+        if (planPoint is null)
+        {
+            return BuildHookExample(target, knownSignatures);
+        }
+
+        // 同一个 Target 在 plan 里已有点：示例必须带上 dropPoints，否则照抄会立刻撞“重复 Target”。
+        return BuildDropAndAddExample(
+            planPoint.Id,
+            NormalizeTargetForCompare(target),
+            evidenceSignature ?? fallbackSignature);
+    }
+
     private static string BuildMainHookExample(IReadOnlyList<PatchPoint> points)
     {
         var first = points.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p.Id));
@@ -476,7 +561,8 @@ public static class TuningApplier
     /// <summary>
     /// Target 比较归一化：去掉真实 plan 里常见的程序集前缀
     /// （如 <c>Assembly-CSharp.dll!/UIText:PushButton</c> 或 <c>[Assembly-CSharp.dll] UIText:PushButton</c>），
-    /// 只比较「类型:方法」本体；比较方调用 <see cref="TargetsEqual"/>（OrdinalIgnoreCase）。
+    /// 只比较「类型:方法」本体；比较方调用 <see cref="TargetsEqual"/>（Ordinal，大小写必须与证据一致，
+    /// 因为生成工程的 MethodResolver 用 Ordinal 解析）。
     /// </summary>
     private static string NormalizeTargetForCompare(string? target)
     {
@@ -501,7 +587,8 @@ public static class TuningApplier
             }
         }
 
-        return value;
+        // 统一写法：tuning 与示例用单冒号 `Type:Method`；Cecil 描述里可能是 `Type::Method`。
+        return value.Replace("::", ":", StringComparison.Ordinal);
     }
 
     private static bool TargetsEqual(string? left, string? right)
@@ -510,7 +597,7 @@ public static class TuningApplier
         var normalizedRight = NormalizeTargetForCompare(right);
         return normalizedLeft.Length > 0
             && normalizedRight.Length > 0
-            && string.Equals(normalizedLeft, normalizedRight, StringComparison.OrdinalIgnoreCase);
+            && string.Equals(normalizedLeft, normalizedRight, StringComparison.Ordinal);
     }
 
     private static string SourcePathFor(string? slug)
@@ -572,6 +659,14 @@ public static class TuningApplier
             && TryGetKnownSignature(knownSignatures, target, out var evidenceSignature))
         {
             return BuildHookExampleJson(target, evidenceSignature);
+        }
+
+        // 证据签名表里没有这个 target 时，也选一个真实有签名的证据方法做示例，
+        // 保证「修正示例」照抄可用（而不是给不存在的占位目标）。
+        if (knownSignatures is { Count: > 0 })
+        {
+            var firstSignature = knownSignatures.First();
+            return BuildHookExampleJson(firstSignature.Key, firstSignature.Value);
         }
 
         if (string.IsNullOrWhiteSpace(target) && knownSignatures is { Count: > 0 })

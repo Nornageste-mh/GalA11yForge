@@ -1,0 +1,3 @@
+错误 [E_ARG_INVALID]：路径里的环境变量没有展开（--workspace %GALA11Y_NO_SUCH_VAR%\ws）。
+建议：环境变量不存在时 %VAR% 会原样保留；请检查变量名，或直接写绝对路径。
+

@@ -1,0 +1,5 @@
+错误 [E_DEPENDENCY_MISSING]：找不到 BepInEx 5.4.23.5 离线包。
+建议：把 BepInEx_win_x64_5.4.23.5.zip 放进工作区缓存或 forge.exe 旁边的 bepinex\ 目录，或用 --bepinex <zip> 指定路径。
+
+EXIT=3
+CMD="%USERPROFILE%\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Cli\bin\Release\net8.0\forge.exe" build --game "%USERPROFILE%\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\out\iteration-e2e\games\fivedays" --workspace "%USERPROFILE%\AppData\Local\Temp\ga-r5-ws" --force

@@ -1,0 +1,13 @@
+[完成] 分析完成：50 个文本候选（高 3 / 中 47 / 低 0）。
+  引擎：unity_mono 6000.0.49f1（64 位，置信度 95%）
+  覆盖：4 条 / 未覆盖 5 条 / 人工待办 4 条 / 未验证 6 条
+    tc-001 dialogue 95 分  assembly:Assembly-CSharp.dll!/UIText::AnimateText
+    tc-002 dialogue 95 分  assembly:Assembly-CSharp.dll!/UIText::DOText
+    tc-003 choice 70 分  assembly:Assembly-CSharp.dll!/UIText::Choice
+    tc-006 dialogue 65 分  assembly:Assembly-CSharp.dll!/UIText::PushButton
+    tc-007 choice 65 分  assembly:Assembly-CSharp.dll!/UIText::<Choice>g__Q|228_1
+    tc-008 choice 65 分  assembly:Assembly-CSharp.dll!/UIText::ChoiceCo
+    tc-009 choice 65 分  assembly:Assembly-CSharp.dll!/UIText::SetSelectionNextFrame
+    tc-010 choice 65 分  assembly:Assembly-CSharp.dll!/UIText::<Choice>g__Loc|228_0
+  输出：C:\Users\user\AppData\Local\Temp\ga-r5-ws\games\fivedays\01-analyze\analysis.json
+

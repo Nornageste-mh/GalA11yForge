@@ -1,0 +1,14 @@
+[完成] 环境检查通过。
+  workspace: C:\Users\user\AppData\Local\Temp\ga-r5-ws
+  toolVersion: 0.2.87.0
+  通过 dotnet-runtime：当前运行时 8.0.11；要求 .NET 8 或更高。
+  通过 workspace：工作区可写：C:\Users\user\AppData\Local\Temp\ga-r5-ws
+  通过 adapters：内置适配器 3 个（unity_mono、unity_il2cpp、renpy）；未找到适配器注册表：C:\Users\user\AppData\Local\Temp\ga-r5-ws\adapters\adapter.json。
+  通过 reports：报告目录：C:\Users\user\AppData\Local\Temp\ga-r5-ws\reports；flow 日志：C:\Users\user\AppData\Local\Temp\ga-r5-ws\reports\flow.jsonl
+  通过 ghidra：可选：已找到 Ghidra 12.1.4（D:\ghidra_12.1.4_PUBLIC，来源 env:GHIDRA_INSTALL_DIR）。
+  未检出 bepinex-bundle：可选：未找到 BepInEx 5.4.23.5 zip；Mono 的 build/install 需要它。把它放到工作区、forge.exe 旁的 bepinex\ 目录，或用 --bepinex <zip> 指定。
+  未检出 bepinex6-bundle：可选：未找到 BepInEx 6.0.0-be.788 zip；IL2CPP 的 install 需要它。把它放到工作区、forge.exe 旁的 bepinex6\ 目录，或用 --bepinex <zip> 指定。
+  未检出 japanese-voice：可选：系统没有日语语音；日语台词会被按中文/英文念，或读不出来。可在 Windows 设置里的“时间和语言 → 语音”安装日语语音后重试。
+  通过 speech-backend：Tolk：没有（未找到 Tolk.dll；Tolk 后端不可用。）；NVDA：没有（NVDA 进程运行中，但未找到 nvdaControllerClient*.dll。）；争渡：可用（争渡进程运行中，且找到 ZDSRAPI DLL。）；SAPI5：可用（注册表中共找到 5 个 SAPI voice token（未校验语言与音质）。）（只读探测：进程、DLL 与注册表；不加载、不实际发声。与 forge verify 的 e-01 口径一致。）
+  未检出 framework-source：可选：没有找到 Framework 源；发布包用户不需要它（Framework 已随发布 zip 分发）。源码开发时可用 GALA11Y_FRAMEWORK_DIR 指定。
+

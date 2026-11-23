@@ -4,7 +4,7 @@
 - 时间：2026-11-22（Asia/Shanghai）
 - 结果：total=926 passed=926 failed=0 exit=0
 - 原始日志：full-test-suite-0.2.87.log（本目录）
-- 注：本机 clone 根已放置 Framework/（84 文件，来自 D:\DSHWorkBase\Framework，未入库），UnityMono 两条真实生成测试因此通过。
+- 注：本机 clone 根已放置 Framework/（83 文件，来自 D:\DSHWorkBase\Framework，未入库），UnityMono 两条真实生成测试因此通过。
 
 
 ## 修复轮（T18–T21，2026-11-22 15:00 后）
@@ -50,3 +50,11 @@
 - 代码基线：commit `528b145`（在 `694d471`、`5df696f`、`7e89750` 之上）。
 - 发布包：`releases/v0.2.87/GalA11yForge-v0.2.87-win-x64.zip` = 129,778,254B、SHA256 `DE4FEDBE4FE37803E850A440C0BC68E6EE538EDBB98F6B4A2811E8CDEDA8C054`；`app/forge.exe` = `9275664086A463AFD7E5423E2EDBC81A98DF847F2A528607D1765DBD3C327D41`，`gui/Forge.Gui.exe` = `07EBDB4AFF337FACEC7ADCA227E6197F0E5DE91EF14EBF76D125362CAAC4FD92`。
 - CLI 黑盒证据：`docs/iteration/evidence/tuning-loop-fix7/`（clone exe，17/17 PASS）与 `docs/iteration/evidence/tuning-loop-fix7-pkg/`（发布包 exe；REPAIR 命令可执行并修好坏工程、空参数签名被拒、完整签名被接受、junction 被拒、`%TEMP%` 展开、模板文案 OK）。
+
+## 修复轮 5（critic round5 收口，2026-11-23 11:00 后）
+
+- 触发：`tmp/critic/round5/REPORT.md`（判决 fail；P0=0、P1×3、P2×7）。
+- 变更：`addHooks.target` 大小写严格匹配证据（Ordinal）并报真实写法；签名解析改用 `完整签名（Cecil）：` 标记、签名与证据核对、示例带 dropPoints 可直接照抄；REPAIR cmd 变量映射补全、人读版问题按 P0 优先排序；未定义 `%VAR%` 报参数错误；doctor 改用 `WindowsEnvironmentProbe` 与 verify 同口径；mainHook 无文本参数告警；verify “通过但有跳过项”→ “未完全验证（跳过不等于通过）”；docs/18 与发布 README 口径统一。
+- 复跑：`dotnet build src\GalA11yForge.sln -c Release -warnaserror` → 0 警告 0 错误；`dotnet test src\GalA11yForge.sln -c Release --no-build` → **987/987 通过、0 失败、0 跳过**（Core 229、Verify 100、Gui 210、UnityMono 44、Generators 80、Detection 30、Ghidra 72、Cli 40、Il2Cpp 56、Build 82、Renpy 44）；日志 `full-test-suite-0.2.87-fix8.log`。
+- 新增回归：大小写绕过拒绝、mainHook 无文本告警、签名错误示例带 dropPoints、`RepairBrief` 命令前缀/排序、`%VAR%` 未定义报错、junction（既有）等。
+- CLI 黑盒证据：`docs/iteration/evidence/tuning-loop-round5/`（clone exe，17/17 PASS）。

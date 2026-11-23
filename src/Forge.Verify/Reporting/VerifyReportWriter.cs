@@ -277,7 +277,7 @@ public sealed class VerifyReportWriter
     private static string OverallText(string? overall) => overall switch
     {
         VerifyOverall.Pass => "通过（离线检查全部通过）",
-        VerifyOverall.PassWithSkips => "通过但有跳过项（见未验证项）",
+        VerifyOverall.PassWithSkips => "未完全验证（有跳过项，见未验证项；跳过不等于通过）",
         VerifyOverall.Partial => "部分通过（存在非 P0 失败）",
         VerifyOverall.Fail => "未通过",
         _ => $"未知（{overall}）",

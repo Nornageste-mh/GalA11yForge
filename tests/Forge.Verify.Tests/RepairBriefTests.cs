@@ -907,6 +907,9 @@ public sealed class RepairBriefTests
         var markdown = RepairBriefBuilder.ToMarkdown(brief);
         Assert.Contains("PowerShell", markdown, StringComparison.Ordinal);
         Assert.Contains("cmd", markdown, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("%USERPROFILE%", markdown, StringComparison.Ordinal);
+        Assert.Contains("%LOCALAPPDATA%", markdown, StringComparison.Ordinal);
+        Assert.Contains("%TEMP%", markdown, StringComparison.Ordinal);
     }
 
     /// <summary>临时工作区 + 游戏目录，按 CLI 的落盘约定写阶段产物（games/&lt;slug&gt;/0X-stage/xxx.json）。</summary>

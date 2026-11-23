@@ -107,7 +107,8 @@ public static class RepairBriefBuilder
         builder.AppendLine("- 摘要：" + brief.Summary);
         builder.AppendLine();
         builder.AppendLine("> 命令写法：PowerShell。命令前缀 `& \"路径\"` 表示直接调用该 forge.exe，整行可直接复制执行；");
-        builder.AppendLine("> cmd 用户请把 `& \"路径\"` 换成该 exe 的路径（不含 `& `），或先 cd 到发布包根目录、用 `.\\app\\forge.exe` 替换前缀。");
+        builder.AppendLine("> cmd 用户：把前缀 `& \"路径\"` 换成不带 `& ` 的 exe 路径（例如 cd 到发布包根目录后用 `.\\app\\forge.exe`），");
+        builder.AppendLine("> 并把参数里的 `$env:USERPROFILE` 换成 `%USERPROFILE%`、`$env:LOCALAPPDATA` 换成 `%LOCALAPPDATA%`、`$env:TEMP` 换成 `%TEMP%`。");
         builder.AppendLine();
 
         if (brief.Problems.Count == 0)
@@ -121,9 +122,12 @@ public static class RepairBriefBuilder
         {
             builder.AppendLine("## 问题（" + brief.Problems.Count.ToString(CultureInfo.InvariantCulture) + " 个）");
             builder.AppendLine();
-            for (var i = 0; i < brief.Problems.Count; i++)
+            var orderedProblems = brief.Problems
+                .OrderBy(problem => SeverityRank(problem.Severity))
+                .ToList();
+            for (var i = 0; i < orderedProblems.Count; i++)
             {
-                var problem = brief.Problems[i];
+                var problem = orderedProblems[i];
                 builder.AppendLine("### " + (i + 1).ToString(CultureInfo.InvariantCulture) + ". [" + problem.Severity + "] " + problem.Title);
                 builder.AppendLine();
                 builder.AppendLine("- 问题 id：" + problem.Id);
@@ -2244,6 +2248,15 @@ public static class RepairBriefBuilder
     }
 
     private static string Quote(string value) => "\"" + value.Replace("\"", string.Empty, StringComparison.Ordinal) + "\"";
+
+    /// <summary>人读版里按严重度排序（P0 最先），方便一眼看到真正的阻断点。</summary>
+    private static int SeverityRank(string? severity) => severity?.ToUpperInvariant() switch
+    {
+        "P0" => 0,
+        "P1" => 1,
+        "P2" => 2,
+        _ => 3,
+    };
 
     /// <summary>
     /// 命令前缀：能定位到当前 forge.exe 时写成 `&amp; "C:\...\forge.exe"`（PowerShell 可直接执行，用户目录用

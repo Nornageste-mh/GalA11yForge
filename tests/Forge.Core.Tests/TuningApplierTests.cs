@@ -554,7 +554,8 @@ public sealed class TuningApplierTests
 
         Assert.False(result.Ok);
         Assert.Equal("E_PROFILE_INVALID", result.Error!.Code);
-        Assert.Contains("pp-001", result.Error.Message);
+        Assert.Contains("大小写", result.Error.Message);
+        Assert.Contains("真实写法是「UIText:PushButton」", result.Error.Message);
     }
 
     [Fact]
@@ -863,5 +864,77 @@ public sealed class TuningApplierTests
 
         Assert.False(result.Ok);
         Assert.Contains("System.Void Game.Text:SetText(System.String text)", result.Error!.Message);
+    }
+
+    [Fact]
+    public void Apply_MainHookByTarget_LowercaseCaseMismatch_ReturnsProfileError()
+    {
+        var plan = TestData.Plan();
+        plan.PatchPoints[0].Target = "UIText:PushButton";
+        var tuning = new TuningDocument
+        {
+            MainHook = new TuningMainHook { Target = "uitext:pushbutton" },
+        };
+
+        var result = TuningApplier.Apply(plan, tuning, "sample-game");
+
+        Assert.False(result.Ok);
+        Assert.Equal("E_PROFILE_INVALID", result.Error!.Code);
+        Assert.Contains("大小写", result.Error.Message);
+        Assert.Contains("UIText:PushButton", result.Error.Message);
+    }
+
+    [Fact]
+    public void Apply_MainHookToChoicePointWithoutTextParameter_AddsPollingFallbackWarning()
+    {
+        var plan = TestData.Plan();
+        plan.PatchPoints.Add(new PatchPoint
+        {
+            Id = "hook-003",
+            Kind = PatchPointKind.Hook,
+            Target = "Game.Choice::ShowOption",
+            Confidence = 0.8,
+            Description = TuningApplier.CecilSignaturePrefix
+                + "System.Void Game.Choice::ShowOption(System.Int32 index)",
+        });
+        var tuning = new TuningDocument
+        {
+            MainHook = new TuningMainHook { PointId = "hook-003" },
+        };
+
+        var result = TuningApplier.Apply(plan, tuning, "sample-game");
+
+        Assert.True(result.Ok);
+        Assert.Contains(result.Value!.Warnings, w => w.Contains("轮询兜底"));
+    }
+
+    [Fact]
+    public void Apply_AddHooks_SignatureMismatchForPlanTarget_ExampleDropsPlanPointFirst()
+    {
+        var plan = TestData.Plan();
+        var tuning = new TuningDocument
+        {
+            AddHooks = new List<TuningHook>
+            {
+                Hook("DialogueManager:ShowText", "System.Void DialogueManager::ShowText()"),
+            },
+        };
+        var knownSignatures = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["DialogueManager:ShowText"] = "System.Void DialogueManager::ShowText(System.String text)",
+        };
+
+        var result = TuningApplier.Apply(
+            plan,
+            tuning,
+            "sample-game",
+            new[] { "DialogueManager:ShowText" },
+            allowMissingTargets: false,
+            knownMethodSignatures: knownSignatures);
+
+        Assert.False(result.Ok);
+        Assert.Equal("E_PROFILE_INVALID", result.Error!.Code);
+        Assert.Contains("dropPoints", result.Error.Message);
+        Assert.Contains("pp-001", result.Error.Message);
     }
 }

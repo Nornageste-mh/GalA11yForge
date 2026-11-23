@@ -9,6 +9,8 @@ using GalA11yForge.Core.Tools;
 using GalA11yForge.Core.Workspaces;
 using GalA11yForge.Detection;
 using GalA11yForge.Detection.Fingerprints;
+using GalA11yForge.Verify;
+using GalA11yForge.Verify.Models;
 
 namespace GalA11yForge.Cli;
 
@@ -550,38 +552,72 @@ public static class CliApplication
                 : "可选：系统没有日语语音；日语台词会被按中文/英文念，或读不出来。可在 Windows 设置里的“时间和语言 → 语音”安装日语语音后重试。",
         });
 
-        // 0.2.87：语音后端检查。VoiceProbe 只看“系统有哪些语音”，
-        // Tolk/NVDA/争渡是随游戏加载的 DLL，只能查文件是否存在（不加载、不探测运行状态）。
-        var speechRoots = new List<string> { workspace.RootPath, AppContext.BaseDirectory };
-        var speechProcessDirectory = Path.GetDirectoryName(Environment.ProcessPath);
-        if (!string.IsNullOrWhiteSpace(speechProcessDirectory))
+        // 0.2.87 round5：doctor 与 verify 统一用 WindowsEnvironmentProbe（进程 + DLL + 注册表），
+        // 避免 doctor 报“争渡：没有”而 verify e-01 报“争渡：可用”。
+        var probeDirectory = !string.IsNullOrWhiteSpace(options.GamePath)
+            ? options.GamePath!
+            : workspace.RootPath;
+        EnvironmentSnapshot? speechSnapshot = null;
+        try
         {
-            speechRoots.Add(speechProcessDirectory!);
+            speechSnapshot = new WindowsEnvironmentProbe()
+                .ProbeAsync(probeDirectory)
+                .GetAwaiter()
+                .GetResult();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            speechSnapshot = null;
         }
 
-        if (!string.IsNullOrWhiteSpace(options.SpeechRuntimePath))
+        string speechDetail;
+        bool speechBackendAvailable;
+        if (speechSnapshot is not null)
         {
-            try
+            speechBackendAvailable = speechSnapshot.AnyAvailable;
+            speechDetail = string.Join(
+                "；",
+                speechSnapshot.Backends.Select(backend =>
+                    backend.DisplayName + "："
+                    + (backend.Available == true ? "可用" : backend.Available == false ? "没有" : "无法判断")
+                    + (string.IsNullOrWhiteSpace(backend.Fact) ? string.Empty : "（" + backend.Fact + "）")))
+                + "（只读探测：进程、DLL 与注册表；不加载、不实际发声。与 forge verify 的 e-01 口径一致。）";
+        }
+        else
+        {
+            var speechRoots = new List<string> { workspace.RootPath, AppContext.BaseDirectory };
+            var speechProcessDirectory = Path.GetDirectoryName(Environment.ProcessPath);
+            if (!string.IsNullOrWhiteSpace(speechProcessDirectory))
             {
-                speechRoots.Add(Path.GetFullPath(options.SpeechRuntimePath));
+                speechRoots.Add(speechProcessDirectory!);
             }
-            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+
+            if (!string.IsNullOrWhiteSpace(options.SpeechRuntimePath))
             {
-                speechRoots.Add(options.SpeechRuntimePath!);
+                try
+                {
+                    speechRoots.Add(Path.GetFullPath(options.SpeechRuntimePath));
+                }
+                catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+                {
+                    speechRoots.Add(options.SpeechRuntimePath!);
+                }
             }
+
+            var tolk = FindFirstFile(speechRoots, "Tolk.dll");
+            var nvda = FindFirstFile(speechRoots, "nvdaControllerClient*.dll");
+            var zdsr = FindFirstFile(speechRoots, "ZDSRAPI*.dll");
+            var sapiCount = voices.AllVoices.Count;
+            speechBackendAvailable = tolk is not null || nvda is not null || zdsr is not null || sapiCount > 0;
+            speechDetail = DescribeSpeechBackends(tolk, nvda, zdsr, sapiCount)
+                + "（只查文件是否在场，未加载、未实际发声验证。）";
         }
 
-        var tolk = FindFirstFile(speechRoots, "Tolk.dll");
-        var nvda = FindFirstFile(speechRoots, "nvdaControllerClient*.dll");
-        var zdsr = FindFirstFile(speechRoots, "ZDSRAPI*.dll");
-        var sapiCount = voices.AllVoices.Count;
-        var speechBackendAvailable = tolk is not null || nvda is not null || zdsr is not null || sapiCount > 0;
         report.Checks.Add(new DoctorCheck
         {
             Name = "speech-backend",
             Passed = speechBackendAvailable,
-            Detail = $"{DescribeSpeechBackends(tolk, nvda, zdsr, sapiCount)}"
-                + "（只查文件是否在场，未加载、未实际发声验证。）"
+            Detail = speechDetail
                 + (speechBackendAvailable
                     ? string.Empty
                     : " 都没有：先装 NVDA（或争渡），或把 Tolk.dll / nvdaControllerClient64.dll 放进 --speech-runtime 目录。"),

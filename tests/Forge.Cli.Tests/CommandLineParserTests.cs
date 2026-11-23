@@ -13,6 +13,16 @@ public sealed class CommandLineParserTests
         Assert.Equal(Environment.ExpandEnvironmentVariables(@"%TEMP%\ws-dir"), parsed.Options.WorkspacePath);
     }
     [Fact]
+    public void UndefinedEnvironmentVariableInPath_ReturnsArgumentError()
+    {
+        var parsed = CommandLineParser.Parse(["plan", "--workspace", @"%GALA11Y_UNDEFINED_VAR%\ws"]);
+
+        Assert.NotNull(parsed.Error);
+        Assert.Equal("E_ARG_INVALID", parsed.Error!.Code);
+        Assert.Contains("环境变量没有展开", parsed.Error.Message);
+    }
+
+    [Fact]
     public void ParsesReuseFlagOnBuild()
     {
         var parsed = CommandLineParser.Parse(["build", "--game", @"C:\games\demo", "--reuse"]);
