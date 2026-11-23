@@ -99,4 +99,24 @@ public sealed class DiagnoseAndDoctorTests : IDisposable
         Assert.Contains("backup/generate-edits", text);
         Assert.Contains("generate 没有 --reuse", text);
     }
+
+    [Fact]
+    public async Task Diagnose_RepairMarkdown_UsesResolvedExecutablePrefix()
+    {
+        // R6-04：发布包里的 exe 可能被改名（不一定叫 forge.exe）。只要能定位到真实 exe，
+        // REPAIR.md 里的命令前缀就要跟它一致，而不是固定的裸 forge。
+        Directory.CreateDirectory(Path.Combine(_root, "games", "demo"));
+        var fakeExecutable = Path.Combine(_root, "tools", "forge2.exe");
+        Directory.CreateDirectory(Path.GetDirectoryName(fakeExecutable)!);
+        File.WriteAllText(fakeExecutable, "stub");
+        var stdout = new StringWriter();
+        var stderr = new StringWriter();
+
+        var options = new CliOptions { Command = CliCommand.Diagnose, WorkspacePath = _root };
+        var exitCode = await DiagnoseCommand.RunAsync(options, stdout, stderr, fakeExecutable);
+
+        Assert.Contains(exitCode, new[] { ExitCodes.Success, ExitCodes.PartialSuccess });
+        var markdown = File.ReadAllText(Path.Combine(_root, "reports", "demo", "REPAIR.md"));
+        Assert.Contains("forge2.exe", markdown);
+    }
 }

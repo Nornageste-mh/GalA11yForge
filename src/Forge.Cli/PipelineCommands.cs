@@ -1634,10 +1634,10 @@ internal static class PipelineCommands
     /// <summary>
     /// 从分析结果提取“真实发现过”的方法 Target 与完整 Cecil 签名（例如 candidate.Source =
     /// <c>assembly:Assembly-CSharp.dll!/UIText::AnimateText</c> → <c>UIText:AnimateText</c>；
-    /// Evidence 里以「签名：[程序集] 完整签名」开头的行提供参数表）。
+    /// Evidence 里以「签名：」开头的行提供参数表；也接受 <c>[Assembly-CSharp.dll] </c> 方括号前缀）。
     /// 用于 addHooks 存在性与签名校验，防止填一个不存在/参数不对的方法后全链路报成功。
     /// </summary>
-    private static (IReadOnlyCollection<string> Targets, IReadOnlyDictionary<string, string> Signatures) BuildKnownMethods(
+    internal static (IReadOnlyCollection<string> Targets, IReadOnlyDictionary<string, string> Signatures) BuildKnownMethods(
         AnalysisReport analysis)
     {
         var targets = new List<string>();
@@ -1651,6 +1651,7 @@ internal static class PipelineCommands
                 source = source[(separator + 2)..];
             }
 
+            source = StripBracketAssemblyPrefix(source);
             if (!source.Contains(':', StringComparison.Ordinal))
             {
                 continue;
@@ -1669,8 +1670,23 @@ internal static class PipelineCommands
         return (targets.Distinct(StringComparer.OrdinalIgnoreCase).ToList(), signatures);
     }
 
-    /// <summary>从候选证据里取「签名：[程序集] 完整签名」的签名部分（去掉程序集前缀）。</summary>
-    private static string ExtractCecilSignature(IEnumerable<string>? evidence)
+    private static string StripBracketAssemblyPrefix(string source)
+    {
+        var value = source.Trim();
+        if (value.StartsWith('['))
+        {
+            var close = value.IndexOf(']');
+            if (close >= 0)
+            {
+                value = value[(close + 1)..].Trim();
+            }
+        }
+
+        return value;
+    }
+
+    /// <summary>从候选证据里取「签名：[程序集] 完整签名」的纯签名（去掉程序集前缀与签名后的散文）。</summary>
+    internal static string ExtractCecilSignature(IEnumerable<string>? evidence)
     {
         if (evidence is null)
         {
@@ -1679,23 +1695,22 @@ internal static class PipelineCommands
 
         foreach (var item in evidence)
         {
-            if (string.IsNullOrWhiteSpace(item)
-                || !item.StartsWith("签名：", StringComparison.Ordinal))
+            if (string.IsNullOrWhiteSpace(item))
             {
                 continue;
             }
 
-            var signature = item["签名：".Length..].Trim();
-            if (signature.StartsWith("[", StringComparison.Ordinal))
+            if (!item.StartsWith("签名：", StringComparison.Ordinal)
+                && !item.Contains("完整签名（Cecil）：", StringComparison.Ordinal))
             {
-                var close = signature.IndexOf(']');
-                if (close >= 0)
-                {
-                    signature = signature[(close + 1)..].Trim();
-                }
+                continue;
             }
 
-            return signature;
+            var signature = TuningApplier.ExtractCecilSignature(item);
+            if (signature.Length > 0)
+            {
+                return signature;
+            }
         }
 
         return string.Empty;
@@ -1716,12 +1731,41 @@ internal static class PipelineCommands
         Directory.CreateDirectory(directory);
         var path = Path.Combine(directory, "plan.json");
         var node = JsonSerializer.SerializeToNode(plan, ForgeJson.Options) as JsonObject ?? new JsonObject();
+        AddPatchPointSignatures(node);
+
         if (tuning is not null)
         {
             node["tuning"] = JsonSerializer.SerializeToNode(tuning, ForgeJson.Options);
         }
 
         File.WriteAllText(path, node.ToJsonString(ForgeJson.Options), new UTF8Encoding(false));
+    }
+
+    /// <summary>
+    /// 让“照抄 plan.json 的 signature”成为可执行的指引：补丁点描述里的「完整签名（Cecil）」
+    /// 提取成纯 Cecil 签名（去程序集前缀、去「依据：」等散文）后作为附加字段写出，旧读者忽略。
+    /// </summary>
+    internal static void AddPatchPointSignatures(JsonObject planNode)
+    {
+        if (planNode["patchPoints"] is not JsonArray patchPoints)
+        {
+            return;
+        }
+
+        foreach (var point in patchPoints)
+        {
+            if (point is not JsonObject pointNode)
+            {
+                continue;
+            }
+
+            var description = pointNode["description"]?.GetValue<string>();
+            var signature = TuningApplier.ExtractCecilSignature(description);
+            if (signature.Length > 0)
+            {
+                pointNode["signature"] = signature;
+            }
+        }
     }
 
     /// <summary>

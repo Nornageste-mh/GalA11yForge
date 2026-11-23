@@ -662,8 +662,12 @@ public sealed class TuningApplierTests
         var result = TuningApplier.Apply(plan, tuning, "sample-game");
 
         Assert.False(result.Ok);
-        Assert.Contains("{\"dropPoints\":[\"pp-002\"]}", result.Error!.Message);
+        // 示例必须是“原样粘贴就能通过”的完整 tuning JSON：唯一钩子被删时改成 drop+add 同 Target。
+        Assert.Contains("{\"dropPoints\":[\"pp-002\"]", result.Error!.Message);
+        Assert.Contains("addHooks", result.Error.Message);
         Assert.DoesNotContain("pp-001", result.Error.Message);
+        var example = ExtractExample(result);
+        ApplyExample(plan, example);
     }
 
     [Fact]
@@ -936,5 +940,281 @@ public sealed class TuningApplierTests
         Assert.Equal("E_PROFILE_INVALID", result.Error!.Code);
         Assert.Contains("dropPoints", result.Error.Message);
         Assert.Contains("pp-001", result.Error.Message);
+    }
+
+    // ---------- R6-01：签名比较两边剥离 [程序集] 前缀、只提取第一个纯 Cecil 签名、拒绝尾随垃圾 ----------
+
+    private static PatchPlan PlanWithProseCecilEvidence()
+    {
+        var plan = TestData.Plan();
+        plan.PatchPoints[0] = new PatchPoint
+        {
+            Id = "hook-001",
+            Kind = PatchPointKind.Hook,
+            Target = "Assembly-CSharp.dll!/UIText::AnimateText",
+            CandidateId = "tc-001",
+            Confidence = 0.86,
+            Description = "tuning.json 指定。完整签名（Cecil）：[Assembly-CSharp.dll] "
+                + "System.Void UIText::AnimateText(TMPro.TextMeshProUGUI targetText, System.String text)。"
+                + "依据：候选 tc-001（0.2.83）。 类型文本字段：targetText, text",
+        };
+        plan.PatchPoints.Add(new PatchPoint
+        {
+            Id = "hook-002",
+            Kind = PatchPointKind.Hook,
+            Target = "UIText::AdvanceOnClick",
+            CandidateId = "tc-002",
+            Confidence = 0.6,
+            Description = "点击推进（没有签名证据）",
+        });
+        return plan;
+    }
+
+    private static Dictionary<string, string> ProseEvidenceSignatures() => new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["UIText:AnimateText"] = "[Assembly-CSharp.dll] "
+            + "System.Void UIText::AnimateText(TMPro.TextMeshProUGUI targetText, System.String text)。"
+            + "依据：候选 tc-001（0.2.83）。 类型文本字段：targetText, text",
+        ["UIText:Extra"] = "System.Void UIText::Extra(System.String text)",
+    };
+
+    private static string[] KnownCecilTargets() => new[]
+    {
+        "UIText:AnimateText",
+        "UIText:AdvanceOnClick",
+        "UIText:Extra",
+    };
+
+    private const string PureAnimateTextSignature =
+        "System.Void UIText::AnimateText(TMPro.TextMeshProUGUI targetText, System.String text)";
+
+    private static string ExtractExample(ForgeResult<TuningApplication> result)
+    {
+        var message = result.Error?.Message ?? string.Empty;
+        const string marker = "修正示例：";
+        var index = message.IndexOf(marker, StringComparison.Ordinal);
+        Assert.True(index >= 0, "错误消息里没有修正示例：" + message);
+        return message[(index + marker.Length)..].Trim();
+    }
+
+    private static TuningApplication ApplyExample(
+        PatchPlan plan,
+        string exampleJson,
+        IReadOnlyCollection<string>? knownTargets = null,
+        IReadOnlyDictionary<string, string>? knownSignatures = null)
+    {
+        var tuning = ForgeJson.Deserialize<TuningDocument>(exampleJson);
+        Assert.NotNull(tuning);
+        var result = TuningApplier.Apply(
+            plan,
+            tuning!,
+            "sample-game",
+            knownTargets,
+            allowMissingTargets: false,
+            knownMethodSignatures: knownSignatures);
+        Assert.True(result.Ok, $"修正示例不能原样通过：{exampleJson}；{result.Error}");
+        return result.Value!;
+    }
+
+    [Fact]
+    public void Apply_BareSignature_WithPrefixedProseEvidence_IsAccepted()
+    {
+        var plan = PlanWithProseCecilEvidence();
+        var tuning = new TuningDocument
+        {
+            DropPoints = new List<string> { "hook-001" },
+            AddHooks = new List<TuningHook>
+            {
+                new() { Target = "UIText:AnimateText", Signature = PureAnimateTextSignature },
+            },
+        };
+
+        var result = TuningApplier.Apply(
+            plan,
+            tuning,
+            "sample-game",
+            KnownCecilTargets(),
+            allowMissingTargets: false,
+            knownMethodSignatures: ProseEvidenceSignatures());
+
+        Assert.True(result.Ok, result.Error?.Message);
+        Assert.Contains(
+            result.Value!.AppliedPlan!.PatchPoints,
+            point => point.Id == "tuning_001" && point.Target == "UIText:AnimateText");
+    }
+
+    [Fact]
+    public void Apply_UserSignatureWithAssemblyPrefix_IsAccepted()
+    {
+        var plan = PlanWithProseCecilEvidence();
+        var tuning = new TuningDocument
+        {
+            DropPoints = new List<string> { "hook-001" },
+            AddHooks = new List<TuningHook>
+            {
+                new()
+                {
+                    Target = "UIText:AnimateText",
+                    Signature = "[Assembly-CSharp.dll] " + PureAnimateTextSignature,
+                },
+            },
+        };
+
+        var result = TuningApplier.Apply(
+            plan,
+            tuning,
+            "sample-game",
+            KnownCecilTargets(),
+            allowMissingTargets: false,
+            knownMethodSignatures: ProseEvidenceSignatures());
+
+        Assert.True(result.Ok, result.Error?.Message);
+    }
+
+    [Fact]
+    public void Apply_SignatureWithTrailingGarbage_ReturnsProfileError()
+    {
+        var plan = PlanWithProseCecilEvidence();
+        var tuning = new TuningDocument
+        {
+            AddHooks = new List<TuningHook>
+            {
+                new()
+                {
+                    Target = "UIText:AnimateText",
+                    Signature = PureAnimateTextSignature + " GARBAGE",
+                },
+            },
+        };
+
+        var result = TuningApplier.Apply(
+            plan,
+            tuning,
+            "sample-game",
+            KnownCecilTargets(),
+            allowMissingTargets: false,
+            knownMethodSignatures: ProseEvidenceSignatures());
+
+        Assert.False(result.Ok);
+        Assert.Equal("E_PROFILE_INVALID", result.Error!.Code);
+        Assert.Contains("signature", result.Error.Message);
+        Assert.Contains("只允许空白", result.Error.Message);
+        Assert.Contains("GARBAGE", result.Error.Message);
+    }
+
+    [Fact]
+    public void Apply_SignatureMismatch_ErrorShowsPureSignatureOnly()
+    {
+        var plan = PlanWithProseCecilEvidence();
+        var tuning = new TuningDocument
+        {
+            AddHooks = new List<TuningHook>
+            {
+                new() { Target = "UIText:AnimateText", Signature = "System.Void UIText::AnimateText()" },
+            },
+        };
+
+        var result = TuningApplier.Apply(
+            plan,
+            tuning,
+            "sample-game",
+            KnownCecilTargets(),
+            allowMissingTargets: false,
+            knownMethodSignatures: ProseEvidenceSignatures());
+
+        Assert.False(result.Ok);
+        Assert.Contains(PureAnimateTextSignature, result.Error!.Message);
+        Assert.DoesNotContain("[Assembly-CSharp.dll]", result.Error.Message);
+        Assert.DoesNotContain("依据：", result.Error.Message);
+        Assert.DoesNotContain("类型文本字段", result.Error.Message);
+    }
+
+    // ---------- R6-02：所有“修正示例”必须是原样粘贴即可通过的完整 tuning JSON ----------
+
+    [Fact]
+    public void Apply_EveryErrorExample_IsPasteableCompleteTuningJson()
+    {
+        var plan = PlanWithProseCecilEvidence();
+        var knownTargets = KnownCecilTargets();
+        var knownSignatures = ProseEvidenceSignatures();
+        var cases = new List<(string Name, TuningDocument Tuning)>
+        {
+            ("schemaVersion 不支持", new TuningDocument { SchemaVersion = 2 }),
+            (
+                "dropPoints 把钩子全删光",
+                new TuningDocument { DropPoints = new List<string> { "hook-001", "hook-002" } }),
+            (
+                "addHooks target 为空",
+                new TuningDocument
+                {
+                    AddHooks = new List<TuningHook>
+                    {
+                        new() { Target = " ", Signature = PureAnimateTextSignature },
+                    },
+                }),
+            (
+                "addHooks target 缺方法名",
+                new TuningDocument
+                {
+                    AddHooks = new List<TuningHook>
+                    {
+                        new() { Target = "UIText:", Signature = PureAnimateTextSignature },
+                    },
+                }),
+            (
+                "addHooks signature 为空",
+                new TuningDocument
+                {
+                    AddHooks = new List<TuningHook>
+                    {
+                        new() { Target = "UIText:AnimateText", Signature = "" },
+                    },
+                }),
+            (
+                "addHooks target 大小写错误",
+                new TuningDocument
+                {
+                    AddHooks = new List<TuningHook>
+                    {
+                        new() { Target = "uitext:animatetext", Signature = PureAnimateTextSignature },
+                    },
+                }),
+            (
+                "addHooks 内部重复 Target",
+                new TuningDocument
+                {
+                    AddHooks = new List<TuningHook>
+                    {
+                        new() { Target = "UIText:Extra", Signature = "System.Void UIText::Extra(System.String text)" },
+                        new() { Target = "UIText:Extra", Signature = "System.Void UIText::Extra(System.String text)" },
+                    },
+                }),
+            (
+                "签名与分析证据不一致",
+                new TuningDocument
+                {
+                    AddHooks = new List<TuningHook>
+                    {
+                        new() { Target = "UIText:AnimateText", Signature = "System.Void UIText::AnimateText()" },
+                    },
+                }),
+        };
+
+        foreach (var (name, tuning) in cases)
+        {
+            var result = TuningApplier.Apply(
+                plan,
+                tuning,
+                "sample-game",
+                knownTargets,
+                allowMissingTargets: false,
+                knownMethodSignatures: knownSignatures);
+
+            Assert.False(result.Ok, $"{name}：应当报 E_PROFILE_INVALID，实际成功。");
+            Assert.Equal("E_PROFILE_INVALID", result.Error!.Code);
+            var example = ExtractExample(result);
+            Assert.Contains("\"", example);
+            ApplyExample(plan, example, knownTargets, knownSignatures);
+        }
     }
 }

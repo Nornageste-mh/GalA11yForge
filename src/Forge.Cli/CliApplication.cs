@@ -79,7 +79,24 @@ public static class CliApplication
 
         if (parsed.VersionRequested || parsed.Options?.Command == CliCommand.Version)
         {
-            await stdout.WriteLineAsync($"{ForgeInfo.ProductName} {ForgeInfo.Version}（{ForgeInfo.ProductNameChinese}）").ConfigureAwait(false);
+            if (parsed.Options?.Json == true)
+            {
+                // R6-08：--json 不能被静默忽略；版本输出也用纯 JSON，脚本/读屏走同一套解析。
+                var versionPayload = new
+                {
+                    ok = true,
+                    product = "forge",
+                    productName = ForgeInfo.ProductName,
+                    version = ForgeInfo.Version,
+                    chineseName = ForgeInfo.ProductNameChinese,
+                };
+                await stdout.WriteLineAsync(JsonSerializer.Serialize(versionPayload, ForgeJson.Compact)).ConfigureAwait(false);
+            }
+            else
+            {
+                await stdout.WriteLineAsync($"{ForgeInfo.ProductName} {ForgeInfo.Version}（{ForgeInfo.ProductNameChinese}）").ConfigureAwait(false);
+            }
+
             return ExitCodes.Success;
         }
 
@@ -957,6 +974,7 @@ public static class CliApplication
         writer.WriteLine("  doctor   检查运行时、工作区、适配器注册表与语音后端");
         writer.WriteLine("  diagnose 生成修复简报（reports/<slug>/repair-brief.json + REPAIR.md）；有 P0 时退出码 5");
         writer.WriteLine("  tools    检查 RE 工具（Il2CppDumper/pyghidra/Frida/dnSpyEx）是否找得到；只报告，不下载");
+        writer.WriteLine("  version  打印版本；加 --json 输出纯 JSON（ok/product/productName/version/chineseName）");
         writer.WriteLine();
         writer.WriteLine("选项：");
         writer.WriteLine("  --game <目录>       游戏安装目录（只读）");
@@ -979,7 +997,7 @@ public static class CliApplication
         writer.WriteLine("  --dry-run           只做检查，不写盘（未实现命令仍返回未实现）");
         writer.WriteLine("  --verbose           输出更多诊断");
         writer.WriteLine("  --advanced          允许调用 Ghidra 等高级后端");
-        writer.WriteLine("  --help, --version   帮助 / 版本");
+        writer.WriteLine("  --help, --version   帮助 / 版本（version 加 --json 输出纯 JSON，不混人读文本）");
         writer.WriteLine();
         writer.WriteLine("退出码：0 成功，2 参数错误，3 依赖或能力缺失，4 引擎不支持，5 部分成功（含 E_GENERATE_EDITS /");
         writer.WriteLine("        E_GENERATE_STALE / diagnose 发现 P0 阻断），1 内部错误。");

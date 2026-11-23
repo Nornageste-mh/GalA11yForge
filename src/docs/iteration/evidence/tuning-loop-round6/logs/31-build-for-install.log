@@ -1,0 +1,6 @@
+[复用] 计划指纹一致（5f44efc2…），跳过重新生成：C:\Users\user\AppData\Local\Temp\ga-r6-ws\games\ga-r6-game\03-generate
+[完成] 构建完成：C:\Users\user\AppData\Local\Temp\ga-r6-ws\work\build-20261123-050051-6423f10e（1 个产物）。
+    C:\Users\user\AppData\Local\Temp\ga-r6-ws\work\build-20261123-050051-6423f10e\GaR6Game.A11y.dll
+  日志：C:\Users\user\AppData\Local\Temp\ga-r6-ws\logs\build-20261123-050051-3b5ef395.log
+  下一步：forge install（需要 BepInEx 离线包）→ forge verify。
+

@@ -1,0 +1,32 @@
+PASS R6-08 version --json returns JSON :: ok=True version=0.2.87.0
+PASS fresh game copy has 211 files :: count=211
+PASS baseline detect exit0 :: exit=0
+PASS baseline analyze exit0 :: exit=0
+PASS baseline plan exit0 :: exit=0
+PASS baseline generate exit0 :: exit=0
+PASS R6-01 plan.json patch point carries pure signature :: sig=System.Void UIText::AnimateText(TMPro.TextMeshProUGUI targetText, System.String text, System.Single duration, UIText/CharaStatus charaStatus, System.Int32 Num)
+PASS R6-01 bare signature accepted :: exit=0
+PASS R6-01 prefixed signature still accepted :: exit=0
+PASS R6-01 trailing garbage after ) rejected :: exit=2
+PASS R6-02 example pasteable: drop-all :: sceneExit=2 pasteExit=0
+PASS R6-02 example pasteable: empty-target :: sceneExit=2 pasteExit=0
+PASS R6-02 example pasteable: no-colon-target :: sceneExit=2 pasteExit=0
+PASS R6-02 example pasteable: empty-signature :: sceneExit=2 pasteExit=0
+PASS R6-02 example pasteable: lowercase-target :: sceneExit=2 pasteExit=0
+PASS R6-02 example pasteable: signature-mismatch :: sceneExit=2 pasteExit=0
+PASS R6-02 example pasteable: duplicate-addhooks :: sceneExit=2 pasteExit=0
+PASS broken csproj build exit5 :: exit=5
+PASS R6-03 JSON problems start with P0 :: first=P0
+PASS R6-03 console lists P0 before P1 :: p0Idx=25 p1Idx=30
+PASS R6-05 copied workspace diagnose still finds P0 :: exit=5
+PASS R6-04 renamed exe prefix used in REPAIR :: exit=5
+PASS R6-07 build-missing rerun does not use --reuse :: exit=0 reruns=& "$env:USERPROFILE\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Cli\bin\Release\net8.0\forge.exe" build --game "$env:USERPROFILE\AppData\Local\Temp\ga-r6-game" --workspace "$env:USERPROFILE\AppData\Local\Temp\ga-r6-wsB"
+PASS build for install exit0 :: exit=0
+PASS install exit0 :: exit=0
+PASS install adds to 234 files :: count=234
+PASS R6-06 duplicate install suggests --force only :: exit=5
+PASS install --force exit0 :: exit=0
+PASS R6-09 rollback after --force restores original tree exactly :: count=211 identical=True exit=0
+PASS R6-09 second rollback idempotent :: exit=0
+
+TOTAL=30/30

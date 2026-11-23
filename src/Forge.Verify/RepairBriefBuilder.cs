@@ -106,9 +106,20 @@ public static class RepairBriefBuilder
         builder.AppendLine("- 生成时间（UTC）：" + brief.GeneratedAtUtc);
         builder.AppendLine("- 摘要：" + brief.Summary);
         builder.AppendLine();
-        builder.AppendLine("> 命令写法：PowerShell。命令前缀 `& \"路径\"` 表示直接调用该 forge.exe，整行可直接复制执行；");
-        builder.AppendLine("> cmd 用户：把前缀 `& \"路径\"` 换成不带 `& ` 的 exe 路径（例如 cd 到发布包根目录后用 `.\\app\\forge.exe`），");
-        builder.AppendLine("> 并把参数里的 `$env:USERPROFILE` 换成 `%USERPROFILE%`、`$env:LOCALAPPDATA` 换成 `%LOCALAPPDATA%`、`$env:TEMP` 换成 `%TEMP%`。");
+        if (brief.CommandPrefix.StartsWith("& ", StringComparison.Ordinal))
+        {
+            builder.AppendLine("> 命令写法：PowerShell。命令前缀 `& \"路径\"` 表示直接调用该 forge.exe，整行可直接复制执行；");
+            builder.AppendLine("> cmd 用户：把前缀 `& \"路径\"` 换成不带 `& ` 的 exe 路径（例如 cd 到发布包根目录后用 `.\\app\\forge.exe`），");
+            builder.AppendLine("> 并把参数里的 `$env:USERPROFILE` 换成 `%USERPROFILE%`、`$env:LOCALAPPDATA` 换成 `%LOCALAPPDATA%`、`$env:TEMP` 换成 `%TEMP%`。");
+        }
+        else
+        {
+            // R6-04：无法定位当前 exe（例如改名/从 PATH 调用）时，命令前缀会退回裸 `forge`；
+            // 不能继续宣称前缀是 `& "路径"`，否则用户照抄会报「找不到 forge 命令」。
+            builder.AppendLine("> 前缀无法自动定位，请把命令里的 forge 替换成你的 exe 实际路径（例如 .\\app\\forge.exe）。");
+            builder.AppendLine("> 其余参数与整行写法不变；参数里的 `$env:USERPROFILE` 如需在 cmd 使用请换成 `%USERPROFILE%`。");
+        }
+
         builder.AppendLine();
 
         if (brief.Problems.Count == 0)
@@ -490,7 +501,11 @@ public static class RepairBriefBuilder
             buildProblem.Evidence.Add("03-generate/generation.json 已存在（复用生成工程构建，避免重新生成覆盖手改）");
             buildProblem.Causes.Add("还没执行 forge build。");
             buildProblem.Causes.Add("build 失败（编译错误/缺 SDK/目标框架不对）后直接退出，失败时不会写 build.json。");
-            buildProblem.RerunCommands.Add(state.BuildReuseCommand);
+            // R6-07：这里先给不带 --reuse 的普通 build。--reuse 要求计划/工程指纹完全一致，
+            // 复制工作区、删改 tuning 等都会让指纹变化而必报 E_GENERATE_STALE；普通 build 会先检查手改，
+            // 被守卫拦下时再按提示选 --force（先备份）或 --reuse（保留手改）。
+            buildProblem.Evidence.Add("正常 `forge build` 会先检查生成工程是否被手改；若计划/工程指纹变了，--reuse 会报 E_GENERATE_STALE 并提示改用普通 build。");
+            buildProblem.RerunCommands.Add(state.BuildCommand);
             buildProblem.RerunCommands.Add(state.VerifyCommand);
             buildProblem.AcceptanceCommands.Add(state.InstallCommand);
             buildProblem.AcceptanceCommands.Add(state.VerifyCommand);
@@ -735,12 +750,25 @@ public static class RepairBriefBuilder
 
     private static string? ResolveProjectDirectory(BriefState state)
     {
-        if (state.Generation is not null && !string.IsNullOrWhiteSpace(state.Generation.ProjectDirectory))
+        var stageDirectory = state.StageDir(PipelineStage.Generate);
+        var recorded = state.Generation?.ProjectDirectory;
+        if (!string.IsNullOrWhiteSpace(recorded))
         {
-            return state.Generation.ProjectDirectory;
+            if (TryValidateRecordedProjectDirectory(state, recorded, out var recordedDirectory))
+            {
+                return recordedDirectory;
+            }
+
+            // R6-05：工作区被复制/移动后 generation.json 里仍是旧绝对路径；继续按它检查会看旧工作区，
+            // 造成「复制后的新工作区 diagnose 静默通过」。这里按当前工作区重算，并明确告诉用户原因。
+            state.AddUnverified(Truncate(
+                "03-generate/generation.json 记录的旧路径已失效（不在当前工作区或目录不存在），已按当前工作区重算："
+                + AnonymizeUserPath(recorded) + " → "
+                + RelativeOrFileName(stageDirectory, state.WorkspaceRoot) + "。",
+                260));
+            return Directory.Exists(stageDirectory) ? stageDirectory : null;
         }
 
-        var stageDirectory = state.StageDir(PipelineStage.Generate);
         if (!Directory.Exists(stageDirectory))
         {
             return null;
@@ -767,6 +795,29 @@ public static class RepairBriefBuilder
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// 校验 generation.json 里记录的工程目录仍属于当前工作区且真实存在；否则调用方按当前工作区重算。
+    /// </summary>
+    private static bool TryValidateRecordedProjectDirectory(BriefState state, string recorded, out string resolved)
+    {
+        resolved = string.Empty;
+        try
+        {
+            var fullPath = Path.GetFullPath(recorded);
+            if (!PathSafety.IsUnder(state.WorkspaceRoot, fullPath) || !Directory.Exists(fullPath))
+            {
+                return false;
+            }
+
+            resolved = fullPath;
+            return true;
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException or IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     private static void InspectBuild(BriefState state)
@@ -1855,6 +1906,12 @@ public static class RepairBriefBuilder
         {
             brief.Stage = "unknown";
         }
+
+        // R6-03：console 按 brief.Problems 原顺序打印、repair-brief.json 也原样序列化，
+        // 所以必须在返回前统一排序（REPAIR.md 另行排序），保证三处都是 P0→P1→P2→其它。
+        brief.Problems = brief.Problems
+            .OrderBy(problem => SeverityRank(problem.Severity))
+            .ToList();
 
         // P0 存在时，阶段与下一步只由 P0 推导：不能让「管线还没跑完」之类 P1 把方向带偏。
         var blockingProblems = brief.Problems

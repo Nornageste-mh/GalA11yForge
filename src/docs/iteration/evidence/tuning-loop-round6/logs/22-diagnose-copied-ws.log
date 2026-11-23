@@ -1,0 +1,2 @@
+{"ok":false,"command":"diagnose","code":"E_PARTIAL","message":"\u8BCA\u65AD\u53D1\u73B0 2 \u4E2A P0 \u963B\u65AD\u95EE\u9898\uFF0C\u7B80\u62A5\u5DF2\u5199\u51FA\u3002","data":{"blocking":true,"stage":"build","problems":4,"p0":2,"p1":2,"jsonPath":"C:\\Users\\user\\AppData\\Local\\Temp\\ga-r6-ws-copy\\reports\\ga-r6-game\\repair-brief.json","markdownPath":"C:\\Users\\user\\AppData\\Local\\Temp\\ga-r6-ws-copy\\reports\\ga-r6-game\\REPAIR.md"}}
+

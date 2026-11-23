@@ -1,0 +1,7 @@
+[复用] 计划指纹一致（5f44efc2…），跳过重新生成：C:\Users\user\AppData\Local\Temp\ga-r6-ws\games\ga-r6-game\03-generate
+错误 [E_ARTIFACT_INVALID]：dotnet build 失败（退出码 1）：C:\Users\user\AppData\Local\Temp\ga-r6-ws\games\ga-r6-game\03-generate\GaR6Game.A11y.csproj(67,12): error MSB4025: 未能加载项目文件。There are multiple root elements. Line 67, position 12.
+建议：查看完整日志 C:\Users\user\AppData\Local\Temp\ga-r6-ws\logs\build-20261123-050034-825ae898.log，修复编译错误后重试。
+详情 exitCode：1
+详情 logPath：C:\Users\user\AppData\Local\Temp\ga-r6-ws\logs\build-20261123-050034-825ae898.log
+详情 stderr：
+

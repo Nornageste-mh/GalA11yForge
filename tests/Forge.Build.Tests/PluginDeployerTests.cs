@@ -469,6 +469,8 @@ public sealed class PluginDeployerTests
         Assert.False(second.Ok);
         Assert.Equal(ForgeErrorCodes.ArtifactInvalid, second.Error!.Code);
         Assert.Contains("已有部署账本", second.Error.Message);
+        Assert.Contains("--force", second.Error.Suggestion!);
+        Assert.DoesNotContain("AllowRedeploy", second.Error.Suggestion!);
     }
 
     [Fact]
@@ -628,5 +630,106 @@ public sealed class PluginDeployerTests
         Assert.Contains("BepInEx/LogOutput.log", report.CleanedRuntimeArtifacts);
         Assert.False(Directory.Exists(Path.Combine(area.GameDirectory, "BepInEx")));
         Assert.Contains("BepInEx", report.CleanedDirectories);
+    }
+
+    [Fact]
+    public void ForceReinstall_KeepsInitialBaseline_AndRollbackRestoresOriginalTree()
+    {
+        using var area = new TempArea();
+        PrepareGame(area);
+        var initial = SnapshotGame(area);
+        var package = TestArtifacts.CreateBepInExPackage(area.Root + "/downloads");
+        var plugin = TestArtifacts.CreatePluginArtifact(area.WorkspaceRoot);
+        var build = TestArtifacts.CreateBuildResult(plugin);
+        var context = area.CreateContext();
+
+        var first = new PluginDeployer(area.CreateWorkspace(), new DeploymentOptions
+        {
+            DeploymentId = "dep-test-r609-first",
+            BepInExPackagePath = package,
+            BepInExVersion = "5.4.23.5",
+            BepInExSha256 = null,
+            VerifyPackageHash = false,
+            PluginName = "A11yPlugin",
+            PluginVersion = "0.1.0.0",
+            AdditionalRemovals = new List<string> { "BepInEx/plugins/OldA11y.dll" },
+            AllowRedeploy = false,
+        });
+        var plan = first.Plan(context, build);
+        Assert.True(plan.Ok, plan.Error?.ToString());
+        var deployed = first.DeployWithPlan(context, build, plan.Value!);
+        Assert.True(deployed.Ok, deployed.Error?.ToString());
+
+        // --force 重装：新计划会把这些文件都看成“已存在”，但账本必须保留最初安装前基线。
+        var forced = new PluginDeployer(area.CreateWorkspace(), new DeploymentOptions
+        {
+            DeploymentId = "dep-test-r609-force",
+            BepInExPackagePath = package,
+            BepInExVersion = "5.4.23.5",
+            BepInExSha256 = null,
+            VerifyPackageHash = false,
+            PluginName = "A11yPlugin",
+            PluginVersion = "0.1.0.0",
+            AdditionalRemovals = new List<string> { "BepInEx/plugins/OldA11y.dll" },
+            AllowRedeploy = true,
+        });
+        var forcePlan = forced.Plan(context, build);
+        Assert.True(forcePlan.Ok, forcePlan.Error?.ToString());
+        var forceDeployed = forced.DeployWithPlan(context, build, forcePlan.Value!);
+        Assert.True(forceDeployed.Ok, forceDeployed.Error?.ToString());
+
+        var workspace = area.CreateWorkspace();
+        var loaded = InstallManifestStore.Load(workspace, plan.Value!.ManifestPath);
+        Assert.True(loaded.Ok, loaded.Error?.ToString());
+        var manifest = loaded.Value!;
+
+        var winhttp = Assert.Single(manifest.Files.Where(file => file.RelativePath == "winhttp.dll"));
+        Assert.Equal(DeployFileAction.Add, winhttp.Action);
+        Assert.False(winhttp.ExistedBefore);
+        Assert.Null(winhttp.BackupPath);
+
+        var doorstop = Assert.Single(manifest.Files.Where(file => file.RelativePath == "doorstop_config.ini"));
+        Assert.Equal(DeployFileAction.Replace, doorstop.Action);
+        Assert.True(doorstop.ExistedBefore);
+        Assert.Equal("old-doorstop", File.ReadAllText(Path.Combine(manifest.BackupRoot, doorstop.BackupPath!)));
+
+        var oldPlugin = Assert.Single(manifest.Files.Where(file => file.RelativePath == "BepInEx/plugins/OldA11y.dll"));
+        Assert.Equal(DeployFileAction.Remove, oldPlugin.Action);
+        Assert.True(oldPlugin.ExistedBefore);
+        Assert.Equal("old-plugin", File.ReadAllText(Path.Combine(manifest.BackupRoot, oldPlugin.BackupPath!)));
+
+        var rollback = forced.RollbackFromFile(context, plan.Value.ManifestPath);
+        Assert.True(rollback.Ok, rollback.Error?.ToString());
+        Assert.True(rollback.Value!.Ok);
+        Assert.False(rollback.Value.AlreadyClean);
+        Assert.Empty(rollback.Value.HashMismatches);
+        AssertSameGameTree(initial, area);
+
+        var secondRollback = forced.RollbackFromFile(context, plan.Value.ManifestPath);
+        Assert.True(secondRollback.Ok, secondRollback.Error?.ToString());
+        Assert.True(secondRollback.Value!.AlreadyClean);
+        Assert.Empty(secondRollback.Value.RestoredFiles);
+        Assert.Empty(secondRollback.Value.DeletedFiles);
+        AssertSameGameTree(initial, area);
+    }
+
+    private static Dictionary<string, string> SnapshotGame(TempArea area)
+    {
+        return Directory.EnumerateFiles(area.GameDirectory, "*", SearchOption.AllDirectories)
+            .ToDictionary(
+                path => Path.GetRelativePath(area.GameDirectory, path).Replace('\\', '/'),
+                path => FileHashes.Sha256File(path),
+                StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static void AssertSameGameTree(IReadOnlyDictionary<string, string> expected, TempArea area)
+    {
+        var actual = SnapshotGame(area);
+        Assert.Equal(expected.Count, actual.Count);
+        foreach (var pair in expected)
+        {
+            Assert.True(actual.TryGetValue(pair.Key, out var hash), $"回滚后缺少文件：{pair.Key}");
+            Assert.Equal(pair.Value, hash);
+        }
     }
 }

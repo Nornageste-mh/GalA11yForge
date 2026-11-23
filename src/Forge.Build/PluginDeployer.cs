@@ -317,7 +317,7 @@ public sealed class PluginDeployer : IDeployer
             return Failure<DeploymentPlan>(
                 ForgeErrorCodes.ArtifactInvalid,
                 $"目标工作区已有部署账本：{state.ManifestPath}",
-                "先回滚上一次部署，或显式设置 AllowRedeploy=true（会归档旧账本，不会删除旧备份）。",
+                "先回滚上一次部署，或在命令里加 --force 重新部署（会归档旧账本，不会删除旧备份）。",
                 new Dictionary<string, string> { ["manifestPath"] = state.ManifestPath });
         }
 
@@ -523,7 +523,26 @@ public sealed class PluginDeployer : IDeployer
         {
             return Failure<DeploymentOutcome>(ForgeErrorCodes.ArtifactInvalid,
                 $"目标工作区已有部署账本：{plan.ManifestPath}",
-                "先回滚上一次部署，或显式允许重复部署。");
+                "先回滚上一次部署，或在命令里加 --force 重新部署（会归档旧账本，不会删除旧备份）。");
+        }
+
+        // R6-09：--force 重装时，新计划看到的“已存在”其实是上一次安装写入的内容。
+        // 必须把上一份账本记录的最初安装前基线合并回来，否则回滚会把已安装内容当成原文件写回。
+        InstallManifest? previousManifest = null;
+        Dictionary<string, InstallFileEntry>? previousFilesByPath = null;
+        if (hadExistingManifest && !hadRolledBackManifest)
+        {
+            var previousLoad = InstallManifestStore.Load(_workspace, plan.ManifestPath);
+            if (!previousLoad.Ok)
+            {
+                var previousError = previousLoad.Error!;
+                return Failure<DeploymentOutcome>(previousError.Code,
+                    $"已有部署账本无法读取，不能安全保留最初回滚基线：{previousError.Message}",
+                    "先回滚上一次部署；或修复/移走 05-deploy/install-manifest.json 后再部署。");
+            }
+
+            previousManifest = previousLoad.Value!;
+            previousFilesByPath = IndexManifestFiles(previousManifest);
         }
 
         var pluginsResult = CollectPlugins(build, state, dryRun: false, new List<string>());
@@ -603,7 +622,7 @@ public sealed class PluginDeployer : IDeployer
             DeploymentBaseline.TrimRuntimeChurn(deploymentBaseline.Value, includeConfig: false);
         }
 
-        var backupResult = PrepareBackups(state, plan);
+        var backupResult = PrepareBackups(state, plan, previousManifest, previousFilesByPath);
         if (!backupResult.Ok)
         {
             return ForgeResult<DeploymentOutcome>.Failure(backupResult.Error!);
@@ -680,7 +699,21 @@ public sealed class PluginDeployer : IDeployer
             }
 
             var manifest = plan.ToManifest();
-            manifest.BepInExBaseline = bepInExBaseline;
+            if (previousManifest is not null)
+            {
+                MergePreviousBaseline(manifest, previousManifest);
+            }
+
+            // 运行期基线必须来自“最初安装前”。--force 重装的现场基线是已安装状态，不能拿它判断运行期产物。
+            manifest.BepInExBaseline = previousManifest?.BepInExBaseline ?? bepInExBaseline;
+            if (previousManifest is not null)
+            {
+                manifest.CreatedDirectories = previousManifest.CreatedDirectories
+                    .Concat(manifest.CreatedDirectories)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+            }
+
             var now = DateTimeOffset.UtcNow.ToString("O");
             manifest.CreatedAt = now;
             manifest.DryRun = false;
@@ -715,32 +748,37 @@ public sealed class PluginDeployer : IDeployer
 
             // 基线只在整个部署成功、账本写完后落盘；原子写失败会连同写入一起回滚，
             // 不在游戏目录或工作区留下“半截 baseline”误导回滚校验。
-            var baselineSave = DeploymentBaseline.Save(_workspace, state.Slug, deploymentBaseline.Value!);
-            if (!baselineSave.Ok)
+            // R6-09：--force 重装的“安装前”其实是上一次安装后的状态，不能覆盖最初安装前基线，
+            // 否则回滚后 verify 的 m-07 会把干净目录误判为“账本外文件缺失/被改”。
+            if (previousManifest is null)
             {
-                var baselineError = baselineSave.Error!;
-                var rollback = AutoRollback(state, plan, applied);
-                if (rollback.Count == 0)
+                var baselineSave = DeploymentBaseline.Save(_workspace, state.Slug, deploymentBaseline.Value!);
+                if (!baselineSave.Ok)
                 {
-                    if (!hadExistingManifest)
+                    var baselineError = baselineSave.Error!;
+                    var rollback = AutoRollback(state, plan, applied);
+                    if (rollback.Count == 0)
                     {
-                        TryDelete(savedManifestPath);
+                        if (!hadExistingManifest)
+                        {
+                            TryDelete(savedManifestPath);
+                        }
+
+                        return Failure<DeploymentOutcome>(ForgeErrorCodes.Io,
+                            $"部署已写入，但安装前基线保存失败：{baselineError.Message}",
+                            "已自动回滚本次写入并移除本次账本；修复工作区权限后重试。",
+                            new Dictionary<string, string> { ["backup"] = state.BackupDirectory });
                     }
 
-                    return Failure<DeploymentOutcome>(ForgeErrorCodes.Io,
-                        $"部署已写入，但安装前基线保存失败：{baselineError.Message}",
-                        "已自动回滚本次写入并移除本次账本；修复工作区权限后重试。",
-                        new Dictionary<string, string> { ["backup"] = state.BackupDirectory });
+                    return Failure<DeploymentOutcome>(ForgeErrorCodes.Partial,
+                        $"安装前基线保存失败，且自动回滚未完全成功：{baselineError.Message}",
+                        "立即按备份目录人工恢复；不要继续启动游戏。",
+                        new Dictionary<string, string>
+                        {
+                            ["backup"] = state.BackupDirectory,
+                            ["rollbackFailures"] = string.Join(" | ", rollback),
+                        });
                 }
-
-                return Failure<DeploymentOutcome>(ForgeErrorCodes.Partial,
-                    $"安装前基线保存失败，且自动回滚未完全成功：{baselineError.Message}",
-                    "立即按备份目录人工恢复；不要继续启动游戏。",
-                    new Dictionary<string, string>
-                    {
-                        ["backup"] = state.BackupDirectory,
-                        ["rollbackFailures"] = string.Join(" | ", rollback),
-                    });
             }
 
             TryWriteBackupManifest(state.BackupDirectory, manifest, plan.Warnings);
@@ -818,7 +856,11 @@ public sealed class PluginDeployer : IDeployer
         return ForgeResult<bool>.Success(true);
     }
 
-    private ForgeResult<bool> PrepareBackups(ResolvedContext state, DeploymentPlan plan)
+    private ForgeResult<bool> PrepareBackups(
+        ResolvedContext state,
+        DeploymentPlan plan,
+        InstallManifest? previousManifest,
+        IReadOnlyDictionary<string, InstallFileEntry>? previousFilesByPath)
     {
         try
         {
@@ -841,36 +883,82 @@ public sealed class PluginDeployer : IDeployer
             {
                 if (operation.Action == DeployFileAction.Add)
                 {
+                    operation.BackupRelativePath = null;
                     continue;
                 }
 
-                var target = PathGuard.ResolveGameRelative(state.GameDirectory, operation.RelativePath);
+                var relative = PathSafety.ValidateRelative(operation.RelativePath);
+                var target = PathGuard.ResolveGameRelative(state.GameDirectory, relative);
                 if (!File.Exists(target))
                 {
-                    return Failure<bool>(ForgeErrorCodes.ArtifactInvalid, $"准备备份时目标文件已不存在：{operation.RelativePath}", "重新运行 dry-run。");
+                    return Failure<bool>(ForgeErrorCodes.ArtifactInvalid, $"准备备份时目标文件已不存在：{relative}", "重新运行 dry-run。");
                 }
 
                 if (!string.IsNullOrWhiteSpace(operation.Sha256Before)
                     && !FileHashes.MatchesFile(target, operation.Sha256Before))
                 {
-                    return Failure<bool>(ForgeErrorCodes.ArtifactInvalid, $"准备备份时目标文件哈希变化：{operation.RelativePath}", "重新运行 dry-run。");
+                    return Failure<bool>(ForgeErrorCodes.ArtifactInvalid, $"准备备份时目标文件哈希变化：{relative}", "重新运行 dry-run。");
                 }
 
-                var relativeBackup = operation.RelativePath;
-                var backupPath = _workspace.EnsureBackupPath(
-                    Path.Combine(state.BackupDirectory, relativeBackup.Replace('/', Path.DirectorySeparatorChar)));
-                var backupDirectory = Path.GetDirectoryName(backupPath);
-                if (!string.IsNullOrEmpty(backupDirectory))
+                var backupPath = PrepareBackupTarget(state, relative);
+                operation.BackupRelativePath = relative;
+
+                // R6-09：上一份账本记录的是“最初安装前”的原始字节。--force 重装时必须沿用旧备份，
+                // 不能把已经安装进游戏目录的内容当成原文件备份，否则回滚后补丁仍留在游戏里。
+                if (previousManifest is not null
+                    && previousFilesByPath is not null
+                    && previousFilesByPath.TryGetValue(relative, out var previous)
+                    && previous.ExistedBefore)
                 {
-                    Directory.CreateDirectory(backupDirectory);
+                    var previousBackup = ResolvePreviousBackupPath(previousManifest, previous);
+                    File.Copy(previousBackup, backupPath, overwrite: false);
+                    if (!string.IsNullOrWhiteSpace(previous.Sha256Before)
+                        && !FileHashes.MatchesFile(backupPath, previous.Sha256Before))
+                    {
+                        return Failure<bool>(ForgeErrorCodes.ArtifactInvalid,
+                            $"最初安装前的备份哈希不匹配，拒绝用损坏的备份继续部署：{relative}",
+                            "确认工作区 backup/ 未被改动；或先回滚上一次部署后重新安装。");
+                    }
+
+                    continue;
                 }
 
                 File.Copy(target, backupPath, overwrite: false);
-                operation.BackupRelativePath = relativeBackup;
                 if (!string.IsNullOrWhiteSpace(operation.Sha256Before)
                     && !FileHashes.MatchesFile(backupPath, operation.Sha256Before))
                 {
-                    return Failure<bool>(ForgeErrorCodes.ArtifactInvalid, $"备份后哈希校验失败：{operation.RelativePath}", "检查磁盘状态；不要继续部署。");
+                    return Failure<bool>(ForgeErrorCodes.ArtifactInvalid, $"备份后哈希校验失败：{relative}", "检查磁盘状态；不要继续部署。");
+                }
+            }
+
+            // 旧账本里仍有、但本次计划不再触碰的文件：也必须把“最初安装前”的备份带进新账本，
+            // 否则回滚只能恢复一部分文件。
+            if (previousManifest is not null && previousFilesByPath is not null)
+            {
+                foreach (var previous in previousFilesByPath.Values)
+                {
+                    var relative = PathSafety.ValidateRelative(previous.RelativePath);
+                    if (plan.Operations.Any(operation =>
+                            string.Equals(operation.RelativePath, relative, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        continue;
+                    }
+
+                    if (!previous.ExistedBefore || string.IsNullOrWhiteSpace(previous.BackupPath))
+                    {
+                        continue;
+                    }
+
+                    var backupPath = PrepareBackupTarget(state, relative);
+                    var previousBackup = ResolvePreviousBackupPath(previousManifest, previous);
+                    File.Copy(previousBackup, backupPath, overwrite: false);
+                    if (!string.IsNullOrWhiteSpace(previous.Sha256Before)
+                        && !FileHashes.MatchesFile(backupPath, previous.Sha256Before))
+                    {
+                        return Failure<bool>(ForgeErrorCodes.ArtifactInvalid,
+                            $"最初安装前的备份哈希不匹配，拒绝用损坏的备份继续部署：{relative}",
+                            "确认工作区 backup/ 未被改动；或先回滚上一次部署后重新安装。");
+                    }
                 }
             }
 
@@ -884,6 +972,111 @@ public sealed class PluginDeployer : IDeployer
         {
             return Failure<bool>(ForgeErrorCodes.Io, $"准备备份失败：{ex.Message}", "检查工作区 backup/ 与游戏目录权限。");
         }
+    }
+
+    private string PrepareBackupTarget(ResolvedContext state, string relative)
+    {
+        var backupPath = _workspace.EnsureBackupPath(
+            Path.Combine(state.BackupDirectory, relative.Replace('/', Path.DirectorySeparatorChar)));
+        var backupDirectory = Path.GetDirectoryName(backupPath);
+        if (!string.IsNullOrEmpty(backupDirectory))
+        {
+            Directory.CreateDirectory(backupDirectory);
+        }
+
+        return backupPath;
+    }
+
+    private string ResolvePreviousBackupPath(InstallManifest previousManifest, InstallFileEntry previousEntry)
+    {
+        if (string.IsNullOrWhiteSpace(previousEntry.BackupPath))
+        {
+            throw new InvalidOperationException($"上一份账本缺少备份路径：{previousEntry.RelativePath}");
+        }
+
+        var relativeBackup = PathSafety.ValidateRelative(previousEntry.BackupPath);
+        return _workspace.EnsureBackupPath(
+            Path.Combine(previousManifest.BackupRoot, relativeBackup.Replace('/', Path.DirectorySeparatorChar)));
+    }
+
+    private static Dictionary<string, InstallFileEntry> IndexManifestFiles(InstallManifest manifest)
+    {
+        var index = new Dictionary<string, InstallFileEntry>(StringComparer.OrdinalIgnoreCase);
+        foreach (var file in manifest.Files)
+        {
+            index[PathSafety.ValidateRelative(file.RelativePath)] = file;
+        }
+
+        return index;
+    }
+
+    private static void MergePreviousBaseline(InstallManifest manifest, InstallManifest previous)
+    {
+        var previousByPath = IndexManifestFiles(previous);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var merged = new List<InstallFileEntry>(manifest.Files.Count + previous.Files.Count);
+
+        foreach (var file in manifest.Files)
+        {
+            var relative = PathSafety.ValidateRelative(file.RelativePath);
+            seen.Add(relative);
+            if (previousByPath.TryGetValue(relative, out var previousEntry))
+            {
+                if (previousEntry.ExistedBefore)
+                {
+                    // 最初安装前就存在：回滚必须恢复最初备份，而不是当前（已安装）内容。
+                    file.ExistedBefore = true;
+                    if (file.Action != DeployFileAction.Remove)
+                    {
+                        file.Action = DeployFileAction.Replace;
+                    }
+
+                    file.BackupPath = relative;
+                    file.Sha256Before = previousEntry.Sha256Before;
+                    file.SizeBefore = previousEntry.SizeBefore;
+                }
+                else
+                {
+                    // 最初安装前不存在：回滚必须删除，而不是恢复当前（已安装）内容。
+                    file.ExistedBefore = false;
+                    file.Action = DeployFileAction.Add;
+                    file.BackupPath = null;
+                    file.Sha256Before = null;
+                    file.SizeBefore = 0;
+                }
+            }
+
+            merged.Add(file);
+        }
+
+        foreach (var previousEntry in previous.Files)
+        {
+            var relative = PathSafety.ValidateRelative(previousEntry.RelativePath);
+            if (!seen.Add(relative))
+            {
+                continue;
+            }
+
+            merged.Add(new InstallFileEntry
+            {
+                RelativePath = relative,
+                Action = previousEntry.Action == DeployFileAction.Remove
+                    ? DeployFileAction.Remove
+                    : DeployFileAction.Replace,
+                ExistedBefore = previousEntry.ExistedBefore,
+                BackupPath = previousEntry.ExistedBefore ? relative : null,
+                Sha256Before = previousEntry.ExistedBefore ? previousEntry.Sha256Before : null,
+                SizeBefore = previousEntry.ExistedBefore ? previousEntry.SizeBefore : 0,
+                Sha256After = previousEntry.Sha256After,
+                SizeAfter = previousEntry.SizeAfter,
+                Source = previousEntry.Source,
+                Version = previousEntry.Version,
+                DeployedAt = previousEntry.DeployedAt,
+                Planned = previousEntry.Planned,
+            });
+        }
+
+        manifest.Files = merged;
     }
 
     private static byte[] ReadOperationBytes(
@@ -1057,6 +1250,30 @@ public sealed class PluginDeployer : IDeployer
         if (manifest.DryRun)
         {
             return Failure<RollbackReport>(ForgeErrorCodes.ArtifactInvalid, "这是 dry-run 账本，没有实际部署，不能回滚。", "使用真实部署生成的 install-manifest.json。");
+        }
+
+        // R6-09：已回滚过的账本再回滚是空操作。旧实现会把备份再次写回游戏目录，
+        // 表现为“还原 N / 删除 0”并留下残留，这里直接返回幂等结果且不写盘。
+        if (manifest.RolledBack)
+        {
+            _logger.Log(FlowLogLevel.Info, Stage, "账本已回滚，跳过重复回滚。", new Dictionary<string, string>
+            {
+                ["deploymentId"] = manifest.DeploymentId,
+            });
+            return ForgeResult<RollbackReport>.Success(new RollbackReport
+            {
+                DeploymentId = manifest.DeploymentId,
+                GameDirectory = state.GameDirectory,
+                WorkspaceRoot = _workspace.RootPath,
+                ManifestPath = manifest.ManifestPath,
+                DryRun = context.DryRun,
+                AlreadyClean = true,
+                Ok = true,
+                Warnings = new List<string>
+                {
+                    "该部署账本已标记为已回滚（rolledBack），跳过重复回滚，未写入任何文件。",
+                },
+            });
         }
 
         var validation = InstallManifestValidation.Validate(_workspace, manifest, requireBackupFiles: true, requireHashes: true);

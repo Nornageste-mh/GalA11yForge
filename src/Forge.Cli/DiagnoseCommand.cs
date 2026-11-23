@@ -14,7 +14,19 @@ namespace GalA11yForge.Cli;
 /// </summary>
 internal static class DiagnoseCommand
 {
-    public static async Task<int> RunAsync(CliOptions options, TextWriter stdout, TextWriter stderr, CancellationToken cancellationToken = default)
+    public static Task<int> RunAsync(CliOptions options, TextWriter stdout, TextWriter stderr, CancellationToken cancellationToken = default)
+        => RunAsync(options, stdout, stderr, forgeExecutablePathOverride: null, cancellationToken: cancellationToken);
+
+    /// <summary>
+    /// 可注入 forge.exe 路径的重载：单测用来伪造发布环境里的 exe 位置（R6-04 前缀），
+    /// 避免为了测试真的改名或复制二进制。
+    /// </summary>
+    internal static async Task<int> RunAsync(
+        CliOptions options,
+        TextWriter stdout,
+        TextWriter stderr,
+        string? forgeExecutablePathOverride,
+        CancellationToken cancellationToken = default)
     {
         string workspaceRoot;
         string? gamePath = null;
@@ -40,7 +52,7 @@ internal static class DiagnoseCommand
             GamePath = gamePath,
             SpeechLogPath = options.SpeechLogPath,
             Advanced = options.Advanced,
-            ForgeExecutablePath = ResolveForgeExecutablePath(),
+            ForgeExecutablePath = forgeExecutablePathOverride ?? ResolveForgeExecutablePath(),
         };
 
         var built = RepairBriefBuilder.Build(input);
@@ -130,21 +142,47 @@ internal static class DiagnoseCommand
             : Path.GetFullPath(options.WorkspacePath);
 
     /// <summary>
-    /// 找当前 forge.exe（发布包是 app\forge.exe）：优先 Environment.ProcessPath，
-    /// 退到 AppContext.BaseDirectory 下的 forge.exe，再不行返回 null（简报里命令前缀退回 forge）。
+    /// 宿主 exe 名：这些进程加载的是我们托管程序集，不能当成 forge.exe 写进修复简报。
     /// </summary>
-    private static string? ResolveForgeExecutablePath()
+    private static readonly HashSet<string> HostExecutableNames = new(StringComparer.OrdinalIgnoreCase)
     {
-        var process = Environment.ProcessPath;
-        if (!string.IsNullOrWhiteSpace(process)
-            && string.Equals(Path.GetFileNameWithoutExtension(process), "forge", StringComparison.OrdinalIgnoreCase)
-            && File.Exists(process))
+        "dotnet", "pwsh", "powershell", "cmd", "wsl", "bash", "sh",
+    };
+
+    /// <summary>
+    /// 找当前 forge.exe（R6-04）：Environment.ProcessPath 只要存在且是 .exe，
+    /// 并且不是 dotnet.exe/pwsh.exe 等宿主进程，就用它——不论文件名是不是 forge；
+    /// 否则退到 AppContext.BaseDirectory 下的 forge.exe；再不行返回 null（简报里退回 forge 并提示替换前缀）。
+    /// </summary>
+    internal static string? ResolveForgeExecutablePath()
+        => ResolveForgeExecutablePath(Environment.ProcessPath, AppContext.BaseDirectory);
+
+    /// <summary>可注入版本，供单测伪造进程路径与基础目录。</summary>
+    internal static string? ResolveForgeExecutablePath(string? processPath, string baseDirectory)
+    {
+        if (LooksLikeForgeExecutable(processPath))
         {
-            return process;
+            return processPath;
         }
 
-        var candidate = Path.Combine(AppContext.BaseDirectory, "forge.exe");
+        var candidate = Path.Combine(baseDirectory, "forge.exe");
         return File.Exists(candidate) ? candidate : null;
+    }
+
+    private static bool LooksLikeForgeExecutable(string? processPath)
+    {
+        if (string.IsNullOrWhiteSpace(processPath) || !File.Exists(processPath))
+        {
+            return false;
+        }
+
+        if (!string.Equals(Path.GetExtension(processPath), ".exe", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var name = Path.GetFileNameWithoutExtension(processPath);
+        return !HostExecutableNames.Contains(name);
     }
 
     private static string? ResolveGamePath(CliOptions options)

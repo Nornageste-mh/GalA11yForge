@@ -114,11 +114,145 @@ public sealed class RepairBriefTests
         Assert.Equal("P1", problem.Severity);
         Assert.Equal("code", problem.FixKind);
         Assert.Contains(problem.Evidence, item => item.Contains("04-build/build.json", StringComparison.Ordinal));
-        Assert.StartsWith("forge build --reuse", brief.NextCommands[0], StringComparison.Ordinal);
+        // R6-07：build-missing 先给不带 --reuse 的普通 build（复制工作区/改 tuning 后指纹变化，--reuse 必报 E_GENERATE_STALE）。
+        Assert.StartsWith("forge build --game", brief.NextCommands[0], StringComparison.Ordinal);
+        Assert.DoesNotContain("--reuse", brief.NextCommands[0], StringComparison.Ordinal);
+        Assert.Contains(problem.Evidence, item => item.Contains("会先检查生成工程是否被手改", StringComparison.Ordinal));
 
         var json = RepairBriefBuilder.ToJson(brief);
         Assert.DoesNotContain(scene.TempRoot, json, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("C:\\Users", json, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Build_problems_are_sorted_p0_before_p1_in_json_and_console_order()
+    {
+        using var scene = new Scene();
+        var projectDirectory = Path.Combine(scene.Workspace, "work", "gen-order");
+        Directory.CreateDirectory(projectDirectory);
+        File.WriteAllText(
+            Path.Combine(projectDirectory, "Fivedays.A11y.csproj"),
+            "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <\n",
+            new UTF8Encoding(false));
+        scene.WriteStandardPipeline(generation: new GenerationResult { ProjectDirectory = projectDirectory });
+
+        // 删掉部署/自检产物，制造一个 P1 pipeline-incomplete：它不能排在 P0 前面。
+        File.Delete(Path.Combine(scene.Workspace, "games", Slug, "05-deploy", "deploy.json"));
+        File.Delete(Path.Combine(scene.Workspace, "games", Slug, "06-verify", "verify.json"));
+
+        var result = RepairBriefBuilder.Build(scene.Input());
+
+        Assert.True(result.Ok, result.Error?.Message);
+        var brief = result.Value!;
+        Assert.True(brief.Problems.Count >= 2, "应同时有 P0 与 P1 两类问题");
+        var generatedIndex = brief.Problems.FindIndex(problem => problem.Id == "generated-project-invalid");
+        var pipelineIndex = brief.Problems.FindIndex(problem => problem.Id == "pipeline-incomplete");
+        Assert.True(generatedIndex >= 0, "坏 csproj 应报 generated-project-invalid");
+        Assert.True(pipelineIndex >= 0, "缺 05/06 应报 pipeline-incomplete");
+        Assert.Equal("P0", brief.Problems[0].Severity);
+        Assert.True(generatedIndex < pipelineIndex, "console 与 repair-brief.json 里 P0 必须排在 P1 前面");
+
+        var json = RepairBriefBuilder.ToJson(brief);
+        using var document = JsonDocument.Parse(json);
+        var ids = new List<string>();
+        var severities = new List<string>();
+        foreach (var problem in document.RootElement.GetProperty("problems").EnumerateArray())
+        {
+            ids.Add(problem.GetProperty("id").GetString()!);
+            severities.Add(problem.GetProperty("severity").GetString()!);
+        }
+
+        Assert.Equal("generated-project-invalid", ids[0]);
+        Assert.Equal("P0", severities[0]);
+        Assert.Equal("pipeline-incomplete", ids[1]);
+        // R6-06 的 AllowRedeploy 属 Forge.Build 文案，Verify 侧输出不得出现该内部开关名。
+        Assert.DoesNotContain("AllowRedeploy", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("AllowRedeploy", RepairBriefBuilder.ToMarkdown(brief), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Build_stale_generation_project_directory_falls_back_to_current_workspace()
+    {
+        using var scene = new Scene();
+        // 模拟「工作区被复制/移动后」：generation.json 里还是旧绝对路径，新路径下没有这份工程。
+        var oldProjectDirectory = Path.Combine(scene.TempRoot, "old-workspace", "games", Slug, "03-generate");
+        Directory.CreateDirectory(oldProjectDirectory);
+        scene.WriteStandardPipeline(generation: new GenerationResult { ProjectDirectory = oldProjectDirectory });
+
+        // 当前工作区 03-generate 里的 csproj 损坏；只有重算工程目录才能发现它。
+        var currentProjectDirectory = Path.Combine(scene.Workspace, "games", Slug, "03-generate");
+        const string projectFile = "Fivedays.A11y.csproj";
+        File.WriteAllText(
+            Path.Combine(currentProjectDirectory, projectFile),
+            "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <\n",
+            new UTF8Encoding(false));
+
+        var result = RepairBriefBuilder.Build(scene.Input());
+
+        Assert.True(result.Ok, result.Error?.Message);
+        var brief = result.Value!;
+        var problem = Assert.Single(brief.Problems, item => item.Id == "generated-project-invalid");
+        Assert.Equal("P0", problem.Severity);
+        Assert.EndsWith(projectFile, problem.TargetFile!, StringComparison.Ordinal);
+        Assert.Contains(brief.Unverified, item => item.Contains("旧路径已失效", StringComparison.Ordinal));
+        Assert.Contains(brief.Unverified, item => item.Contains("已按当前工作区重算", StringComparison.Ordinal));
+
+        var json = RepairBriefBuilder.ToJson(brief);
+        Assert.DoesNotContain(scene.TempRoot, json, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("C:\\Users", json, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Build_markdown_explains_unresolved_forge_prefix()
+    {
+        using var scene = new Scene();
+        scene.WriteStandardPipeline();
+
+        // 无法定位 exe（参数为空）：前缀退回裸 forge，头部必须提示用户替换。
+        var unresolved = RepairBriefBuilder.Build(new RepairBriefInput
+        {
+            WorkspaceRoot = scene.Workspace,
+            Slug = Slug,
+            GamePath = scene.GameDir,
+        });
+        Assert.True(unresolved.Ok, unresolved.Error?.Message);
+        Assert.Equal("forge", unresolved.Value!.CommandPrefix);
+        var unresolvedMarkdown = RepairBriefBuilder.ToMarkdown(unresolved.Value!);
+        Assert.Contains("前缀无法自动定位", unresolvedMarkdown, StringComparison.Ordinal);
+        Assert.Contains("替换成你的 exe 实际路径", unresolvedMarkdown, StringComparison.Ordinal);
+        Assert.DoesNotContain("命令前缀 `& \"路径\"`", unresolvedMarkdown, StringComparison.Ordinal);
+
+        // 传了路径但文件不存在：同样视为无法定位。
+        var missing = RepairBriefBuilder.Build(new RepairBriefInput
+        {
+            WorkspaceRoot = scene.Workspace,
+            Slug = Slug,
+            GamePath = scene.GameDir,
+            ForgeExecutablePath = Path.Combine(scene.TempRoot, "no-such-forge.exe"),
+        });
+        Assert.True(missing.Ok, missing.Error?.Message);
+        Assert.Equal("forge", missing.Value!.CommandPrefix);
+        Assert.Contains("前缀无法自动定位", RepairBriefBuilder.ToMarkdown(missing.Value!), StringComparison.Ordinal);
+
+        // 能定位真实 exe：保留 `& "路径"` 说明与可复制命令。
+        var exePath = Path.Combine(scene.TempRoot, "app", "forge.exe");
+        Directory.CreateDirectory(Path.GetDirectoryName(exePath)!);
+        File.WriteAllBytes(exePath, Array.Empty<byte>());
+        var located = RepairBriefBuilder.Build(new RepairBriefInput
+        {
+            WorkspaceRoot = scene.Workspace,
+            Slug = Slug,
+            GamePath = scene.GameDir,
+            ForgeExecutablePath = exePath,
+        });
+        Assert.True(located.Ok, located.Error?.Message);
+        var locatedBrief = located.Value!;
+        Assert.StartsWith("& \"", locatedBrief.CommandPrefix, StringComparison.Ordinal);
+        Assert.Contains("$env:USERPROFILE", locatedBrief.CommandPrefix, StringComparison.Ordinal);
+        var locatedMarkdown = RepairBriefBuilder.ToMarkdown(locatedBrief);
+        Assert.Contains("命令前缀 `& \"路径\"`", locatedMarkdown, StringComparison.Ordinal);
+        Assert.DoesNotContain("前缀无法自动定位", locatedMarkdown, StringComparison.Ordinal);
+        Assert.DoesNotContain("C:\\Users", locatedMarkdown, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
