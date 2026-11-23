@@ -1,0 +1,10 @@
+PASS  detect exit 0 - exit=0 ws=C:\Users\user\AppData\Local\Temp\ga-fix8-ws-a5edf1d9
+PASS  analyze exit 0 - exit=0
+PASS  plan exit 0 - exit=0
+PASS  plan has hooks and evidence signature - hooks=hook-001,hook-002,hook-003,hook-004,hook-005,hook-006 sig=System.Void UIText::AnimateText(TMPro.TextMeshProUGUI targetText, System.String text, System.Single duration, UIText/CharaStatus charaStatus, System.Int32 Num)
+PASS  drop-all hooks exit 2 E_PROFILE_INVALID - exit=2 code=E_PROFILE_INVALID
+PASS  drop-all message keeps one hook hint - 
+PASS  drop-all example uses evidence target+signature - want target=UIText:AnimateText
+PASS  copy example back -> plan exit 0 - exit=0
+PASS  empty target example uses evidence - exit=2
+PASS  baseline generate after restore exit 0 - exit=0

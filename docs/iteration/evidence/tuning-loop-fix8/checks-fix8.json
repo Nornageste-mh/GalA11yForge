@@ -1,0 +1,52 @@
+[
+  {
+    "name": "detect exit 0",
+    "pass": true,
+    "detail": "exit=0 ws=C:\\Users\\user\\AppData\\Local\\Temp\\ga-fix8-ws-a5edf1d9"
+  },
+  {
+    "name": "analyze exit 0",
+    "pass": true,
+    "detail": "exit=0"
+  },
+  {
+    "name": "plan exit 0",
+    "pass": true,
+    "detail": "exit=0"
+  },
+  {
+    "name": "plan has hooks and evidence signature",
+    "pass": true,
+    "detail": "hooks=hook-001,hook-002,hook-003,hook-004,hook-005,hook-006 sig=System.Void UIText::AnimateText(TMPro.TextMeshProUGUI targetText, System.String text, System.Single duration, UIText/CharaStatus charaStatus, System.Int32 Num)"
+  },
+  {
+    "name": "drop-all hooks exit 2 E_PROFILE_INVALID",
+    "pass": true,
+    "detail": "exit=2 code=E_PROFILE_INVALID"
+  },
+  {
+    "name": "drop-all message keeps one hook hint",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "drop-all example uses evidence target+signature",
+    "pass": true,
+    "detail": "want target=UIText:AnimateText"
+  },
+  {
+    "name": "copy example back -> plan exit 0",
+    "pass": true,
+    "detail": "exit=0"
+  },
+  {
+    "name": "empty target example uses evidence",
+    "pass": true,
+    "detail": "exit=2"
+  },
+  {
+    "name": "baseline generate after restore exit 0",
+    "pass": true,
+    "detail": "exit=0"
+  }
+]
