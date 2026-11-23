@@ -75,3 +75,10 @@
 - 关键文件：`src/Forge.Cli/RpgMakerAdapter.cs`、`src/Forge.Generators/RpgMakerGenerator.cs`、`src/Forge.Build/RpgMakerDeployer.cs`、`src/Forge.Verify/RpgMakerSpeech*.cs`、`src/Forge.Detection/RpgMaker/**`、`src/Forge.Core/Tuning/**`（R7 修复）。
 - 边界：无真机 MV/MZ 样本；合成夹具证据待 task-44；未在浏览器/NVDA 实测 aria-live；无人耳。
 - 发布包：`releases/v0.2.88/GalA11yForge-v0.2.88-win-x64.zip` = 129,858,634B、SHA256 `1F66EF711D0A5439C38B8648DCFE6A723B0AF19B757B13D54FAC28BC207BB3CE`；`app/forge.exe` = `8955A0C04DFA8DB6A8F9F65F208E6080C3D3E6BFEC70D6619B73A3898BF414D0`、`gui/Forge.Gui.exe` = `425C299D603BED271DBB472CD6B28BABC89D7E2206BB1D0DCED76715E3CDF330`；98 校验对象、100 文件条目、0 bad；代码基线 `9f7be32`。
+## 0.2.89 引擎扩展批 + 工具管理（2026-11-23）
+
+- 全量：**1220/1220 通过，0 失败，0 跳过**（Gui 219、Generators 111、Detection 58、Il2Cpp 56、Ghidra 72、Renpy 44、UnityMono 44、Verify 140、Cli 91、Core 275、Build 110）；构建 `-warnaserror` 0 警告 0 错误。
+- 代码基线 commit `d1e878e`（0.2.89：TyranoScript 适配 + forge tools MVP + 版本 0.2.89.0）。
+- 发布包：`releases/v0.2.89/GalA11yForge-v0.2.89-win-x64.zip` = 129,969,992B、SHA256 `9B16ECB1017B928EF73662C2B339C4B04ABF9048F3D00F8BF8A3463DDD286510`；`app/forge.exe` = `248B24734653D3D7BC5C7ECC75AAEDD68DEDE822BADC6E38A9AAF4C8B7190446`、`gui/Forge.Gui.exe` = `E0BB2B3F5C471917C11BBB0143D98A4AE63CBEE5CAD583712E9093BEDBF719BA`、`app/Fingerprints/engine-fingerprints.json` = `7AF2342769D77A5B1E2178147A1CBF616A6148BFCFE6BB53093C174780857BA0`；102 entries、101 文件、99 校验对象、0 bad；包内含 `tools/tools-manifest.json`。
+- 证据：Tyrano E2E `docs/iteration/evidence/tyrano-e2e/fix-task57/`（107/107）、RPG Maker `docs/iteration/evidence/rpgmaker-e2e/fix-task53/`（119/119）、round7 `docs/iteration/evidence/tuning-loop-round7/`（15/15）。
+- 边界：Tyrano/RPG Maker 均无真机、未在浏览器/NW.js/NVDA 实测 aria-live、无人耳；`forge tools install` 的 Ghidra 真实下载未端到端。
