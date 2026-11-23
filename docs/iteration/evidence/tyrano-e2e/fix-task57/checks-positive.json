@@ -1,0 +1,507 @@
+{
+  "name": "positive",
+  "createdAt": "2026-11-23T18:19:21.0851803+08:00",
+  "total": 83,
+  "passed": 83,
+  "failed": 0,
+  "checks": [
+    {
+      "id": "P01a",
+      "desc": "detect exit=0",
+      "pass": true,
+      "detail": "exit=0"
+    },
+    {
+      "id": "P01b",
+      "desc": "family=tyranoscript",
+      "pass": true,
+      "detail": "family=tyranoscript"
+    },
+    {
+      "id": "P01c",
+      "desc": "confidence=0.92",
+      "pass": true,
+      "detail": "confidence=0.92"
+    },
+    {
+      "id": "P01d",
+      "desc": "version=null（Tyrano 无静态版本）",
+      "pass": true,
+      "detail": "version="
+    },
+    {
+      "id": "P01e",
+      "desc": "evidence rule:R29",
+      "pass": true,
+      "detail": "evidence 含 rule:R29"
+    },
+    {
+      "id": "P01f",
+      "desc": "evidence file:data/scenario/first.ks",
+      "pass": true,
+      "detail": "evidence"
+    },
+    {
+      "id": "P01g",
+      "desc": "evidence kag.js",
+      "pass": true,
+      "detail": "evidence"
+    },
+    {
+      "id": "P01h",
+      "desc": "evidence Config.tjs",
+      "pass": true,
+      "detail": "evidence"
+    },
+    {
+      "id": "P01i",
+      "desc": "evidence index.html 含 tyrano_base",
+      "pass": true,
+      "detail": "evidence"
+    },
+    {
+      "id": "P01j",
+      "desc": "evidence package.json app://",
+      "pass": true,
+      "detail": "evidence"
+    },
+    {
+      "id": "P01k",
+      "desc": "evidence file:nw.pak",
+      "pass": true,
+      "detail": "evidence"
+    },
+    {
+      "id": "P01l",
+      "desc": "evidence confidence:92/100",
+      "pass": true,
+      "detail": "evidence"
+    },
+    {
+      "id": "P01m",
+      "desc": "evidence unverified:version",
+      "pass": true,
+      "detail": "evidence"
+    },
+    {
+      "id": "P01n",
+      "desc": "known=true",
+      "pass": true,
+      "detail": "known=True"
+    },
+    {
+      "id": "P02a",
+      "desc": "analyze exit=0",
+      "pass": true,
+      "detail": "exit=0 stderr="
+    },
+    {
+      "id": "P02b",
+      "desc": "analysis.json 落盘",
+      "pass": true,
+      "detail": "path=C:\\Users\\user\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\tmp\\tyrano-ws\\games\\tyrano-synthetic\\01-analyze\\analysis.json"
+    },
+    {
+      "id": "P02c",
+      "desc": "候选 6 条",
+      "pass": true,
+      "detail": "count=6"
+    },
+    {
+      "id": "P02d",
+      "desc": "候选 id 全为 ts-*",
+      "pass": true,
+      "detail": "ids=ts-msg-start,ts-msg-text,ts-namebox,ts-choice,ts-backlog,ts-scroll"
+    },
+    {
+      "id": "P02e",
+      "desc": "6 条钩子候选齐全",
+      "pass": true,
+      "detail": "missing="
+    },
+    {
+      "id": "P03a",
+      "desc": "plan exit=0",
+      "pass": true,
+      "detail": "exit=0 stderr=[完成] 补丁方案：route=automatic_with_confirmation，6 个补丁点，6 个生成物。\r\n  目标：tyranoscript 版本未识别（位数未识别），规划置信度 80%\r\n    ts-msg-start hook 80%  TYRANO.kag.ftag.master_tag.message + Window_Message\r\n    ts-msg-text hook 80%  #root_layer_system .message_inner p\r\n    ts-namebox hook 80%  .chara_name_area\r\n    ts-choice hook 80%  div.glink_button\r\n    ts-backlog hook 80%  b.backlog_chara_name + span.backlog_text\r\n    ts-scroll hook 80%  #root_layer_system\r\n  人工待办：3 条（阻断 1 条）\r\n  风险：3 条（高风险 0 条）\r\n  输出：C:\\Users\\user\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\tmp\\tyrano-ws\\games\\tyrano-synthetic\\02-decide\\plan.json"
+    },
+    {
+      "id": "P03b",
+      "desc": "plan.json 落盘",
+      "pass": true,
+      "detail": "path=C:\\Users\\user\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\tmp\\tyrano-ws\\games\\tyrano-synthetic\\02-decide\\plan.json"
+    },
+    {
+      "id": "P03c",
+      "desc": "补丁点 6 条",
+      "pass": true,
+      "detail": "count=6"
+    },
+    {
+      "id": "P03d",
+      "desc": "补丁点 id 全为 ts-*",
+      "pass": true,
+      "detail": "ids=ts-msg-start,ts-msg-text,ts-namebox,ts-choice,ts-backlog,ts-scroll"
+    },
+    {
+      "id": "P03e",
+      "desc": "主点唯一 = ts-msg-start",
+      "pass": true,
+      "detail": "primary=ts-msg-start"
+    },
+    {
+      "id": "P03f",
+      "desc": "route 含 automatic",
+      "pass": true,
+      "detail": "route=automatic_with_confirmation"
+    },
+    {
+      "id": "P03g",
+      "desc": "artifacts 6 件",
+      "pass": true,
+      "detail": "count=6"
+    },
+    {
+      "id": "P03h",
+      "desc": "至少 1 条人工待办",
+      "pass": true,
+      "detail": "count=3"
+    },
+    {
+      "id": "P04a",
+      "desc": "generate exit=0",
+      "pass": true,
+      "detail": "exit=0 stderr="
+    },
+    {
+      "id": "P04b",
+      "desc": "6 件套齐全",
+      "pass": true,
+      "detail": "missing="
+    },
+    {
+      "id": "P04c",
+      "desc": "生成物 = 6 件套 + generation.json（7 文件）",
+      "pass": true,
+      "detail": "count=7 files=forge.manifest.json,GalA11y_Tyrano.js,generation.json,install.ps1,NOTICE-A11Y.txt,README-A11Y.txt,uninstall.ps1"
+    },
+    {
+      "id": "P04d",
+      "desc": "manifest generator=tyrano",
+      "pass": true,
+      "detail": "generator=tyrano"
+    },
+    {
+      "id": "P04e",
+      "desc": "manifest engine=tyranoscript",
+      "pass": true,
+      "detail": "engine=tyranoscript"
+    },
+    {
+      "id": "P04f",
+      "desc": "manifest planFingerprint 64 hex",
+      "pass": true,
+      "detail": "len=64"
+    },
+    {
+      "id": "P04g",
+      "desc": "manifest files[] sha256 与磁盘一致",
+      "pass": true,
+      "detail": "files=5 badSha=0"
+    },
+    {
+      "id": "P04h",
+      "desc": "生成物均为 UTF-8 无 BOM",
+      "pass": true,
+      "detail": "bom="
+    },
+    {
+      "id": "P04i",
+      "desc": "生成物不含夹具台词/诱饵",
+      "pass": true,
+      "detail": "hits="
+    },
+    {
+      "id": "P05a",
+      "desc": "build exit=0",
+      "pass": true,
+      "detail": "exit=0 stderr="
+    },
+    {
+      "id": "P05b",
+      "desc": "build 明确 skipped=js-plugin-no-build",
+      "pass": true,
+      "detail": "stdout/stderr 含 js-plugin-no-build"
+    },
+    {
+      "id": "P06a",
+      "desc": "install exit=0",
+      "pass": true,
+      "detail": "exit=0 stderr="
+    },
+    {
+      "id": "P06b",
+      "desc": "插件落盘 data/others/gala11y",
+      "pass": true,
+      "detail": "data/others/gala11y/GalA11y_Tyrano.js"
+    },
+    {
+      "id": "P06c",
+      "desc": "index.html 注入一次",
+      "pass": true,
+      "detail": "count=1"
+    },
+    {
+      "id": "P06d",
+      "desc": "注入位置在 </body> 前",
+      "pass": true,
+      "detail": "inj=368 body=432"
+    },
+    {
+      "id": "P06e",
+      "desc": "备份 index.html.gala11y.bak 存在且等于原始",
+      "pass": true,
+      "detail": "sha=2229B82244313D5BF2C715E2F6E4F8337E06E3A3ED84B81C4B8A830FE96727EE"
+    },
+    {
+      "id": "P06f",
+      "desc": "账本 .gala11y/install-manifest.json 存在",
+      "pass": true,
+      "detail": ".gala11y/install-manifest.json"
+    },
+    {
+      "id": "P06g",
+      "desc": "账本 kind=gala11y.tyrano-deploy/1",
+      "pass": true,
+      "detail": "kind=gala11y.tyrano-deploy/1"
+    },
+    {
+      "id": "P06h",
+      "desc": "账本 IndexHtmlShaAfter=当前 index",
+      "pass": true,
+      "detail": "after=C4E2AE9F7AAEBBF1F64ACE30E3315F1C00B4AE9182E50821822F063358A66AD0"
+    },
+    {
+      "id": "P06i",
+      "desc": "first.ks 未被改动",
+      "pass": true,
+      "detail": "sha"
+    },
+    {
+      "id": "P06j",
+      "desc": "keep.txt 未被改动",
+      "pass": true,
+      "detail": "sha"
+    },
+    {
+      "id": "P06k",
+      "desc": "Config.tjs 未被改动",
+      "pass": true,
+      "detail": "sha"
+    },
+    {
+      "id": "P06l",
+      "desc": "副本未出现 BepInEx/其它引擎产物",
+      "pass": true,
+      "detail": "no BepInEx"
+    },
+    {
+      "id": "P07a",
+      "desc": "重复 install exit=0",
+      "pass": true,
+      "detail": "exit=0 stderr="
+    },
+    {
+      "id": "P07b",
+      "desc": "注入标记仍只有 1 处",
+      "pass": true,
+      "detail": "count"
+    },
+    {
+      "id": "P07c",
+      "desc": "重复安装未改动 index.html",
+      "pass": true,
+      "detail": "sha unchanged"
+    },
+    {
+      "id": "P08a",
+      "desc": "verify 无日志 exit=0",
+      "pass": true,
+      "detail": "exit=0"
+    },
+    {
+      "id": "P08b",
+      "desc": "overall=pass_with_skips（仅因 ts-speech 未验证）",
+      "pass": true,
+      "detail": "overall=pass_with_skips"
+    },
+    {
+      "id": "P08c",
+      "desc": "rm/ts-speech=skip（未验证不算通过）",
+      "pass": true,
+      "detail": "status=Skip"
+    },
+    {
+      "id": "P08d",
+      "desc": "说明含「不判通过」",
+      "pass": true,
+      "detail": "detail=未提供语音日志（--speech-log），游戏目录也没有 gala11y-speech.log：朗读未验证，不判通过。"
+    },
+    {
+      "id": "P08e",
+      "desc": "ts-installed=pass（账本插件 SHA 可读）",
+      "pass": true,
+      "detail": "status=pass"
+    },
+    {
+      "id": "P08f",
+      "desc": "ts-registered=pass",
+      "pass": true,
+      "detail": "status=pass"
+    },
+    {
+      "id": "P08g",
+      "desc": "ts-backup=pass（账本 index 原 SHA 可读）",
+      "pass": true,
+      "detail": "status=pass"
+    },
+    {
+      "id": "P08h",
+      "desc": "skipped=1（只剩 ts-speech）",
+      "pass": true,
+      "detail": "skipped=1"
+    },
+    {
+      "id": "P09a",
+      "desc": "valid.log → ts-speech=pass",
+      "pass": true,
+      "detail": "status=Pass"
+    },
+    {
+      "id": "P09b",
+      "desc": "valid=4",
+      "pass": true,
+      "detail": "valid=4"
+    },
+    {
+      "id": "P09c",
+      "desc": "uniqueHashes=3",
+      "pass": true,
+      "detail": "unique=3"
+    },
+    {
+      "id": "P09d",
+      "desc": "consecutiveRepeats=1",
+      "pass": true,
+      "detail": "repeats=1"
+    },
+    {
+      "id": "P09e",
+      "desc": "totalLines=5",
+      "pass": true,
+      "detail": "total=5"
+    },
+    {
+      "id": "P10a",
+      "desc": "len=0 全为 0 → ts-speech=fail",
+      "pass": true,
+      "detail": "status=Fail"
+    },
+    {
+      "id": "P10b",
+      "desc": "overall 非 pass（有 fail 项）",
+      "pass": true,
+      "detail": "overall=partial"
+    },
+    {
+      "id": "P11a",
+      "desc": "坏行日志 → ts-speech=skip",
+      "pass": true,
+      "detail": "status=Skip"
+    },
+    {
+      "id": "P12a",
+      "desc": "dialogue.log → ts-speech=pass",
+      "pass": true,
+      "detail": "status=Pass"
+    },
+    {
+      "id": "P12b",
+      "desc": "verify 输出/报告不泄漏台词与 CG 路径",
+      "pass": true,
+      "detail": "hits="
+    },
+    {
+      "id": "P13a",
+      "desc": "未传 --speech-log 时自动找 gala11y-speech.log → pass",
+      "pass": true,
+      "detail": "status=Pass"
+    },
+    {
+      "id": "P14a",
+      "desc": "rollback exit=0",
+      "pass": true,
+      "detail": "exit=0 stderr="
+    },
+    {
+      "id": "P14b",
+      "desc": "index.html 字节级还原",
+      "pass": true,
+      "detail": "sha=2229B82244313D5BF2C715E2F6E4F8337E06E3A3ED84B81C4B8A830FE96727EE"
+    },
+    {
+      "id": "P14c",
+      "desc": "插件已删除",
+      "pass": true,
+      "detail": "data/others/gala11y/GalA11y_Tyrano.js"
+    },
+    {
+      "id": "P14d",
+      "desc": "备份已清理",
+      "pass": true,
+      "detail": "index.html.gala11y.bak"
+    },
+    {
+      "id": "P14e",
+      "desc": "账本已清理",
+      "pass": true,
+      "detail": ".gala11y/install-manifest.json"
+    },
+    {
+      "id": "P14f",
+      "desc": "default 日志文件未误删（用户文件）",
+      "pass": true,
+      "detail": "gala11y-speech.log"
+    },
+    {
+      "id": "P14g",
+      "desc": "first.ks/keep/Config 仍未被改动",
+      "pass": true,
+      "detail": "sha"
+    },
+    {
+      "id": "P15a",
+      "desc": "二次回滚幂等 exit=0（task-53 修复目标）",
+      "pass": true,
+      "detail": "exit=0 stderr="
+    },
+    {
+      "id": "P15b",
+      "desc": "二次回滚提示 already/无需回滚",
+      "pass": true,
+      "detail": "stdout/stderr 提示"
+    },
+    {
+      "id": "P16a",
+      "desc": "未安装 verify exit=3",
+      "pass": true,
+      "detail": "exit=3"
+    },
+    {
+      "id": "P16b",
+      "desc": "错误码 E_NOT_INSTALLED",
+      "pass": true,
+      "detail": "E_NOT_INSTALLED"
+    }
+  ]
+}

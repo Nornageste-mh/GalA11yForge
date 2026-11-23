@@ -8,7 +8,7 @@
 - [实测] 修复后复跑 **107/107 断言 PASS**（正向 83 + 反向 24），驱动 exit 0（`tmp/tyrano-e2e/tyrano-e2e.ps1`）：合成 TyranoScript 夹具上 detect→analyze→plan→generate→build→install→verify→rollback 全链可用，rollback 后 index.html 字节级还原、插件/备份/账本清理干净、二次回滚幂等。
 - [实测] **P08b 已修复**：verify 无日志 = `pass_with_skips`（checks=4 / failed=0 / skipped=1），ts-installed、ts-registered、ts-backup 全部 Pass，仅 ts-speech 因无日志 Skip；overall 不再因账本契约降级（详见 §4.1）。
 - [实测] task-57/58 修复项均经复跑验证：F-2 账本契约（§4.1）、F-1 误报警告消失（复跑 33 个日志中无「不能朗读/只会记录调用次数」文本）、F-3 stdout 改为「6 个补丁文件 + generation.json，共 7 个文件」、F-4 N14 回滚自检 exit 0 / overall=pass_with_skips、F-5 plan.json 与 JSON 信封 route 均为 `automatic_with_confirmation`。**复跑无新 FAIL**。
-- [实测] 首轮 102/102 与复跑 107/107 的差异仅在断言数（新增 P08e–h、N14b），首轮原始证据保留在 `docs/iteration/evidence/tyrano-e2e/`，未回改。
+- [实测] 首轮 102 条与复跑 107 条 的差异仅在断言数（新增 P08e–h、N14b），首轮原始证据保留在 `docs/iteration/evidence/tyrano-e2e/`，未回改。
 - **未覆盖**：无真实 TyranoScript 游戏样本（Steam 无此引擎样本），未在 NW.js/浏览器里启动夹具，未用 NVDA/读屏实测 aria-live 播报，语音日志均为手工合成（非插件运行期产生），**无人耳验收**；Tyrano 仅 L1 demo。
 
 ## 1. 夹具与方法

@@ -396,4 +396,26 @@ public sealed class TyranoCommandTests : IDisposable
         Assert.Equal(ExitCodes.Success, exitCode);
         Assert.Equal("rpgmaker_mv", Data(json).GetProperty("family").GetString());
     }
+
+    [Fact]
+    public async Task Plan_JsEngine_RejectsAddHooksWithProfileError()
+    {
+        // JSON/DOM 引擎没有 Cecil 方法证据：addHooks 必须明确拒绝，不能“接受后只计数、不朗读”。
+        var game = CreateTyranoGame();
+        var analyze = await RunAsync("analyze", "--game", game, "--workspace", Workspace, "--json");
+        Assert.Equal(ExitCodes.Success, analyze.ExitCode);
+
+        var tuningDirectory = Path.Combine(Workspace, "games", Slug());
+        Directory.CreateDirectory(tuningDirectory);
+        File.WriteAllText(
+            Path.Combine(tuningDirectory, "tuning.json"),
+            "{\"schemaVersion\":1,\"addHooks\":[{\"target\":\"tyrano_hook:.chara_name_area\",\"signature\":\"System.Void Demo::X()\"}]}",
+            new UTF8Encoding(false));
+
+        var (exitCode, json, _, _) = await RunAsync("plan", "--game", game, "--workspace", Workspace, "--json");
+
+        Assert.Equal(ExitCodes.ArgumentError, exitCode);
+        Assert.Equal("E_PROFILE_INVALID", json!.RootElement.GetProperty("code").GetString());
+        Assert.Contains("addHooks 不适用", json.RootElement.GetProperty("message").GetString());
+    }
 }

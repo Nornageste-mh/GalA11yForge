@@ -1,0 +1,7 @@
+NAME=P06-install CMD=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Cli\bin\Release\net8.0\forge.exe install --game C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\tyrano-e2e\fixtures\copies\tyrano-copy --workspace C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\tyrano-ws CWD=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\tyrano-e2e EXIT=0 ELAPSED_MS=1008 TIMED_OUT=False STDOUT_LEN=847 STDERR_LEN=0 ===== STDOUT ===== [完成] 已安装 TyranoScript 注入：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\tyrano-e2e\fixtures\copies\tyrano-copy\index.html
+  插件：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\tyrano-e2e\fixtures\copies\tyrano-copy\data\others\gala11y\GalA11y_Tyrano.js
+  注入行：<script src="./data/others/gala11y/GalA11y_Tyrano.js"></script>
+  安装清单：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\tyrano-e2e\fixtures\copies\tyrano-copy\.gala11y\install-manifest.json
+  备份：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\tyrano-e2e\fixtures\copies\tyrano-copy\index.html.gala11y.bak
+  下一步：启动游戏听第一句；然后 forge verify（没有 --speech-log 时默认读取游戏目录下的 gala11y-speech.log；没有日志时朗读只能标未验证）。
+ ===== STDERR ===== 

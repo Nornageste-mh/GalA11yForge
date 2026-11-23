@@ -1291,6 +1291,11 @@ internal static class PipelineCommands
         => string.Equals(resolved.Adapter.EngineId, RpgMakerHookCatalog.MvEngine, StringComparison.OrdinalIgnoreCase)
            || string.Equals(resolved.Adapter.EngineId, RpgMakerHookCatalog.MzEngine, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>JSON/DOM 引擎：没有 Cecil 方法证据，tuning 的 addHooks 不适用（只有内置钩子目录）。</summary>
+    private static bool IsJavaScriptEngine(Resolved resolved)
+        => string.Equals(resolved.Detection.Family, "tyranoscript", StringComparison.OrdinalIgnoreCase)
+           || RpgMakerAdapter.TryNormalizeFamily(resolved.Detection.Family, out _, out _);
+
     private static string RpgMakerFamily(Resolved resolved)
         => RpgMakerAdapter.TryNormalizeFamily(resolved.Detection.Family, out var family, out _)
             ? family
@@ -1420,6 +1425,16 @@ internal static class PipelineCommands
             }
 
             return await RunRpgMakerRollbackAsync(resolved, options, commandText, manifestPath, manifest, stdout, stderr, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (manifest is null && File.Exists(manifestPath))
+        {
+            // 账本存在但解析不了：这是“真损坏”，不能误报成“尚未安装”。
+            throw new CliFailure(ForgeError.Create(
+                ForgeErrorCodes.ArtifactInvalid,
+                $"RPG Maker 安装清单损坏，无法验收：{manifestPath}",
+                "人工检查/移走 .gala11y\\install-manifest.json；如需从备份恢复 plugins.js，请先确认备份存在再操作；可用 forge diagnose 生成修复简报。",
+                new Dictionary<string, string>(StringComparer.Ordinal) { ["manifestPath"] = manifestPath }));
         }
 
         if (!IsRpgMakerInstalled(resolved, manifest))
@@ -1750,19 +1765,9 @@ internal static class PipelineCommands
 
     private static bool IsRpgMakerInstalled(Resolved resolved, RpgMakerManifest? manifest)
     {
-        if (manifest is null || manifest.RolledBack)
-        {
-            return false;
-        }
-
-        var pluginPath = ResolveGamePath(resolved.GameDirectory, manifest.PluginRelativePath);
-        if (!File.Exists(pluginPath))
-        {
-            return false;
-        }
-
-        var pluginEntry = FindRpgMakerManifestEntry(manifest, manifest.PluginRelativePath);
-        return pluginEntry?.Sha256After is not { Length: > 0 } sha || FileHashes.MatchesFile(pluginPath, sha);
+        // 只判断“账本存在且未回滚”。插件文件被改/缺失由 rm-installed 检查报 Fail（exit 5），
+        // 不能当成“未安装”报 E_NOT_INSTALLED——否则安装后篡改会被误导成“还没装”。
+        return manifest is not null && !manifest.RolledBack;
     }
 
     private static VerifyCheck BuildRpgMakerInstalledCheck(Resolved resolved, RpgMakerManifest manifest)
@@ -2911,6 +2916,23 @@ internal static class PipelineCommands
         if (loaded.Value is null)
         {
             return null;
+        }
+
+        // JSON/DOM 引擎（RPG Maker MV/MZ、TyranoScript）没有 Cecil 方法证据，addHooks 的
+        // target/signature 无法验证，生成器也不会接线；明确拒绝而不是“接受后只计数、不朗读”。
+        if (loaded.Value.AddHooks.Count > 0 && IsJavaScriptEngine(resolved))
+        {
+            throw new CliFailure(ForgeError.Create(
+                ForgeErrorCodes.ProfileInvalid,
+                $"tuning.json 的 addHooks 不适用于 {resolved.Detection.Family}：该引擎没有可验证的方法签名证据（JSON/DOM 引擎），"
+                + "追加钩子无法确认是否存在，生成器也不会接线。",
+                "RPG Maker / TyranoScript 请用 mainHook / dropPoints 选择或排除内置钩子；内置钩子见 plan.json 的 patchPoints[].id。"
+                + "如需新增钩子，请等该引擎有证据化钩子目录后再用。",
+                new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["engine"] = resolved.Detection.Family,
+                    ["addHooks"] = loaded.Value.AddHooks.Count.ToString(CultureInfo.InvariantCulture),
+                }));
         }
 
         var known = BuildKnownMethods(analysis);

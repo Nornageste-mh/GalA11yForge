@@ -1,0 +1,25 @@
+checks-negative: total=24 passed=24 failed=0
+PASS N01a :: 缺 index.html：detect 仍 family=tyranoscript :: family=tyranoscript
+PASS N01b :: 缺 index.html：evidence 含 miss:index.html :: evidence
+PASS N02a :: 缺 index.html：plan exit=0 :: exit=0
+PASS N02b :: 缺 index.html：人工待办提到 index.html :: todos=4
+PASS N03a :: 缺 index.html：不生成（exit!=0 或 03-generate 空）+ 人工待办 :: exit=2 genFiles=0
+PASS N04a :: 无 </body> 夹具可 generate（工程本身可生成） :: exit=0
+PASS N05a :: 无 inject 点 install 非 0 退出 :: exit=5
+PASS N05b :: 错误码 E_ARTIFACT_INVALID + 找不到注入点 :: stderr
+PASS N05c :: 失败后零写入（无备份/插件/账本） :: no writes
+PASS N05d :: 失败后 index.html 字节未变 :: sha
+PASS N07a :: 手改 index 后 rollback 被拒（非 0） :: exit=5
+PASS N07b :: 提示需 --force :: stderr
+PASS N07c :: 被拒后用户改动仍保留 :: sha
+PASS N08a :: --force 回滚 exit=0 :: exit=0 stderr=
+PASS N08b :: --force 回滚后 index 还原到安装后基线（含用户改动被丢弃，符合 --force 语义） :: sha changed
+PASS N09a :: 普通 HTML 不误判 tyranoscript :: family=unknown
+PASS N10a :: MV 夹具不误判 tyranoscript（family=rpgmaker_mv） :: family=rpgmaker_mv
+PASS N10b :: MV 夹具无 tyranoscript 候选 :: no tyranoscript
+PASS N12a :: 无账本但 index 已有注入标记 → install 拒绝（非 0） :: exit=5
+PASS N12b :: 拒绝时提示 --force :: stderr
+PASS N12c :: 拒绝时 index.html 未变 :: sha
+PASS N13a :: --force 接管外部注入 → install exit=0 :: exit=0
+PASS N14a :: --force 卸载还原到"接管前现状"（含外部注入） :: sha=8DFDE0774AAFA05CBD4E55ABEBC50113DDDFFA3388E701909C56B6EAD4D27875
+PASS N14b :: 回滚自检不再误报 P0（F-4 已修，exit=0） :: exit=0 out=[完成] 回滚：还原 1 / 删除 3 / 清理目录 2，哈希不一致 0。 [完成] 初检（Rollback）：overall=pass_with_skips，3 项检查，失败 0 项，跳过 2 项，运行期未验证 2 项。 报告：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\tyrano-ws-preexisting\games\tyrano-preexisting\06-verify\verify.md

@@ -187,28 +187,7 @@ public sealed class VerifyReportWriter
         }
 
         builder.AppendLine();
-        builder.AppendLine("## 清理与还原");
-        builder.AppendLine();
-        builder.AppendLine($"- 是否要求清理：{(report.Cleanup.Required ? "是" : "否")}");
-        builder.AppendLine($"- 是否已卸载/还原：{(report.Cleanup.Required ? (report.Cleanup.Uninstalled ? "是" : "否") : "不适用")}");
-        builder.AppendLine($"- 哈希一致性：{HashMatchText(report.Cleanup.HashMatch)}");
-        if (!string.IsNullOrWhiteSpace(report.Cleanup.Detail))
-        {
-            builder.AppendLine($"- 说明：{report.Cleanup.Detail}");
-        }
-
-        builder.AppendLine("- 明细：");
-        if (report.Cleanup.Restored.Count == 0)
-        {
-            builder.AppendLine("  - （无）");
-        }
-        else
-        {
-            foreach (var item in report.Cleanup.Restored)
-            {
-                builder.AppendLine($"  - {item}");
-            }
-        }
+        AppendCleanupSection(builder, report);
 
         builder.AppendLine();
         builder.AppendLine("## 环境事实");
@@ -273,6 +252,193 @@ public sealed class VerifyReportWriter
     }
 
     /// <summary>
+    /// 「清理与还原」段必须跟验证模式一致，不能一律写“不适用/未比对/（无）”：
+    /// 回滚模式要写出还原/删除/清理目录/哈希不一致的实际数字（CLI 的 RPG Maker / Tyrano
+    /// 回滚报告不填 CleanupReport，只能从回滚检查项的说明里解析）；
+    /// 安装模式明确写“安装已完成，回滚检查不适用”，避免与报告头部的检查结果自相矛盾。
+    /// </summary>
+    private static void AppendCleanupSection(StringBuilder builder, VerifyReport report)
+    {
+        builder.AppendLine("## 清理与还原");
+        builder.AppendLine();
+
+        if (report.Mode != VerifyMode.Rollback)
+        {
+            builder.AppendLine("- 验证模式：安装后检查");
+            builder.AppendLine("- 清理/回滚：安装已完成，回滚检查不适用（安装态验证不执行卸载/回滚；可还原性未验证）。");
+            if (!string.IsNullOrWhiteSpace(report.Cleanup.Detail))
+            {
+                builder.AppendLine($"- 说明：{report.Cleanup.Detail}");
+            }
+
+            builder.AppendLine("- 明细：");
+            if (report.Cleanup.Restored.Count == 0)
+            {
+                builder.AppendLine("  - 本次为安装后检查，没有卸载/还原动作。");
+            }
+            else
+            {
+                foreach (var item in report.Cleanup.Restored)
+                {
+                    builder.AppendLine($"  - {item}");
+                }
+            }
+
+            return;
+        }
+
+        builder.AppendLine("- 验证模式：回滚后检查");
+        var rollbackChecks = report.Checks
+            .Where(static check =>
+                check.Id.StartsWith("r-", StringComparison.OrdinalIgnoreCase)
+                || check.Id.Contains("rollback", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        var countsParsed = false;
+        var restoredCount = 0;
+        var deletedCount = 0;
+        var cleanedDirectoryCount = 0;
+        var hashMismatchCount = 0;
+        foreach (var check in rollbackChecks)
+        {
+            if (TryParseRollbackCounts(
+                    check.Detail,
+                    out restoredCount,
+                    out deletedCount,
+                    out cleanedDirectoryCount,
+                    out hashMismatchCount))
+            {
+                countsParsed = true;
+                break;
+            }
+        }
+
+        if (countsParsed)
+        {
+            builder.AppendLine(
+                $"- 回滚结果：还原 {restoredCount} 项 / 删除 {deletedCount} 项 / 清理目录 {cleanedDirectoryCount} 个 / 哈希不一致 {hashMismatchCount} 项");
+            builder.AppendLine(
+                $"- 是否已卸载/还原：{(rollbackChecks.Any(static check => check.Status == VerifyCheckStatus.Fail) ? "否（存在回滚检查失败，详见「检查结果」）" : "是（回滚检查项已通过）")}");
+            builder.AppendLine(
+                $"- 哈希一致性：{(hashMismatchCount == 0 ? "通过（回滚结果未报告哈希不一致）" : "未通过（存在哈希不一致）")}");
+        }
+        else if (report.Cleanup.Required)
+        {
+            restoredCount = ToCount(MetricValue(report.Checks, "cleanupRestored", "restoredFiles"));
+            deletedCount = ToCount(MetricValue(report.Checks, "cleanupDeleted", "deletedFiles"));
+            hashMismatchCount = ToCount(MetricValue(report.Checks, "restoreHashMismatches"));
+            builder.AppendLine(
+                $"- 回滚结果：还原 {restoredCount} 项 / 删除 {deletedCount} 项 / 清理目录 {cleanedDirectoryCount} 个 / 哈希不一致 {hashMismatchCount} 项");
+            builder.AppendLine($"- 是否已卸载/还原：{(report.Cleanup.Uninstalled ? "是" : "否")}");
+            builder.AppendLine($"- 哈希一致性：{HashMatchText(report.Cleanup.HashMatch)}");
+        }
+        else
+        {
+            builder.AppendLine("- 回滚结果：见「检查结果」中的回滚检查项（本报告没有可解析的回滚计数）。");
+            builder.AppendLine("- 哈希一致性：见「检查结果」中的回滚检查项。");
+        }
+
+        if (!string.IsNullOrWhiteSpace(report.Cleanup.Detail))
+        {
+            builder.AppendLine($"- 说明：{report.Cleanup.Detail}");
+        }
+
+        builder.AppendLine("- 明细：");
+        var detailWritten = false;
+        if (report.Cleanup.Restored.Count > 0)
+        {
+            foreach (var item in report.Cleanup.Restored)
+            {
+                builder.AppendLine($"  - {item}");
+            }
+
+            detailWritten = true;
+        }
+
+        foreach (var check in rollbackChecks)
+        {
+            if (string.IsNullOrWhiteSpace(check.Detail))
+            {
+                continue;
+            }
+
+            builder.AppendLine($"  - {check.Id}「{check.Name}」：{check.Detail}");
+            foreach (var evidence in check.Evidence.Take(5))
+            {
+                builder.AppendLine($"    - {evidence}");
+            }
+
+            detailWritten = true;
+        }
+
+        if (!detailWritten)
+        {
+            builder.AppendLine("  - 回滚检查项见「检查结果」；本次报告没有逐文件还原明细。");
+        }
+    }
+
+    /// <summary>
+    /// CLI 的 RPG Maker / Tyrano 回滚报告把统计写在检查项说明里：
+    /// “还原 1 / 删除 3 / 清理目录 2 / 哈希不一致 0”。
+    /// </summary>
+    private static bool TryParseRollbackCounts(
+        string? detail,
+        out int restored,
+        out int deleted,
+        out int cleanedDirectories,
+        out int hashMismatches)
+    {
+        restored = 0;
+        deleted = 0;
+        cleanedDirectories = 0;
+        hashMismatches = 0;
+        return !string.IsNullOrWhiteSpace(detail)
+            && TryReadCountAfter(detail, "还原 ", out restored)
+            && TryReadCountAfter(detail, "删除 ", out deleted)
+            && TryReadCountAfter(detail, "清理目录 ", out cleanedDirectories)
+            && TryReadCountAfter(detail, "哈希不一致 ", out hashMismatches);
+    }
+
+    private static bool TryReadCountAfter(string text, string marker, out int value)
+    {
+        value = 0;
+        var markerIndex = text.IndexOf(marker, StringComparison.Ordinal);
+        if (markerIndex < 0)
+        {
+            return false;
+        }
+
+        var index = markerIndex + marker.Length;
+        var start = index;
+        while (index < text.Length && text[index] is >= '0' and <= '9')
+        {
+            index++;
+        }
+
+        return index > start
+            && int.TryParse(text.AsSpan(start, index - start), NumberStyles.None, CultureInfo.InvariantCulture, out value);
+    }
+
+    private static double MetricValue(IEnumerable<VerifyCheck> checks, params string[] keys)
+    {
+        foreach (var check in checks)
+        {
+            foreach (var key in keys)
+            {
+                if (check.Metrics.TryGetValue(key, out var value))
+                {
+                    return value;
+                }
+            }
+        }
+
+        return 0;
+    }
+
+    private static int ToCount(double value)
+        => (int)Math.Round(value, MidpointRounding.AwayFromZero);
+
+    /// <summary>
     /// 覆盖声明必须跟实际检查项一致：JS 引擎（RPG Maker / Tyrano）不装 BepInEx，
     /// 不能套用 BepInEx 文案，否则报告自相矛盾。
     /// </summary>
@@ -318,7 +484,7 @@ public sealed class VerifyReportWriter
     {
         true => "通过（已比对哈希全部一致）",
         false => "未通过（存在哈希不一致）",
-        null => "未比对（没有可用的安装前哈希）",
+        null => "未执行哈希比对（没有可用的安装前哈希），仅确认文件存在/删除状态",
     };
 
     private static string Cell(string? value)

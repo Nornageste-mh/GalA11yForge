@@ -6,7 +6,7 @@
 
 ## 当前版本
 
-- **0.2.89.0（2026-11-23，本机交付）**：引擎扩展第二批 —— TyranoScript 适配器（识别/6 钩子/6 件套 JS 注入/`build` 跳过/安装改写 `index.html`+.gala11y 账本/verify 4 项/幂等回滚，合成夹具 E2E 102/102）；工具管理 MVP（`forge tools list/install/prune`，默认离线、`install --yes` 才联网、`prune --apply` 才删、哈希去重；Ghidra 固定版本，BepInEx5/6/Framework 随包校验，dotnet/JDK 只发现；`doctor` 增加工具段）；修 RPG Maker E2E 的二次回滚幂等与坏 `plugins.js` 指引、Tyrano E2E 的 F-1/F-3/F-4/F-5；收口 0.2.87 round7。详见 `docs/141-发布说明-v0.2.89.md`。未真机：RPG Maker、TyranoScript 均只有合成夹具，未在 NW.js/浏览器 + NVDA 实测 `aria-live`；TyranoScript 未真机、无人耳。
+- **0.2.89.0（2026-11-23，本机交付）**：引擎扩展第二批 —— TyranoScript 适配器（识别/6 钩子/6 件套 JS 注入/`build` 跳过/安装改写 `index.html`+.gala11y 账本/verify 4 项/幂等回滚，合成夹具 E2E 107/107）；工具管理 MVP（`forge tools list/install/prune`，默认离线、`install --yes` 才联网、`prune --apply` 才删、哈希去重；Ghidra 固定版本，BepInEx5/6/Framework 随包校验，dotnet/JDK 只发现；`doctor` 增加工具段）；修 RPG Maker E2E 的二次回滚幂等与坏 `plugins.js` 指引、Tyrano E2E 的 F-1/F-3/F-4/F-5；收口 0.2.87 round7。详见 `docs/141-发布说明-v0.2.89.md`。未真机：RPG Maker、TyranoScript 均只有合成夹具，未在 NW.js/浏览器 + NVDA 实测 `aria-live`；TyranoScript 未真机、无人耳。
 - **0.2.88.0（2026-11-23，本机交付）**：引擎扩展 —— RPG Maker MV/MZ 适配器（识别/分析/规划/生成 6 件套 JS 插件/build 跳过/安装回滚/verify 4 项），复用 MIT 方案（F&H/F&H 核心插件、Craig Brett MV Access），并收口 0.2.87 批评 round7 的 P2/P3。详见 `docs/140-发布说明-v0.2.88.md`。
 - **0.2.87.0（2026-11-22，本机交付）**：AI 微调闭环——`build`/`install --reuse` 保留生成工程改动、`games/<slug>/tuning.json` 微调、`forge diagnose` 修复简报、GUI「复用构建 (Alt+U)」「诊断/修复简报 (Alt+K)」、`doctor` 语音后端检查、Ren'Py 一键跳过构建、改为 生成→安装→自检；发布改为整包 zip（含 `Framework/`）。详见 `docs/139-发布说明-v0.2.87.md`。
 - **0.2.86.0（2026-11-19）**：改名 GalA11y Demo，统一"生成工程 Demo"文案，README 增加 Vibe Coding 警告；行为不变，测试基线见下方说明。
@@ -23,7 +23,7 @@
 | Unity IL2CPP | 已覆盖 | 有（interop/dump.cs，BepInEx6） | **已验证到 19 行**（《硅心》副本）；未逐条比对 |
 | KiriKiri Z | 已覆盖 | 研究完成；本版不提供自动安装 | 未验证，只识别+人工待办 |
 | RPG Maker MV/MZ（0.2.88 起） | 已覆盖（MV/MZ 指纹，双命中不猜） | 有（6 件套 JS 插件；build 跳过 js-plugin-no-build） | 未验证（合成夹具；无真机样本、未在浏览器/NVDA 实测 aria-live） |
-| TyranoScript（0.2.89 起） | 已覆盖（.ks + kag.js 等证据；版本不编造） | 有（6 件套 JS 注入；备份并改写 index.html；build 跳过） | 未验证（合成夹具 E2E 102/102；未真机、未在 NW.js+NVDA 实测 aria-live） |
+| TyranoScript（0.2.89 起） | 已覆盖（.ks + kag.js 等证据；版本不编造） | 有（6 件套 JS 注入；备份并改写 index.html；build 跳过） | 未验证（合成夹具 E2E 107/107；未真机、未在 NW.js+NVDA 实测 aria-live） |
 | GameCreator / WebGAL / 其他引擎 | 调研+计划（见 docs/iteration/21、30） | 未做 | 未做 |
 | 工具管理（`forge tools`） | 清单 6 项：BepInEx5/6、Framework、Ghidra、dotnet、JDK | `list` / `install [--yes|--from]` / `prune [--apply]`（默认离线、默认只报告） | 本机 6/6 就绪；联网安装未在干净机端到端验证 |
 | 其他未知引擎 | 兼容模式 / Ghidra 兜底 | 无补丁 | 未验证 |

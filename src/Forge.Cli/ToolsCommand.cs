@@ -153,6 +153,32 @@ internal static class ToolsCommand
         var cacheRoot = ResolveCacheRoot(options);
         var workspaceRoot = ResolveWorkspace(options);
         var cache = new ToolCache(cacheRoot);
+
+        var entry = manifest.Find(toolId);
+        if (entry is null)
+        {
+            return Fail(
+                ToolManifestException.DefaultCode,
+                $"工具清单里没有 id 为 {toolId} 的工具。",
+                "运行 forge tools list 查看可用 id。",
+                options.Json,
+                stdout,
+                stderr,
+                ExitCodes.ArgumentError);
+        }
+
+        if (entry.Kind == ToolKind.Bundled && !string.IsNullOrWhiteSpace(options.ToolSourcePath))
+        {
+            return Fail(
+                "E_ARG_INVALID",
+                $"随包工具 {entry.Id} 不需要 --from：它直接从发布包里校验，不下载也不复制。",
+                "--from 只用于需要下载/外部来源的工具（例如 ghidra）。随包资产请使用发布包内的文件；要替换请替换发布包中的对应文件。",
+                options.Json,
+                stdout,
+                stderr,
+                ExitCodes.ArgumentError);
+        }
+
         var extraCandidates = BuildExtraCandidates(manifest, workspaceRoot, ghidraHome: null, bepInExArchive: null, bepInEx6Archive: null);
         var toolCandidates = extraCandidates.TryGetValue(toolId!, out var known) ? known : Array.Empty<string>();
 
@@ -305,13 +331,10 @@ internal static class ToolsCommand
 
         var apply = options.Apply;
         ToolPruneResult? result = null;
-        if (apply && plan.DeleteCount > 0)
+        if (apply)
         {
+            // 即使没有可删的版本，也要真正执行 Apply —— 否则 --apply 不会清理 .tmp 临时目录。
             result = ToolPruner.Apply(cache, plan);
-        }
-        else if (apply)
-        {
-            result = new ToolPruneResult(0, 0, 0, 0, Array.Empty<string>(), plan.Warnings);
         }
 
         if (options.Json)

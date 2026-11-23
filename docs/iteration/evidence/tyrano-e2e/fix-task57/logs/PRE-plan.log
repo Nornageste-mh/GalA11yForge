@@ -1,0 +1,12 @@
+NAME=PRE-plan CMD=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Cli\bin\Release\net8.0\forge.exe plan --game C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\tyrano-e2e\fixtures\tyrano-synthetic --workspace C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\tyrano-precheck-ws CWD=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\tyrano-e2e EXIT=0 ELAPSED_MS=3524 TIMED_OUT=False STDOUT_LEN=642 STDERR_LEN=0 ===== STDOUT ===== [完成] 补丁方案：route=automatic_with_confirmation，6 个补丁点，6 个生成物。
+  目标：tyranoscript 版本未识别（位数未识别），规划置信度 80%
+    ts-msg-start hook 80%  TYRANO.kag.ftag.master_tag.message + Window_Message
+    ts-msg-text hook 80%  #root_layer_system .message_inner p
+    ts-namebox hook 80%  .chara_name_area
+    ts-choice hook 80%  div.glink_button
+    ts-backlog hook 80%  b.backlog_chara_name + span.backlog_text
+    ts-scroll hook 80%  #root_layer_system
+  人工待办：3 条（阻断 1 条）
+  风险：3 条（高风险 0 条）
+  输出：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\tyrano-precheck-ws\games\tyrano-synthetic\02-decide\plan.json
+ ===== STDERR ===== 

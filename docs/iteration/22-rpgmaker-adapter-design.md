@@ -45,7 +45,7 @@
   - `candidates`：JS 钩子候选（固定目录，见 §5），每条带 `source`（如 `js/plugins/GalA11y_RPGMaker.js`）、`description`、`confidence`。
   - `risks`：插件冲突候选（Yanfly/VisuStella/其他重写 `Window_Message` 的插件名）、中文/日文文本、加密 plugins.js。
 - `plan`：route=AutomaticWithConfirmation；`patchPoints` = §5 钩子目录（id、kind=Hook、target=JS 函数名、confidence 0.8）；`manualTodo` = 版本确认、若检测到冲突插件则“先备份再试”、真实游戏验证朗读。
-- tuning.json 本轮**不**支持 JS 钩子级微调（0.2.88 P0 范围外；plan 中注明）。
+- tuning.json 本轮**不**支持 JS 钩子级微调（0.2.88 P0 范围外；plan 中注明）。**0.2.89 round9 更新**：JS 引擎（RPG Maker MV/MZ、TyranoScript）支持 `mainHook`/`dropPoints`（数据级/日志级微调）；`addHooks` 会被明确拒绝（`E_PROFILE_INVALID`，JSON 引擎没有可编译方法证据）。
 
 ## 5. J S 钩子目录（生成器模板内置）
 

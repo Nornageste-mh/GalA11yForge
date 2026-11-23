@@ -1,0 +1,9 @@
+NAME=P05-build CMD=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Cli\bin\Release\net8.0\forge.exe build --game C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\tyrano-e2e\fixtures\tyrano-synthetic --workspace C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\tyrano-ws CWD=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\tyrano-e2e EXIT=0 ELAPSED_MS=853 TIMED_OUT=False STDOUT_LEN=263 STDERR_LEN=0 ===== STDOUT ===== [完成] 构建已跳过（skipped: js-plugin-no-build）：TyranoScript 是纯 JS 注入，不需要 dotnet 构建。
+    GalA11y_Tyrano.js
+    NOTICE-A11Y.txt
+    README-A11Y.txt
+    forge.manifest.json
+    install.ps1
+    uninstall.ps1
+  下一步：forge install → forge verify（朗读要用 --speech-log 验证）。
+ ===== STDERR ===== 

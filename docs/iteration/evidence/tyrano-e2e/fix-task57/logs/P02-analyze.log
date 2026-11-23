@@ -1,0 +1,11 @@
+NAME=P02-analyze CMD=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Cli\bin\Release\net8.0\forge.exe analyze --game C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\tyrano-e2e\fixtures\tyrano-synthetic --workspace C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\tyrano-ws CWD=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\tyrano-e2e EXIT=0 ELAPSED_MS=680 TIMED_OUT=False STDOUT_LEN=703 STDERR_LEN=0 ===== STDOUT ===== [完成] 分析完成：6 个文本候选（高 6 / 中 0 / 低 0）。
+  引擎：tyranoscript 版本未识别（位数未识别，置信度 92%）
+  覆盖：3 条 / 未覆盖 3 条 / 人工待办 3 条 / 未验证 2 条
+    ts-msg-start dialogue 80 分  tyrano_hook:TYRANO.kag.ftag.master_tag.message + Window_Message
+    ts-msg-text dialogue 80 分  tyrano_hook:#root_layer_system .message_inner p
+    ts-namebox menu 80 分  tyrano_hook:.chara_name_area
+    ts-choice choice 80 分  tyrano_hook:div.glink_button
+    ts-backlog menu 80 分  tyrano_hook:b.backlog_chara_name + span.backlog_text
+    ts-scroll menu 80 分  tyrano_hook:#root_layer_system
+  输出：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\tyrano-ws\games\tyrano-synthetic\01-analyze\analysis.json
+ ===== STDERR ===== 

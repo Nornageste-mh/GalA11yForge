@@ -325,4 +325,23 @@ public sealed class RpgMakerCommandTests : IDisposable
         Assert.Equal("E_ARTIFACT_INVALID", json!.RootElement.GetProperty("code").GetString());
         Assert.Contains("安装清单损坏", stderr + json.RootElement.GetProperty("message").GetString());
     }
+
+    [Fact]
+    public async Task Verify_AfterPluginTampered_ReportsFailInsteadOfNotInstalled()
+    {
+        var game = CreateMvGame();
+        var (installExit, _, _, installError) = await RunAsync("install", "--game", game, "--workspace", Workspace, "--json");
+        Assert.True(installExit == ExitCodes.Success, $"install 失败：{installError}");
+
+        var plugin = Directory.GetFiles(Path.Combine(game, "www", "js", "plugins"), "GalA11y*.js").Single();
+        File.AppendAllText(plugin, "// 手工改过" + Environment.NewLine, new UTF8Encoding(false));
+
+        var (exitCode, json, _, stderr) = await RunAsync("verify", "--game", game, "--workspace", Workspace, "--json");
+
+        // 安装后被篡改属于“验收失败”（exit 5），不能误报成“尚未安装”（exit 3）。
+        Assert.Equal(ExitCodes.PartialSuccess, exitCode);
+        Assert.NotEqual("E_NOT_INSTALLED", json!.RootElement.GetProperty("code").GetString());
+        Assert.True(json.RootElement.GetProperty("data").GetProperty("failed").GetInt32() >= 1);
+        Assert.DoesNotContain("尚未安装", stderr);
+    }
 }

@@ -145,7 +145,8 @@ public static class CliApplication
                     "例如：forge plan --game <游戏目录> --allow-missing-hook。"),
                 stdout,
                 stderr,
-                options.Json);
+                options.Json,
+                CommandText(options.Command));
             return ExitCodes.ArgumentError;
         }
 
@@ -158,7 +159,8 @@ public static class CliApplication
                     "安装成功后回滚请运行：forge verify --rollback --game <游戏目录>。"),
                 stdout,
                 stderr,
-                options.Json);
+                options.Json,
+                CommandText(options.Command));
             return ExitCodes.ArgumentError;
         }
 
@@ -847,14 +849,14 @@ public static class CliApplication
         }
     }
 
-    private static void WriteError(ForgeError error, TextWriter stdout, TextWriter stderr, bool json)
+    private static void WriteError(ForgeError error, TextWriter stdout, TextWriter stderr, bool json, string? command = null)
     {
         if (json)
         {
             var response = new CliResponse
             {
                 Ok = false,
-                Command = string.Empty,
+                Command = command ?? string.Empty,
                 Code = error.Code,
                 Message = error.Message,
                 Suggestion = error.Suggestion,

@@ -1,0 +1,153 @@
+{
+  "name": "negative",
+  "createdAt": "2026-11-23T18:19:21.1428179+08:00",
+  "total": 24,
+  "passed": 24,
+  "failed": 0,
+  "checks": [
+    {
+      "id": "N01a",
+      "desc": "缺 index.html：detect 仍 family=tyranoscript",
+      "pass": true,
+      "detail": "family=tyranoscript"
+    },
+    {
+      "id": "N01b",
+      "desc": "缺 index.html：evidence 含 miss:index.html",
+      "pass": true,
+      "detail": "evidence"
+    },
+    {
+      "id": "N02a",
+      "desc": "缺 index.html：plan exit=0",
+      "pass": true,
+      "detail": "exit=0"
+    },
+    {
+      "id": "N02b",
+      "desc": "缺 index.html：人工待办提到 index.html",
+      "pass": true,
+      "detail": "todos=4"
+    },
+    {
+      "id": "N03a",
+      "desc": "缺 index.html：不生成（exit!=0 或 03-generate 空）+ 人工待办",
+      "pass": true,
+      "detail": "exit=2 genFiles=0"
+    },
+    {
+      "id": "N04a",
+      "desc": "无 </body> 夹具可 generate（工程本身可生成）",
+      "pass": true,
+      "detail": "exit=0"
+    },
+    {
+      "id": "N05a",
+      "desc": "无 inject 点 install 非 0 退出",
+      "pass": true,
+      "detail": "exit=5"
+    },
+    {
+      "id": "N05b",
+      "desc": "错误码 E_ARTIFACT_INVALID + 找不到注入点",
+      "pass": true,
+      "detail": "stderr"
+    },
+    {
+      "id": "N05c",
+      "desc": "失败后零写入（无备份/插件/账本）",
+      "pass": true,
+      "detail": "no writes"
+    },
+    {
+      "id": "N05d",
+      "desc": "失败后 index.html 字节未变",
+      "pass": true,
+      "detail": "sha"
+    },
+    {
+      "id": "N07a",
+      "desc": "手改 index 后 rollback 被拒（非 0）",
+      "pass": true,
+      "detail": "exit=5"
+    },
+    {
+      "id": "N07b",
+      "desc": "提示需 --force",
+      "pass": true,
+      "detail": "stderr"
+    },
+    {
+      "id": "N07c",
+      "desc": "被拒后用户改动仍保留",
+      "pass": true,
+      "detail": "sha"
+    },
+    {
+      "id": "N08a",
+      "desc": "--force 回滚 exit=0",
+      "pass": true,
+      "detail": "exit=0 stderr="
+    },
+    {
+      "id": "N08b",
+      "desc": "--force 回滚后 index 还原到安装后基线（含用户改动被丢弃，符合 --force 语义）",
+      "pass": true,
+      "detail": "sha changed"
+    },
+    {
+      "id": "N09a",
+      "desc": "普通 HTML 不误判 tyranoscript",
+      "pass": true,
+      "detail": "family=unknown"
+    },
+    {
+      "id": "N10a",
+      "desc": "MV 夹具不误判 tyranoscript（family=rpgmaker_mv）",
+      "pass": true,
+      "detail": "family=rpgmaker_mv"
+    },
+    {
+      "id": "N10b",
+      "desc": "MV 夹具无 tyranoscript 候选",
+      "pass": true,
+      "detail": "no tyranoscript"
+    },
+    {
+      "id": "N12a",
+      "desc": "无账本但 index 已有注入标记 → install 拒绝（非 0）",
+      "pass": true,
+      "detail": "exit=5"
+    },
+    {
+      "id": "N12b",
+      "desc": "拒绝时提示 --force",
+      "pass": true,
+      "detail": "stderr"
+    },
+    {
+      "id": "N12c",
+      "desc": "拒绝时 index.html 未变",
+      "pass": true,
+      "detail": "sha"
+    },
+    {
+      "id": "N13a",
+      "desc": "--force 接管外部注入 → install exit=0",
+      "pass": true,
+      "detail": "exit=0"
+    },
+    {
+      "id": "N14a",
+      "desc": "--force 卸载还原到\"接管前现状\"（含外部注入）",
+      "pass": true,
+      "detail": "sha=8DFDE0774AAFA05CBD4E55ABEBC50113DDDFFA3388E701909C56B6EAD4D27875"
+    },
+    {
+      "id": "N14b",
+      "desc": "回滚自检不再误报 P0（F-4 已修，exit=0）",
+      "pass": true,
+      "detail": "exit=0 out=[完成] 回滚：还原 1 / 删除 3 / 清理目录 2，哈希不一致 0。 [完成] 初检（Rollback）：overall=pass_with_skips，3 项检查，失败 0 项，跳过 2 项，运行期未验证 2 项。 报告：C:\\Users\\user\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\tmp\\tyrano-ws-preexisting\\games\\tyrano-preexisting\\06-verify\\verify.md"
+    }
+  ]
+}

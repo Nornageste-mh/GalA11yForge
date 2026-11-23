@@ -211,6 +211,50 @@ public sealed class ToolsCommandTests : IDisposable
         Assert.Contains("--rollback 只能和 verify 一起用", document.RootElement.GetProperty("message").GetString());
     }
 
+    [Fact]
+    public async Task ToolsPrune_Apply_CleansTempDirectoryEvenWhenNoVersionToDelete()
+    {
+        var manifest = WriteManifest(AutoJson("alpha", Sha("alpha"), 1234));
+        var cacheRoot = Path.Combine(_root, "cache-prune-temp");
+        var cache = new ToolCache(cacheRoot);
+        var temp = Path.Combine(cache.Root, ToolCache.TempDirectoryName, "a");
+        Directory.CreateDirectory(temp);
+        File.WriteAllText(Path.Combine(temp, "junk.bin"), "junk");
+        var workspace = Path.Combine(_root, "ws-prune-temp");
+        Directory.CreateDirectory(workspace);
+
+        var applied = await RunAsync(
+            "tools", "prune", "--json", "--apply",
+            "--manifest", manifest,
+            "--cache-root", cacheRoot,
+            "--workspace", workspace);
+
+        Assert.Equal(0, applied.ExitCode);
+        using var document = JsonDocument.Parse(applied.Stdout);
+        Assert.Equal(1, document.RootElement.GetProperty("result").GetProperty("deletedTempDirectories").GetInt32());
+        Assert.False(Directory.Exists(temp));
+    }
+
+    [Fact]
+    public async Task ToolsInstall_BundledWithFrom_ReturnsArgumentError()
+    {
+        var manifest = WriteManifest(
+            $$"""{"id":"bepinex5","displayName":"BepInEx 5","kind":"bundled","version":"5.4.23.5","purpose":"p","license":"LGPL-2.1","path":"assets/bepinex5.zip","sizeBytes":1,"sha256":"{{Sha("x")}}"}""");
+        var from = Path.Combine(_root, "whatever.zip");
+        File.WriteAllText(from, "not a zip");
+
+        var result = await RunAsync(
+            "tools", "install", "bepinex5", "--json", "--from", from,
+            "--manifest", manifest,
+            "--cache-root", Path.Combine(_root, "cache-b"),
+            "--workspace", Path.Combine(_root, "ws-b"));
+
+        Assert.Equal(2, result.ExitCode);
+        using var document = JsonDocument.Parse(result.Stdout);
+        Assert.Equal("E_ARG_INVALID", document.RootElement.GetProperty("code").GetString());
+        Assert.Contains("随包工具", document.RootElement.GetProperty("message").GetString());
+    }
+
     private async Task<(int ExitCode, string Stdout, string Stderr)> RunAsync(params string[] args)
     {
         var stdout = new StringWriter();

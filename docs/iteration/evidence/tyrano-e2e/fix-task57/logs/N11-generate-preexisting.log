@@ -1,0 +1,9 @@
+NAME=N11-generate-preexisting CMD=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Cli\bin\Release\net8.0\forge.exe generate --game C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\tyrano-e2e\fixtures\tyrano-synthetic --workspace C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\tyrano-ws-preexisting CWD=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\tyrano-e2e EXIT=0 ELAPSED_MS=931 TIMED_OUT=False STDOUT_LEN=694 STDERR_LEN=0 ===== STDOUT ===== [完成] 已生成补丁工程 Demo：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\tyrano-ws-preexisting\games\tyrano-synthetic\03-generate（6 个补丁文件 + generation.json，共 7 个文件）。
+    GalA11y_Tyrano.js  TyranoScript 无障碍注入脚本（ES5 单文件：aria-live 公告层 + MutationObserver + [A11ySpeech] 日志）
+    NOTICE-A11Y.txt  本补丁 MIT 全文与来源/边界声明（TyranoScript 引擎本体不随包分发）
+    README-A11Y.txt  给玩家/汉化组的说明：安装、确认朗读、配置、卸载、已知限制
+    forge.manifest.json  生成器写盘账本：6 件产物的 SHA256、来源记录与 plan 指纹（--reuse / 防覆盖用）
+    install.ps1  独立安装脚本：备份 index.html、注入 script 标签、复制插件（不依赖 forge.exe）
+    uninstall.ps1  幂等回滚脚本：还原 index.html、删除插件目录
+  下一步：forge install（TyranoScript 是 JS 注入，不需要 build）→ forge verify。
+ ===== STDERR ===== 

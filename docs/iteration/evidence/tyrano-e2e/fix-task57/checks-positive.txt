@@ -1,0 +1,94 @@
+checks-positive: total=83 passed=83 failed=0
+PASS P01a :: detect exit=0 :: exit=0
+PASS P01b :: family=tyranoscript :: family=tyranoscript
+PASS P01c :: confidence=0.92 :: confidence=0.92
+PASS P01d :: version=null（Tyrano 无静态版本） :: version=
+PASS P01e :: evidence rule:R29 :: evidence 含 rule:R29
+PASS P01f :: evidence file:data/scenario/first.ks :: evidence
+PASS P01g :: evidence kag.js :: evidence
+PASS P01h :: evidence Config.tjs :: evidence
+PASS P01i :: evidence index.html 含 tyrano_base :: evidence
+PASS P01j :: evidence package.json app:// :: evidence
+PASS P01k :: evidence file:nw.pak :: evidence
+PASS P01l :: evidence confidence:92/100 :: evidence
+PASS P01m :: evidence unverified:version :: evidence
+PASS P01n :: known=true :: known=True
+PASS P02a :: analyze exit=0 :: exit=0 stderr=
+PASS P02b :: analysis.json 落盘 :: path=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\tyrano-ws\games\tyrano-synthetic\01-analyze\analysis.json
+PASS P02c :: 候选 6 条 :: count=6
+PASS P02d :: 候选 id 全为 ts-* :: ids=ts-msg-start,ts-msg-text,ts-namebox,ts-choice,ts-backlog,ts-scroll
+PASS P02e :: 6 条钩子候选齐全 :: missing=
+PASS P03a :: plan exit=0 :: exit=0 stderr=[完成] 补丁方案：route=automatic_with_confirmation，6 个补丁点，6 个生成物。
+  目标：tyranoscript 版本未识别（位数未识别），规划置信度 80%
+    ts-msg-start hook 80%  TYRANO.kag.ftag.master_tag.message + Window_Message
+    ts-msg-text hook 80%  #root_layer_system .message_inner p
+    ts-namebox hook 80%  .chara_name_area
+    ts-choice hook 80%  div.glink_button
+    ts-backlog hook 80%  b.backlog_chara_name + span.backlog_text
+    ts-scroll hook 80%  #root_layer_system
+  人工待办：3 条（阻断 1 条）
+  风险：3 条（高风险 0 条）
+  输出：C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\tyrano-ws\games\tyrano-synthetic\02-decide\plan.json
+PASS P03b :: plan.json 落盘 :: path=C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\tmp\tyrano-ws\games\tyrano-synthetic\02-decide\plan.json
+PASS P03c :: 补丁点 6 条 :: count=6
+PASS P03d :: 补丁点 id 全为 ts-* :: ids=ts-msg-start,ts-msg-text,ts-namebox,ts-choice,ts-backlog,ts-scroll
+PASS P03e :: 主点唯一 = ts-msg-start :: primary=ts-msg-start
+PASS P03f :: route 含 automatic :: route=automatic_with_confirmation
+PASS P03g :: artifacts 6 件 :: count=6
+PASS P03h :: 至少 1 条人工待办 :: count=3
+PASS P04a :: generate exit=0 :: exit=0 stderr=
+PASS P04b :: 6 件套齐全 :: missing=
+PASS P04c :: 生成物 = 6 件套 + generation.json（7 文件） :: count=7 files=forge.manifest.json,GalA11y_Tyrano.js,generation.json,install.ps1,NOTICE-A11Y.txt,README-A11Y.txt,uninstall.ps1
+PASS P04d :: manifest generator=tyrano :: generator=tyrano
+PASS P04e :: manifest engine=tyranoscript :: engine=tyranoscript
+PASS P04f :: manifest planFingerprint 64 hex :: len=64
+PASS P04g :: manifest files[] sha256 与磁盘一致 :: files=5 badSha=0
+PASS P04h :: 生成物均为 UTF-8 无 BOM :: bom=
+PASS P04i :: 生成物不含夹具台词/诱饵 :: hits=
+PASS P05a :: build exit=0 :: exit=0 stderr=
+PASS P05b :: build 明确 skipped=js-plugin-no-build :: stdout/stderr 含 js-plugin-no-build
+PASS P06a :: install exit=0 :: exit=0 stderr=
+PASS P06b :: 插件落盘 data/others/gala11y :: data/others/gala11y/GalA11y_Tyrano.js
+PASS P06c :: index.html 注入一次 :: count=1
+PASS P06d :: 注入位置在 </body> 前 :: inj=368 body=432
+PASS P06e :: 备份 index.html.gala11y.bak 存在且等于原始 :: sha=2229B82244313D5BF2C715E2F6E4F8337E06E3A3ED84B81C4B8A830FE96727EE
+PASS P06f :: 账本 .gala11y/install-manifest.json 存在 :: .gala11y/install-manifest.json
+PASS P06g :: 账本 kind=gala11y.tyrano-deploy/1 :: kind=gala11y.tyrano-deploy/1
+PASS P06h :: 账本 IndexHtmlShaAfter=当前 index :: after=C4E2AE9F7AAEBBF1F64ACE30E3315F1C00B4AE9182E50821822F063358A66AD0
+PASS P06i :: first.ks 未被改动 :: sha
+PASS P06j :: keep.txt 未被改动 :: sha
+PASS P06k :: Config.tjs 未被改动 :: sha
+PASS P06l :: 副本未出现 BepInEx/其它引擎产物 :: no BepInEx
+PASS P07a :: 重复 install exit=0 :: exit=0 stderr=
+PASS P07b :: 注入标记仍只有 1 处 :: count
+PASS P07c :: 重复安装未改动 index.html :: sha unchanged
+PASS P08a :: verify 无日志 exit=0 :: exit=0
+PASS P08b :: overall=pass_with_skips（仅因 ts-speech 未验证） :: overall=pass_with_skips
+PASS P08c :: rm/ts-speech=skip（未验证不算通过） :: status=Skip
+PASS P08d :: 说明含「不判通过」 :: detail=未提供语音日志（--speech-log），游戏目录也没有 gala11y-speech.log：朗读未验证，不判通过。
+PASS P08e :: ts-installed=pass（账本插件 SHA 可读） :: status=pass
+PASS P08f :: ts-registered=pass :: status=pass
+PASS P08g :: ts-backup=pass（账本 index 原 SHA 可读） :: status=pass
+PASS P08h :: skipped=1（只剩 ts-speech） :: skipped=1
+PASS P09a :: valid.log → ts-speech=pass :: status=Pass
+PASS P09b :: valid=4 :: valid=4
+PASS P09c :: uniqueHashes=3 :: unique=3
+PASS P09d :: consecutiveRepeats=1 :: repeats=1
+PASS P09e :: totalLines=5 :: total=5
+PASS P10a :: len=0 全为 0 → ts-speech=fail :: status=Fail
+PASS P10b :: overall 非 pass（有 fail 项） :: overall=partial
+PASS P11a :: 坏行日志 → ts-speech=skip :: status=Skip
+PASS P12a :: dialogue.log → ts-speech=pass :: status=Pass
+PASS P12b :: verify 输出/报告不泄漏台词与 CG 路径 :: hits=
+PASS P13a :: 未传 --speech-log 时自动找 gala11y-speech.log → pass :: status=Pass
+PASS P14a :: rollback exit=0 :: exit=0 stderr=
+PASS P14b :: index.html 字节级还原 :: sha=2229B82244313D5BF2C715E2F6E4F8337E06E3A3ED84B81C4B8A830FE96727EE
+PASS P14c :: 插件已删除 :: data/others/gala11y/GalA11y_Tyrano.js
+PASS P14d :: 备份已清理 :: index.html.gala11y.bak
+PASS P14e :: 账本已清理 :: .gala11y/install-manifest.json
+PASS P14f :: default 日志文件未误删（用户文件） :: gala11y-speech.log
+PASS P14g :: first.ks/keep/Config 仍未被改动 :: sha
+PASS P15a :: 二次回滚幂等 exit=0（task-53 修复目标） :: exit=0 stderr=
+PASS P15b :: 二次回滚提示 already/无需回滚 :: stdout/stderr 提示
+PASS P16a :: 未安装 verify exit=3 :: exit=3
+PASS P16b :: 错误码 E_NOT_INSTALLED :: E_NOT_INSTALLED

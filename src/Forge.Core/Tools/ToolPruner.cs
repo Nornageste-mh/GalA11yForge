@@ -97,7 +97,7 @@ public static class ToolPruner
 
             try
             {
-                var bytes = item.Entry.Intact ? ToolHashing.ComputeSize(entryDirectory) : 0;
+                var bytes = item.Entry.Intact ? item.Entry.SizeBytes : 0;
                 Directory.Delete(entryDirectory, recursive: true);
                 RemoveEmptyParents(entryDirectory, Path.GetFullPath(cache.Root));
                 deletedEntries++;
