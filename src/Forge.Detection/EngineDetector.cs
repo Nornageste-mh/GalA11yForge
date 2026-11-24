@@ -285,11 +285,11 @@ public sealed class EngineDetector
         "unity_mono" or "unity_il2cpp" or "unity_custom_draw" =>
             "unverified:version 未从 *_Data/globalgamemanagers / UnityPlayer.dll 读到 Unity 版本（version=null，不编造）",
         "renpy" =>
-            "unverified:version 未从 renpy/__init__.py 读到 version_tuple（version=null，不编造）",
+            "unverified:version 未从 renpy/vc_version.py 或 renpy/__init__.py 读到版本（version=null，不编造）",
         "rpgmaker_mv" or "rpgmaker_mz" =>
             "unverified:version 未从 rpg_core.js/rmmz_core.js 头部注释或 package.json 读到版本（version=null，不编造）",
         "tyranoscript" =>
-            "unverified:version TyranoScript 没有静态版本来源（游戏目录不带版本文件；version=null，不编造）",
+            "unverified:version 未从 data/system/Config.tjs 的 ;version 读到可确认版本（kag.js 的 plugin version 只是 hint；version=null，不编造）",
         _ =>
             "unverified:version 该引擎没有静态版本来源（version=null，不编造）",
     };

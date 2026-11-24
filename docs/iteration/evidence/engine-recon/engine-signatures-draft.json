@@ -1,0 +1,720 @@
+{
+  "schema": "gala11y.engine-signatures-draft/1",
+  "generated_at": "2026-11-24",
+  "generated_by": "engine-matrix (task-64)",
+  "purpose": "VN 引擎文本/控件/键盘层方案汇编 × Forge 检测现状 × 本机 Steam 样本的机器可匹配签名草稿；供 Lead / engines-more 评估后合并进 engine-fingerprints.json",
+  "important": "本文件不是 Forge 可直接加载的指纹库（schema 不同、且含新 engine id 与元数据字段）。rules[].all 的条件形状与 Forge.Detection 现有 7 种原语逐字兼容（见 src/src/Forge.Detection/Fingerprints/FingerprintModels.cs:196-235），合入时由维护者重排 id、补 engines[] 条目并补消歧。",
+  "merge_target": "src/src/Forge.Detection/Fingerprints/engine-fingerprints.json",
+  "condition_types": ["file_glob", "file_any", "dir_exists", "count", "magic", "pe_string", "text"],
+  "condition_fields": {
+    "file_glob": "{type:'file_glob', glob:'...'}",
+    "file_any": "{type:'file_any', globs:['...','...']}",
+    "dir_exists": "{type:'dir_exists', dir:'...'}",
+    "count": "{type:'count', glob:'...', min:N}",
+    "magic": "{type:'magic', glob:'...', offset:N, hex:['...']}",
+    "pe_string": "{type:'pe_string', glob:'*.exe', contains:'...', mode:'ascii|utf16|both'}",
+    "text": "{type:'text', glob:'...', contains:'...'}"
+  },
+  "match_semantics": {
+    "glob": "fnmatch 语义、大小写不敏感、整串锚定；* 可跨目录匹配（含 '/'），因此嵌套布局需要同时给 'resources/app/...' 与 '*/resources/app/...' 两种形态（依据 src/src/Forge.Detection/Internal/GlobMatcher.cs）",
+    "magic": "offset 为文件起始字节偏移；hex 为小写字节串；任一 hex 命中即可",
+    "nested": "file_glob / magic 会命中索引到的嵌套文件（已实测：对 D:\\steam\\steamapps\\common\\To the Moon 父目录运行 detect，可在 Minisode_1/**/Siggy - Holiday Special.rgssad 上命中 magic，见 evidence/detect/ToTheMoon_parent.json）",
+    "score": "0..100，本层把 score/100 作为 confidence；<50 仅疑似",
+    "paths": "路径分隔统一用 '/'；游戏根为 --game 传入目录"
+  },
+  "status_legend": {
+    "local_verified": "本机 Steam 样本已用命令/魔数核验（证据见 evidence/signature-checks.json 与 evidence/detect/）",
+    "local_verified_detect": "本机样本 detect 命中，但未逐字节核对全部条件",
+    "paper_only": "只有调研/指纹库纸面规则，本机无样本，未验证",
+    "proposed_new": "新增规则草稿，本机已验证或明确标记未验证"
+  },
+  "priority_legend": {
+    "detection_priority": "P0=本机已验证且属检测入口缺口；P1=本机有样本、可低成本补；P2=纸面/无样本；P3=不可行或平台锁定",
+    "runtime_priority": "P0=已有可复用真机资产或既定版本计划；P1=有本机样本且路线清晰；P2=需先补样本/验证；P3=暂不做"
+  },
+  "evidence_files": {
+    "detect_runs": "evidence/detect/*.json（34 份，forge.exe detect --game <dir> --json 原样输出）",
+    "signature_checks": "evidence/signature-checks.json（29 项只读核验，全部 pass）",
+    "check_script": "evidence/check-signatures.ps1（可重跑）",
+    "sample_inventory": "evidence/sample-inventory.csv（34 行：30 个游戏根 + 2 个布局探针 + 2 个补跑）",
+    "detect_summary": "evidence/detect-summary.json",
+    "local_assets": "evidence/local-a11y-assets.json（本机已存在补丁/日志资产）"
+  },
+  "new_engines": [
+    {
+      "id": "noa_entisgls",
+      "name": "NOA / EntisGLS（Sakura2VM 系，Silky's/WillPlus 归档）",
+      "family": "EntisGLS",
+      "difficulty": "C",
+      "needs_sample": false,
+      "sample_verified": true,
+      "local_sample": "D:\\steam\\steamapps\\common\\I Walk Among Zombies Vol. 1",
+      "text_storage": [".noa 归档（magic 'Entis\\x1a'）；解包工具/结构未验证", "zombie.xml 是用户手写环境脚本（EntisGLS 4.07 host），不是游戏文件"],
+      "hook_points": ["运行期 Hook / 内存读取路线均未验证", "host exe 含 Entis/Sakura2/cotopha/GetEnvironmentString 字符串，可作为手动定位线索"],
+      "tools": ["无现成 a11y 轮子（R3 调研结论）"],
+      "notes": "本机 17/17 *.noa 同一魔数，检测规则可立即定稿；运行期路线 0 证据，只能识别+人工待办。",
+      "evidence": ["evidence/signature-checks.json#SIG-NOA-001", "evidence/signature-checks.json#SIG-NOA-003", "evidence/signature-checks.json#SIG-NOA-004"]
+    },
+    {
+      "id": "nitroplus_npk",
+      "name": "Nitroplus NPK / Mware（Nitroplus 自研引擎）",
+      "family": "Nitroplus",
+      "difficulty": "C",
+      "needs_sample": false,
+      "sample_verified": true,
+      "local_sample": "D:\\steam\\steamapps\\common\\YOU and ME and HER - A Love Story",
+      "text_storage": [".npk 归档（magic 'NPK3'+u32=1，后接 8 字节非零）", "Mware.dll 提供文件访问（Mware::FileAccessEvent），脚本格式未验证"],
+      "hook_points": ["未验证（无公开 a11y/解包资料）"],
+      "tools": ["未发现现成工具"],
+      "notes": "本机 7/7 *.npk 同魔数；Mware.dll 与主 exe 导入 Mware.dll 均可作辅助证据。属于汇编未列、但本机实际存在的缺口族。",
+      "evidence": ["evidence/signature-checks.json#SIG-NPK-001", "evidence/signature-checks.json#SIG-NPK-002"]
+    },
+    {
+      "id": "softpal",
+      "name": "Softpal（Softhouse-Softpal 系）",
+      "family": "Softpal",
+      "difficulty": "C",
+      "needs_sample": true,
+      "sample_verified": false,
+      "local_sample": null,
+      "text_storage": ["汇编称 TEXT.DAT、头 0x24；本机无样本、指纹库无规则，未验证"],
+      "hook_points": ["未验证"],
+      "tools": ["未验证"],
+      "notes": "只作线索：TEXT.DAT 名称匹配不足以定引擎（.dat 在本机大量出现于 BepInEx 缓存，见 evidence/signature-checks.json#CENSUS-NAMED），需真实样本后补魔数/PE 字符串。",
+      "evidence": ["evidence/signature-checks.json#CENSUS-NAMED", "evidence/signature-checks.json#CENSUS-EXT"]
+    },
+    {
+      "id": "escude",
+      "name": "Escu:de（エスクード系）",
+      "family": "Escu:de",
+      "difficulty": "C",
+      "needs_sample": true,
+      "sample_verified": false,
+      "local_sample": null,
+      "text_storage": ["汇编称 scripts.bin；本机无样本，未验证"],
+      "hook_points": ["未验证"],
+      "tools": ["未验证"],
+      "notes": "只作线索：.bin 在本机常见（Electron 的 natives_blob.bin / Unity 的 catalog.bin），禁止单凭扩展名判定；须结合目录结构与主 exe 名称。",
+      "evidence": ["evidence/signature-checks.json#CENSUS-EXT"]
+    }
+  ],
+  "rules": [
+    {
+      "id": "R33",
+      "engine": "noa_entisgls",
+      "kind": "new",
+      "score": 93,
+      "detection_priority": "P0",
+      "runtime_priority": "P2",
+      "all": [
+        { "type": "file_glob", "glob": "*.noa" },
+        { "type": "magic", "glob": "*.noa", "offset": 0, "hex": ["456e7469731a"] }
+      ],
+      "machine": { "extensions": [".noa"], "magic": [{ "glob": "*.noa", "offset": 0, "hex": "456e7469731a" }], "file_names": [], "dir_names": [] },
+      "verified": { "status": "local_verified", "check_ids": ["SIG-NOA-001"], "samples": ["I Walk Among Zombies Vol. 1"], "detail": "17/17 *.noa 头部均为 45 6e 74 69 73 1a（\"Entis\"+0x1a）" },
+      "notes": "头部 offset 6 起为 00 00 00 04 00 02 00 00 00 00 45 52 49 53 41 2d 41 72…（未解码）。辅助证据：zombie.exe 含 Entis/Sakura2/cotopha。不要用 zombie.xml（用户手写环境）。"
+    },
+    {
+      "id": "R34",
+      "engine": "nitroplus_npk",
+      "kind": "new",
+      "score": 92,
+      "detection_priority": "P0",
+      "runtime_priority": "P3",
+      "all": [
+        { "type": "file_glob", "glob": "*.npk" },
+        { "type": "magic", "glob": "*.npk", "offset": 0, "hex": ["4e504b3301000000"] }
+      ],
+      "machine": { "extensions": [".npk"], "magic": [{ "glob": "*.npk", "offset": 0, "hex": "4e504b3301000000" }], "file_names": ["Mware.dll"], "dir_names": [] },
+      "verified": { "status": "local_verified", "check_ids": ["SIG-NPK-001", "SIG-NPK-002"], "samples": ["YOU and ME and HER - A Love Story"], "detail": "7/7 *.npk 同魔数；Mware.dll 存在且主 exe 导入" },
+      "notes": "汇编未覆盖此族。适合 P0 只补识别（本机可验证），运行期无资料，标 P3。"
+    },
+    {
+      "id": "R35",
+      "engine": "tyranoscript",
+      "kind": "new",
+      "score": 92,
+      "detection_priority": "P0",
+      "runtime_priority": "P1",
+      "all": [
+        { "type": "file_any", "globs": ["resources/app/tyrano/plugins/kag/kag.js", "*/resources/app/tyrano/plugins/kag/kag.js"] },
+        { "type": "file_any", "globs": ["resources/app/data/scenario/*.ks", "*/resources/app/data/scenario/*.ks", "resources/app/data/system/Config.tjs", "*/resources/app/data/system/Config.tjs"] }
+      ],
+      "machine": { "extensions": [".ks"], "magic": [], "file_names": ["tyrano/plugins/kag/kag.js"], "dir_names": ["resources/app", "data/scenario", "tyrano"] },
+      "verified": {
+        "status": "local_verified",
+        "check_ids": ["SIG-TYRANO-PKG-001", "SIG-TYRANO-PKG-002"],
+        "samples": ["游郭惊梦（resources/app 子目录）"],
+        "detail": "游戏根 detect=unknown（filesScanned=1081）；指向 resources/app 子目录 detect=tyranoscript 0.92（R29 命中）；根相对规则漏检因此新增本规则"
+      },
+      "notes": "Electron 7 打包布局（Kaede.exe 104MB、chrome_100_percent.pak、resources/app 无 app.asar）。这条也可由 CL-01 子目录 fallback 覆盖；二者取其一即可，规则法证据更可读。"
+    },
+    {
+      "id": "R36",
+      "engine": "electron_generic",
+      "kind": "revision",
+      "score": 78,
+      "detection_priority": "P0",
+      "runtime_priority": "P3",
+      "all": [
+        { "type": "file_any", "globs": ["resources/app/package.json", "*/resources/app/package.json"] },
+        { "type": "file_any", "globs": ["chrome_100_percent.pak", "*/chrome_100_percent.pak", "resources.pak", "*/resources.pak"] }
+      ],
+      "machine": { "extensions": [".pak"], "magic": [], "file_names": ["chrome_100_percent.pak", "resources/app/package.json"], "dir_names": ["resources/app"] },
+      "verified": { "status": "local_verified", "check_ids": ["SIG-ELECTRON-001"], "samples": ["游郭惊梦"], "detail": "现有 R20 只认 resources/app.asar；本机是 unpacked resources/app 目录 → 漏检" },
+      "notes": "修订现有 R20，不新增 engine。与 tyranoscript 的消歧见 disambiguation_additions。"
+    },
+    {
+      "id": "R37",
+      "engine": "gamecreator",
+      "kind": "revision",
+      "score": 92,
+      "detection_priority": "P1",
+      "runtime_priority": "P3",
+      "all": [
+        { "type": "text", "glob": "script.js", "contains": "JS加密 by GameCreator" },
+        { "type": "file_glob", "glob": "package.json" }
+      ],
+      "machine": { "extensions": [".js", ".json"], "magic": [], "file_names": ["script.js", "package.json"], "dir_names": [] },
+      "verified": { "status": "local_verified", "check_ids": ["SIG-GC-001"], "samples": ["LoveNest~V0.098~"], "detail": "script.js 首行 '//<<JS加密 by GameCreator…'；现有 R19（index.html marker）已能命中 0.90" },
+      "notes": "来自 docs/iteration/30-gamecreator-adapter-design.md 的 R19b 建议；本机验证可命中。它是“加密 JS + canvas 自绘”判断依据，不改变只识别口径。"
+    },
+    {
+      "id": "R38",
+      "engine": "kirikiri_z",
+      "kind": "revision",
+      "score": 90,
+      "detection_priority": "P0",
+      "runtime_priority": "P0",
+      "all": [
+        { "type": "file_glob", "glob": "*.xp3" },
+        { "type": "magic", "glob": "*.xp3", "offset": 0, "hex": ["5850330d0a200a1a8b6701"] },
+        { "type": "file_any", "globs": ["*.xp3.sig", "*.sig"] }
+      ],
+      "machine": { "extensions": [".xp3", ".xp3.sig"], "magic": [{ "glob": "*.xp3", "offset": 0, "hex": "5850330d0a200a1a8b6701" }], "file_names": [], "dir_names": ["plugin"] },
+      "verified": { "status": "local_verified", "check_ids": ["SIG-KKZ-001", "SIG-KKZ-002", "SIG-KKZ-003", "SIG-KKZ-004"], "samples": ["SenrenBanka"], "detail": "14 *.xp3、13 *.sig（adult/adult2 无 .sig、exe 有 .sig）；.sig 头部 '-- SIGNATURE - SHA256/PSS/RSA --'；PE32、UTF-16 'TVP(KIRIKIRI)'、ASCII V2Link/TJS2100、ProductVersion=1.2.0.3" },
+      "notes": "现有 R04 已能命中（0.90）。不要新增 0.2.90 计划里的 plugin/startup.tjs.bin 或 *.tpm 指纹：本机 plugin/ 28 dll + 5 ini + 26 sig，无 startup.tjs.bin、无 tpm（SIG-KKZ-005）。"
+    },
+    {
+      "id": "R39",
+      "engine": "renpy",
+      "kind": "revision",
+      "score": 95,
+      "detection_priority": "P0",
+      "runtime_priority": "P1",
+      "all": [
+        { "type": "dir_exists", "dir": "renpy" },
+        { "type": "count", "glob": "*.rpa", "min": 1 }
+      ],
+      "machine": { "extensions": [".rpa", ".rpyc"], "magic": [{ "glob": "*.rpa", "offset": 0, "hex": "5250412d332e3020" }], "file_names": ["renpy/__init__.py"], "dir_names": ["renpy", "game"] },
+      "verified": { "status": "local_verified", "check_ids": ["SIG-RENPY-OUBriefEternity", "SIG-RENPY-DDLC", "SIG-RENPY-mei"], "samples": ["永恒与星辰与日常", "Doki Doki Literature Club", "mei"], "detail": "3/3 detect 0.95；*.rpa magic 均为 'RPA-3.0 '；版本探测缺口见 version_probes.VP-01" },
+      "notes": "检测已达标；缺口在 version（本机 2/3 为 null）。运行期建议走覆盖层/官方 self-voicing，不采用 unrpyc 改 rpyc 路线。"
+    },
+    {
+      "id": "R40",
+      "engine": "rm_xp_vx_ace",
+      "kind": "revision",
+      "score": 90,
+      "detection_priority": "P1",
+      "runtime_priority": "P2",
+      "all": [
+        {
+          "type": "file_any",
+          "globs": ["*.rgssad", "*.rgss2a", "*.rgss3a"]
+        },
+        {
+          "type": "magic",
+          "glob": "*.rgssad",
+          "offset": 0,
+          "hex": ["5247535341440001", "524753534144000374"]
+        }
+      ],
+      "machine": { "extensions": [".rgssad", ".rgss2a", ".rgss3a"], "magic": [{ "glob": "*.rgssad", "offset": 0, "hex": "5247535341440001" }], "file_names": ["Game.ini", "mkxp.conf", "mkxp.json", "RGSS102E.dll", "RGSS104E.dll"], "dir_names": [] },
+      "verified": { "status": "local_verified", "check_ids": ["SIG-RGSS-001", "SIG-RGSS-002"], "samples": ["To the Moon\\To the Moon", "To the Moon\\Minisode_1\\Sigmund Holiday Special 1", "To the Moon\\Minisode_2\\Sigmund Holiday Special 2"], "detail": "主包 magic 5247535341440001；Game.ini Library=RGSS102E.dll（RGSS1）/RGSS104E.dll（XP）；mkxp.conf 存在；父目录探测也能命中（evidence/detect/ToTheMoon_parent.json）" },
+      "notes": "汇编“RGSS 只识别+人工”的结论在本机成立；运行期 RGSSEval/代理路线见风险决策。嵌套布局（Steam 根下 6 个子目录）用父目录探测已可命中，不必特殊规则。"
+    },
+    {
+      "id": "R41",
+      "engine": "rpgmaker_mv",
+      "kind": "keep",
+      "score": 92,
+      "detection_priority": "P2",
+      "runtime_priority": "P2",
+      "all": [
+        { "type": "file_glob", "glob": "www/js/plugins.js" },
+        { "type": "file_glob", "glob": "www/js/rpg_core.js" },
+        { "type": "file_glob", "glob": "www/data/System.json" }
+      ],
+      "machine": { "extensions": [".js", ".json"], "magic": [], "file_names": ["www/js/rpg_core.js", "www/js/plugins.js", "www/data/System.json"], "dir_names": ["www"] },
+      "verified": { "status": "paper_only", "check_ids": [], "samples": [], "detail": "本机 30 目录 0 命中；只有 0.2.89 合成夹具" },
+      "notes": "现有 R27。适配器已在（RpgMakerAdapter）；缺真机样本与真机朗读验收。"
+    },
+    {
+      "id": "R42",
+      "engine": "rpgmaker_mz",
+      "kind": "keep",
+      "score": 92,
+      "detection_priority": "P2",
+      "runtime_priority": "P2",
+      "all": [
+        { "type": "file_glob", "glob": "js/rmmz_core.js" },
+        { "type": "file_glob", "glob": "js/plugins.js" },
+        { "type": "file_glob", "glob": "data/System.json" }
+      ],
+      "machine": { "extensions": [".js", ".json"], "magic": [], "file_names": ["js/rmmz_core.js", "data/System.json"], "dir_names": ["js", "data"] },
+      "verified": { "status": "paper_only", "check_ids": [], "samples": [], "detail": "本机 0 命中" },
+      "notes": "现有 R28；与 MV 的分界是 rmmz_core.js vs rpg_core.js。"
+    },
+    {
+      "id": "R43",
+      "engine": "catsystem2",
+      "kind": "keep",
+      "score": 85,
+      "detection_priority": "P2",
+      "runtime_priority": "P3",
+      "all": [
+        { "type": "magic", "glob": "*.int", "offset": 0, "hex": ["4b494600"] },
+        { "type": "count", "glob": "*.cst", "min": 1 }
+      ],
+      "machine": { "extensions": [".int", ".cst"], "magic": [{ "glob": "*.int", "offset": 0, "hex": "4b494600" }], "file_names": [], "dir_names": [] },
+      "verified": { "status": "paper_only", "check_ids": [], "samples": [], "detail": "本机无 *.int/*.cst（全库普查 0）" },
+      "notes": "现有 R09。汇编给 .cst/.int 方向正确；VNTextPatch 支持 cst（未核验版本/许可），但本机无样本，不承诺运行期。"
+    },
+    {
+      "id": "R44",
+      "engine": "artemis",
+      "kind": "keep",
+      "score": 80,
+      "detection_priority": "P2",
+      "runtime_priority": "P3",
+      "all": [
+        { "type": "magic", "glob": "*.pfs", "offset": 0, "hex": ["706636", "706638", "706632"] },
+        { "type": "file_any", "globs": ["*.ast", "*.asb"] }
+      ],
+      "machine": { "extensions": [".pfs", ".ast", ".asb"], "magic": [{ "glob": "*.pfs", "offset": 0, "hex": "706636" }], "file_names": [], "dir_names": [] },
+      "verified": { "status": "paper_only", "check_ids": [], "samples": [], "detail": "本机无 *.pfs（全库普查 0）" },
+      "notes": "现有 R13。"
+    },
+    {
+      "id": "R45",
+      "engine": "majiro",
+      "kind": "keep",
+      "score": 90,
+      "detection_priority": "P2",
+      "runtime_priority": "P3",
+      "all": [
+        { "type": "magic", "glob": "*.arc", "offset": 0, "hex": ["4d616a69726f417263"] }
+      ],
+      "machine": { "extensions": [".arc", ".mjo"], "magic": [{ "glob": "*.arc", "offset": 0, "hex": "4d616a69726f417263" }], "file_names": [], "dir_names": [] },
+      "verified": { "status": "paper_only", "check_ids": [], "samples": [], "detail": "本机无 *.arc/*.mjo（全库普查 0）" },
+      "notes": "现有 R14。"
+    },
+    {
+      "id": "R46",
+      "engine": "bgi_ethornell",
+      "kind": "keep",
+      "score": 85,
+      "detection_priority": "P2",
+      "runtime_priority": "P3",
+      "all": [
+        { "type": "magic", "glob": "*.arc", "offset": 0, "hex": ["5061636b46696c6520202020"] }
+      ],
+      "machine": { "extensions": [".arc"], "magic": [{ "glob": "*.arc", "offset": 0, "hex": "5061636b46696c6520202020" }], "file_names": [], "dir_names": [] },
+      "verified": { "status": "paper_only", "check_ids": [], "samples": [], "detail": "本机无 *.arc（全库普查 0）" },
+      "notes": "现有 R10。注意：汇编把 BGI 写成 .bsd/.bpd，本机全库 0 个 .bsd/.bpd，且既有规则主封包是 .arc（'PackFile    '）；.bsd/.bpd 未验证，见 matrix.md 不可靠清单第 7 条。"
+    },
+    {
+      "id": "R47",
+      "engine": "reallive",
+      "kind": "keep",
+      "score": 90,
+      "detection_priority": "P2",
+      "runtime_priority": "P3",
+      "all": [
+        { "type": "magic", "glob": "Seen.txt", "offset": 0, "hex": ["5041434c"] }
+      ],
+      "machine": { "extensions": [".txt"], "magic": [{ "glob": "Seen.txt", "offset": 0, "hex": "5041434c" }], "file_names": ["Seen.txt"], "dir_names": [] },
+      "verified": { "status": "paper_only", "check_ids": [], "samples": [], "detail": "本机无 Seen.txt（普查 0）" },
+      "notes": "现有 R12。"
+    },
+    {
+      "id": "R48",
+      "engine": "siglusengine",
+      "kind": "keep",
+      "score": 85,
+      "detection_priority": "P2",
+      "runtime_priority": "P3",
+      "all": [
+        { "type": "file_glob", "glob": "SiglusEngine.exe" },
+        { "type": "count", "glob": "*.pck", "min": 1 }
+      ],
+      "machine": { "extensions": [".pck"], "magic": [], "file_names": ["SiglusEngine.exe", "Scene.pck", "Gameexe.ini"], "dir_names": [] },
+      "verified": { "status": "paper_only", "check_ids": ["CENSUS-NAMED"], "samples": [], "detail": "本机无 SiglusEngine.exe/Gameexe.ini；*.pck 只命中 LoveNest 的 UI 图片 1 个（非 Siglus）" },
+      "notes": "现有 R11。普查证明 *.pck 单独不可靠，必须与 SiglusEngine.exe 组合（本规则已如此）。"
+    },
+    {
+      "id": "R49",
+      "engine": "advhd",
+      "kind": "keep",
+      "score": 75,
+      "detection_priority": "P2",
+      "runtime_priority": "P3",
+      "all": [
+        { "type": "file_glob", "glob": "AdvHD.exe" },
+        { "type": "count", "glob": "*.arc", "min": 1 }
+      ],
+      "machine": { "extensions": [".arc", ".ws2"], "magic": [], "file_names": ["AdvHD.exe"], "dir_names": [] },
+      "verified": { "status": "paper_only", "check_ids": [], "samples": [], "detail": "本机无 AdvHD.exe/*.arc" },
+      "notes": "现有 R08。"
+    },
+    {
+      "id": "R50",
+      "engine": "yuris",
+      "kind": "keep",
+      "score": 90,
+      "detection_priority": "P2",
+      "runtime_priority": "P3",
+      "all": [
+        { "type": "magic", "glob": "*.ypf", "offset": 0, "hex": ["59504600"] }
+      ],
+      "machine": { "extensions": [".ypf", ".ybn"], "magic": [{ "glob": "*.ypf", "offset": 0, "hex": "59504600" }], "file_names": [], "dir_names": ["ysbin"] },
+      "verified": { "status": "paper_only", "check_ids": [], "samples": [], "detail": "本机无 *.ypf/*.ybn（普查 0）" },
+      "notes": "现有 R15。汇编“YSTB 常带 XOR 需猜 key”意味着内容级规则不可自动化——只能识别家族，文本提取要逐作猜 key。"
+    },
+    {
+      "id": "R51",
+      "engine": "alicesoft",
+      "kind": "keep",
+      "score": 85,
+      "detection_priority": "P2",
+      "runtime_priority": "P3",
+      "all": [
+        { "type": "magic", "glob": "*.afa", "offset": 8, "hex": ["416c696341726368"] },
+        { "type": "file_any", "globs": ["*.ald", "*.ain", "AliceStart.ini"] }
+      ],
+      "machine": { "extensions": [".afa", ".ald", ".ain", ".gsc"], "magic": [{ "glob": "*.afa", "offset": 8, "hex": "416c696341726368" }], "file_names": ["AliceStart.ini"], "dir_names": [] },
+      "verified": { "status": "paper_only", "check_ids": [], "samples": [], "detail": "本机无 *.afa/*.ain/*.ald（普查 0）；.gsc 全库 0" },
+      "notes": "现有 R23。汇编 .ain 方向可信，.gsc 未验证。"
+    },
+    {
+      "id": "R52",
+      "engine": "nscripter",
+      "kind": "keep",
+      "score": 85,
+      "detection_priority": "P2",
+      "runtime_priority": "P3",
+      "all": [
+        { "type": "file_glob", "glob": "nscript.dat" },
+        { "type": "count", "glob": "*.nsa", "min": 1 }
+      ],
+      "machine": { "extensions": [".nsa", ".ns2"], "magic": [], "file_names": ["nscript.dat", "arc.nsa"], "dir_names": [] },
+      "verified": { "status": "paper_only", "check_ids": ["CENSUS-NAMED", "CENSUS-EXT"], "samples": [], "detail": "本机无 nscript.dat/*.nsa（普查 0）" },
+      "notes": "现有 R06。汇编“脚本 XOR 0x84”未验证。"
+    },
+    {
+      "id": "R53",
+      "engine": "onscripter",
+      "kind": "keep",
+      "score": 85,
+      "detection_priority": "P2",
+      "runtime_priority": "P3",
+      "all": [
+        { "type": "pe_string", "glob": "*.exe", "contains": "ONScripter" },
+        { "type": "file_glob", "glob": "default.ttf" }
+      ],
+      "machine": { "extensions": [], "magic": [], "file_names": ["default.ttf"], "dir_names": [] },
+      "verified": { "status": "paper_only", "check_ids": [], "samples": [], "detail": "本机无 ONScripter 样本" },
+      "notes": "现有 R07。开源可改源码，但 GPL 需隔离。"
+    },
+    {
+      "id": "R54",
+      "engine": "cmvs",
+      "kind": "keep",
+      "score": 60,
+      "detection_priority": "P2",
+      "runtime_priority": "P3",
+      "all": [
+        { "type": "file_glob", "glob": "*.cpz" },
+        { "type": "pe_string", "glob": "*.exe", "contains": "CMVS" }
+      ],
+      "machine": { "extensions": [".cpz"], "magic": [], "file_names": [], "dir_names": [] },
+      "verified": { "status": "paper_only", "check_ids": ["CENSUS-NAMED"], "samples": [], "detail": "本机无 *.cpz（普查 0）" },
+      "notes": "现有 R16。"
+    },
+    {
+      "id": "R55",
+      "engine": "nekonovel",
+      "kind": "keep",
+      "score": 95,
+      "detection_priority": "P1",
+      "runtime_priority": "P1",
+      "all": [
+        { "type": "magic", "glob": "*.nkpack", "offset": 4, "hex": ["4e4b4e4f45564c205041434b414745"] }
+      ],
+      "machine": { "extensions": [".nkpack", ".nkenv", ".nkpublished"], "magic": [{ "glob": "*.nkpack", "offset": 4, "hex": "4e4b4e4f45564c205041434b414745" }], "file_names": ["Game.nkpublished", "Config.nkenv"], "dir_names": [] },
+      "verified": { "status": "local_verified", "check_ids": ["SIG-NK-001", "SIG-NK-002"], "samples": ["Lucy -The Eternity She Wished For-"], "detail": "8/8 *.nkpack offset4='NKNOEVL PACKAGE'；本机 detect 0.95 verified；已有 d3dx9 代理真机日志（336 导出/slot15 文本）" },
+      "notes": "现有 R22。运行期路线已有本机证据（见 evidence/local-a11y-assets.json），但为逐作代理，抽通用适配器要评估工作量。"
+    },
+    {
+      "id": "R56",
+      "engine": "webgal",
+      "kind": "keep",
+      "score": 85,
+      "detection_priority": "P2",
+      "runtime_priority": "P2",
+      "all": [
+        { "type": "text", "glob": "game/config.txt", "contains": "Game_name" },
+        { "type": "dir_exists", "dir": "game/scene" }
+      ],
+      "machine": { "extensions": [".txt"], "magic": [], "file_names": ["game/config.txt"], "dir_names": ["game/scene"] },
+      "verified": { "status": "paper_only", "check_ids": [], "samples": [], "detail": "本机无 WebGAL 样本" },
+      "notes": "现有 R21。设计文档已写，待样本。"
+    },
+    {
+      "id": "R57",
+      "engine": "softpal",
+      "kind": "new",
+      "score": 45,
+      "detection_priority": "P2",
+      "runtime_priority": "P3",
+      "all": [
+        { "type": "file_glob", "glob": "TEXT.DAT" }
+      ],
+      "machine": { "extensions": [".dat"], "magic": [], "file_names": ["TEXT.DAT"], "dir_names": [] },
+      "verified": { "status": "paper_only", "check_ids": ["CENSUS-NAMED"], "samples": [], "detail": "本机无 TEXT.DAT；.dat 命中均为 BepInEx 缓存等无关文件" },
+      "notes": "低置信草稿：仅名称匹配。汇编的 0x24 头部说法未验证；合入前需真实样本给 magic/PE 字符串，否则建议长期保持 <50（仅疑似）。"
+    },
+    {
+      "id": "R58",
+      "engine": "escude",
+      "kind": "new",
+      "score": 45,
+      "detection_priority": "P2",
+      "runtime_priority": "P3",
+      "all": [
+        { "type": "file_glob", "glob": "scripts.bin" }
+      ],
+      "machine": { "extensions": [".bin"], "magic": [], "file_names": ["scripts.bin"], "dir_names": [] },
+      "verified": { "status": "paper_only", "check_ids": ["CENSUS-EXT"], "samples": [], "detail": "本机无 scripts.bin；.bin 在本机含 Electron/Unity 文件" },
+      "notes": "低置信草稿：.bin 过泛，禁止单凭扩展名；合入前需样本与主 exe 名称组合，否则建议 <50。"
+    },
+    {
+      "id": "R59",
+      "engine": "wolf_rpg",
+      "kind": "keep",
+      "score": 65,
+      "detection_priority": "P2",
+      "runtime_priority": "P3",
+      "all": [
+        { "type": "dir_exists", "dir": "Data/BasicData" },
+        { "type": "file_glob", "glob": "Game.dat" }
+      ],
+      "machine": { "extensions": [".dat"], "magic": [], "file_names": ["Game.dat"], "dir_names": ["Data/BasicData"] },
+      "verified": { "status": "paper_only", "check_ids": [], "samples": [], "detail": "本机无样本" },
+      "notes": "现有 R24。"
+    },
+    {
+      "id": "R60",
+      "engine": "yizhiyuan",
+      "kind": "keep",
+      "score": 40,
+      "detection_priority": "P3",
+      "runtime_priority": "P3",
+      "all": [
+        { "type": "file_any", "globs": ["resources/app.asar", "resources/app/package.json"] },
+        { "type": "text", "glob": "resources/app/package.json", "contains": "yizhiyuan" }
+      ],
+      "machine": { "extensions": [".asar"], "magic": [], "file_names": [], "dir_names": [] },
+      "verified": { "status": "paper_only", "check_ids": [], "samples": [], "detail": "本机无样本" },
+      "notes": "现有 R25。平台锁定，保持低分。"
+    },
+    {
+      "id": "R61",
+      "engine": "unity_mono",
+      "kind": "revision",
+      "score": 95,
+      "detection_priority": "P1",
+      "runtime_priority": "P1",
+      "all": [
+        { "type": "file_glob", "glob": "UnityPlayer.dll" },
+        { "type": "file_glob", "glob": "*_Data/Managed/Assembly-CSharp.dll" }
+      ],
+      "machine": { "extensions": [".dll"], "magic": [], "file_names": ["UnityPlayer.dll", "Assembly-CSharp.dll"], "dir_names": ["*_Data/Managed", "MonoBleedingEdge"] },
+      "verified": { "status": "local_verified", "check_ids": ["SIG-UNITY-mono"], "samples": ["妹控计划（15 个 unity_mono 命中）"], "detail": "Managed/Assembly-CSharp.dll 在 MeiKongProject_Data/Managed/ 下" },
+      "notes": "现有 R01。修订点：Assembly-CSharp.dll 必须限定在 *_Data/Managed/ 下——IL2CPP 作品的 BepInEx\\interop\\Assembly-CSharp.dll 是生成的，不能当 Mono 证据（本机 manosaba 实例）。"
+    },
+    {
+      "id": "R62",
+      "engine": "unity_il2cpp",
+      "kind": "revision",
+      "score": 95,
+      "detection_priority": "P1",
+      "runtime_priority": "P1",
+      "all": [
+        { "type": "file_glob", "glob": "GameAssembly.dll" },
+        { "type": "magic", "glob": "*/il2cpp_data/Metadata/global-metadata.dat", "offset": 0, "hex": ["af1b3fb3"] }
+      ],
+      "machine": { "extensions": [".dll", ".dat"], "magic": [{ "glob": "*/il2cpp_data/Metadata/global-metadata.dat", "offset": 0, "hex": "af1b3fb3" }], "file_names": ["GameAssembly.dll", "global-metadata.dat"], "dir_names": ["*_Data/il2cpp_data/Metadata"] },
+      "verified": { "status": "local_verified", "check_ids": ["SIG-UNITY-il2cpp"], "samples": ["manosaba_game", "SiliconHeart", "nonand2", "Lilith", "NOexistenceNofyouANDme"], "detail": "5 例 detect 0.95；manosaba 的 global-metadata.dat 在 manosaba_Data/il2cpp_data/Metadata/" },
+      "notes": "magic af1b3fb3 为 IL2CPP metadata 常见魔数（本机未逐字节核对该值，仅确认文件存在；如合入请先用 ArtifactProbe 校验，见 matrix.md 未验证项）。"
+    },
+    {
+      "id": "R63",
+      "engine": "tyranoscript",
+      "kind": "revision",
+      "score": 92,
+      "detection_priority": "P0",
+      "runtime_priority": "P1",
+      "all": [
+        { "type": "file_any", "globs": ["data/scenario/*.ks", "first.ks"] },
+        { "type": "file_glob", "glob": "tyrano/plugins/kag/kag.js" },
+        { "type": "file_any", "globs": ["data/system/Config.tjs", "data/system/KeyConfig.js"] }
+      ],
+      "machine": { "extensions": [".ks", ".tjs"], "magic": [], "file_names": ["tyrano/plugins/kag/kag.js", "data/system/Config.tjs"], "dir_names": ["data/scenario"] },
+      "verified": { "status": "local_verified_detect", "check_ids": ["SIG-TYRANO-PKG-001"], "samples": ["游郭惊梦（子目录探针）"], "detail": "指向 resources/app 时 0.92 高置信命中；指向游戏根时 0 命中（因路径前缀）" },
+      "notes": "现有 R29。根因是 Electron 打包把引擎放进 resources/app，不改变规则本身；由 R35 覆盖打包形态。"
+    }
+  ],
+  "disambiguation_additions": [
+    {
+      "when": ["tyranoscript", "electron_generic"],
+      "resolve": "tyranoscript",
+      "why": "Electron 壳 + Tyrano 引擎同命中时，引擎比宿主壳更有信息量；运行时 patch 需要的是 Tyrano 适配器"
+    },
+    {
+      "when": ["rm_mv_mz", "rpgmaker_mv"],
+      "resolve": "rpgmaker_mv",
+      "why": "现有 R17（rm_mv_mz，泛指）与 R27（rpgmaker_mv，具体）可能同命中；保留具体引擎，泛指降级为候选"
+    },
+    {
+      "when": ["rm_mv_mz", "rpgmaker_mz"],
+      "resolve": "rpgmaker_mz",
+      "why": "同上，MZ 具体规则优先"
+    },
+    {
+      "when": ["unity_il2cpp", "unity_mono"],
+      "resolve": "unity_il2cpp",
+      "why": "BepInEx 生成的 interop/Assembly-CSharp.dll 会让 Mono 规则误命中；GameAssembly.dll + metadata 存在时以 IL2CPP 为准"
+    },
+    {
+      "when": ["noa_entisgls", "unknown"],
+      "resolve": "noa_entisgls",
+      "why": "占位：新增引擎合入后无需消歧；记录以防旧库同时出现 unknown 结果"
+    }
+  ],
+  "version_probes": [
+    {
+      "id": "VP-01",
+      "engine": "renpy",
+      "status": "local_verified",
+      "problem": "现有 ArtifactProbe.cs:38 正则只匹配 renpy/__init__.py 的字面元组 version_tuple = (…)，新版 Ren'Py 写成 version_tuple = VersionTuple(*version_dict[\"semver\"]) → version=null",
+      "recommended_order": [
+        "renpy/vc_version.py: 正则 ^version\\s*=\\s*'([0-9][^']*)'",
+        "renpy/__init__.py: 现有字面元组正则（旧版兜底）",
+        "game/script_version.txt: 形如 (8, 6, 0)（来源未确认，仅作佐证，不作唯一来源）"
+      ],
+      "samples": [
+        { "game": "永恒与星辰与日常", "vc_version": "8.6.0.26032101", "init": "version_tuple = VersionTuple(*version_dict[\"semver\"])", "script_version": "(8, 6, 0)" },
+        { "game": "mei", "vc_version": "8.5.2.26010301", "init": "version_tuple = VersionTuple(*(int(i) for i in version.split(\".\")))", "script_version": "(8, 5, 2)" },
+        { "game": "Doki Doki Literature Club", "vc_version": "无 vc_version.py", "init": "version_tuple = (6, 99, 12, 4, vc_version)", "script_version": "无" }
+      ],
+      "evidence": ["evidence/signature-checks.json#SIG-RENPY-VER-OUBriefEternity", "evidence/signature-checks.json#SIG-RENPY-VER-mei", "evidence/signature-checks.json#SIG-RENPY-VER-DDLC"]
+    },
+    {
+      "id": "VP-02",
+      "engine": "tyranoscript",
+      "status": "local_verified",
+      "problem": "现有检测对 TyranoScript 恒返回 version=null（证据文案称“没有静态版本来源”）；本机样本存在 3 处静态来源",
+      "recommended_order": [
+        "resources/app/tyrano/plugins/kag/kag.js: 正则 tyrano\\.plugin\\.kag=\\{version:(\\d+) → 本样本 500",
+        "data/system/Config.tjs: 正则 ^;?\\s*version=(\\d+\\.\\d+) → 本样本 5.00",
+        "resources/app/package.json: description 含 'TyranoScript…Ver5'"
+      ],
+      "samples": [{ "game": "游郭惊梦", "kag_version": 500, "config_tjs": ";version=5.00", "package_description": "TyranoScript｜ティラノスクリプト　Ver5（C）ShikemokuMK http://tyrano.jp" }],
+      "notes": "500 → 5.00 的映射是推测（plugin API 版本号），合入前请确认；至少应输出 measured 证据而不是 unverified。",
+      "evidence": ["evidence/detect/游郭惊梦_resources_app_Tyrano.json", "evidence/signature-checks.json#SIG-TYRANO-PKG-002"]
+    },
+    {
+      "id": "VP-03",
+      "engine": "kirikiri_z",
+      "status": "local_verified",
+      "problem": "现有检测对 KKZ 恒返回 version=null（docs/iteration/31 称“版本静态不可靠”）；本机 exe 有确定 ProductVersion",
+      "candidate": "SenrenBanka.exe VersionInfo ProductVersion/FileVersion = 1.2.0.3（与 R3 调研的 krkrz 1.2.0.3 一致）",
+      "decision_needed": "version 字段语义是引擎版本还是发行版本？建议只写 measured:version_hint 证据，或在契约里区分 engine_version_hint；不要直接填 version 而不标注来源",
+      "evidence": ["evidence/signature-checks.json#SIG-KKZ-004"]
+    },
+    {
+      "id": "VP-04",
+      "engine": "rm_xp_vx_ace",
+      "status": "local_verified",
+      "problem": "RGSS 样本 detect version 恒为空；本机 Game.ini 明确给出 runtime",
+      "recommended_order": [
+        "Game.ini: 正则 Library=RGSS(\\d+)E.dll → 102=RGSS1(XP)、104=XP 运行时补丁；VX/Ace 对应 2xx/3xx",
+        "mkxp.conf / mkxp.json 存在 → 运行期为 mkxp（跨平台重实现），影响 hook 路线"
+      ],
+      "samples": [
+        { "game": "To the Moon\\To the Moon", "game_ini": "Library=RGSS102E.dll", "mkxp_conf": true },
+        { "game": "To the Moon\\Minisode_1\\Sigmund Holiday Special 1", "game_ini": "Library=RGSS104E.dll", "mkxp_conf": false }
+      ],
+      "evidence": ["evidence/signature-checks.json#SIG-RGSS-001", "evidence/signature-checks.json#SIG-RGSS-002"]
+    },
+    {
+      "id": "VP-05",
+      "engine": "gamecreator",
+      "status": "local_verified",
+      "problem": "确认 version 应保持 null：package.json 的 version=1.0.0 是游戏/壳版本，不是 GameCreator 引擎版本",
+      "evidence": ["evidence/signature-checks.json#SIG-GC-001", "evidence/local-a11y-assets.json#gamecreator_lovenest_attempt"],
+      "recommendation": "保持不编造；若需要版本，只能从加密 script.js 解出的 GameCreator 版本常量取（未验证）。"
+    }
+  ],
+  "code_level_proposals": [
+    {
+      "id": "CL-01",
+      "title": "打包 Web 引擎的二次探测（子目录 fallback）",
+      "status": "local_verified",
+      "problem": "游戏根 = Electron 壳（resources/app 目录而非 app.asar）时，所有 root 相对规则都漏；本机 detect(游戏根)=unknown，detect(resources/app)=tyranoscript 0.92",
+      "proposal": "EngineDetector 在结果为 unknown/低置信时，若存在 resources/app、app 或 www 之类候选子目录，则对该子目录再跑一次 Detect，并把证据前缀写成 'subdir:resources/app'；主结果继承，version/bitness 仍按根目录（exe 在根）",
+      "evidence": ["evidence/detect/游郭惊梦_Tyrano.json", "evidence/detect/游郭惊梦_resources_app_Tyrano.json"],
+      "note": "比 R35 更通用（能覆盖 HTML5/Electron 打包的其它 Web 引擎），二者取其一或都做"
+    },
+    {
+      "id": "CL-02",
+      "title": "新增契约 engine id",
+      "proposal": "新增 noa_entisgls、nitroplus_npk（本机已验证）、softpal、escude（纸面待样本）；同步 EngineAliasMap.ToContractId/ToResearchId 与 Forge.Core 契约枚举/难度表",
+      "affects": ["src/src/Forge.Detection/EngineAliasMap.cs", "Contract/engine 枚举", "docs/iteration/ 难度图例"]
+    },
+    {
+      "id": "CL-03",
+      "title": "版本证据分类",
+      "proposal": "区分 measured:version_hint（exe ProductVersion 等候选）与 version 字段（可信引擎版本）；Ren'Py/Tyrano/RGSS 走 VP-01/02/04，KKZ 走 VP-03 并标 hint",
+      "rationale": "现有“读不到就 null”的纪律值得保留，但把可读到的静态线索全部丢进 unverified 会浪费信息；建议用证据分级而不是二值"
+    },
+    {
+      "id": "CL-04",
+      "title": "消歧补充",
+      "proposal": "见 disambiguation_additions（tyranoscript>electron_generic、rpgmaker_mv/mz>rm_mv_mz、unity_il2cpp>unity_mono）",
+      "rationale": "新增 R35/R36/R61/R62 后会同命中；现有 5 组消歧未覆盖"
+    },
+    {
+      "id": "CL-05",
+      "title": "不引入断链风险规则",
+      "proposal": "不要新增 plugin/startup.tjs.bin、*.tpm、*.ws2 单文件等高失败率指纹（本机无样本/不存在），除非先有真实样本验证"
+    }
+  ],
+  "verified_summary": {
+    "machine_rules_total": 31,
+    "local_verified": 11,
+    "local_verified_detect": 1,
+    "paper_only": 19,
+    "status_breakdown_note": "local_verified=11：R33,R34,R35,R36,R37,R38,R39,R40,R55,R61,R62；local_verified_detect=1：R63；其余 19 条 paper_only（本机 0 样本或仅有纸面规则）",
+    "new_engine_families_local_verified": ["noa_entisgls", "nitroplus_npk", "tyranoscript（打包布局）", "electron_generic（unpacked 布局）"],
+    "detect_gaps_confirmed_on_this_machine": [
+      "游郭惊梦（Tyrano v5 + Electron 7，root 布局漏检；子目录可检出 0.92）",
+      "I Walk Among Zombies Vol. 1（NOA/EntisGLS，无规则）",
+      "YOU and ME and HER（Nitroplus NPK/Mware，无规则）",
+      "Ren'Py version=null ×2（新版 version_tuple 表达式）",
+      "Tyrano version=null（静态来源存在但未实现）",
+      "KKZ version=null（exe ProductVersion 存在但未取）"
+    ]
+  }
+}

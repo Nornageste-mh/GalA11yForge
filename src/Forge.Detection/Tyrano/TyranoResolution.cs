@@ -54,11 +54,11 @@ internal static class TyranoResolution
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        var scripts = index.Match("data/scenario/*.ks").FirstOrDefault()
-            ?? index.Match("first.ks").FirstOrDefault();
-        var kag = index.Match("tyrano/plugins/kag/kag.js").FirstOrDefault();
-        var config = index.Match("data/system/Config.tjs").FirstOrDefault()
-            ?? index.Match("data/system/KeyConfig.js").FirstOrDefault();
+        var scripts = MatchFirst(index, "data/scenario/*.ks", "resources/app/data/scenario/*.ks")
+            ?? MatchFirst(index, "first.ks", "resources/app/first.ks");
+        var kag = MatchFirst(index, "tyrano/plugins/kag/kag.js", "resources/app/tyrano/plugins/kag/kag.js");
+        var config = MatchFirst(index, "data/system/Config.tjs", "resources/app/data/system/Config.tjs")
+            ?? MatchFirst(index, "data/system/KeyConfig.js", "resources/app/data/system/KeyConfig.js");
 
         var evidence = new List<string>();
         if (scripts is not null)
@@ -105,7 +105,7 @@ internal static class TyranoResolution
     private static List<string> CollectEntryPageEvidence(GameDirectoryIndex index)
     {
         var lines = new List<string>();
-        var html = index.Match("index.html").FirstOrDefault();
+        var html = MatchFirst(index, "index.html", "resources/app/index.html");
         if (html is null)
         {
             lines.Add("miss:index.html（没有入口页，无法注入脚本；plan 阶段应产出人工待办）");
@@ -124,7 +124,7 @@ internal static class TyranoResolution
     {
         var lines = new List<string>();
 
-        var package = index.Match("package.json").FirstOrDefault();
+        var package = MatchFirst(index, "package.json", "resources/app/package.json");
         if (package is not null && FindMarker(package.FullPath, PackageProbeBytes, "app://") is not null)
         {
             lines.Add($"measured:text {package.RelativePath} 含 \"app://\"（NW.js 启动辅助证据）");
@@ -148,6 +148,21 @@ internal static class TyranoResolution
         }
 
         return lines;
+    }
+
+    /// <summary>按顺序尝试多个 glob，返回第一个命中的文件（Electron 打包布局会把引擎放进 resources/app/）。</summary>
+    private static IndexedFile? MatchFirst(GameDirectoryIndex index, params string[] globs)
+    {
+        foreach (var glob in globs)
+        {
+            var hit = index.Match(glob).FirstOrDefault();
+            if (hit is not null)
+            {
+                return hit;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>只读前缀并找第一个命中的标记；读不到或都不含返回 null（不编造证据）。</summary>

@@ -60,6 +60,14 @@
    ],
    "resolve": "onscripter",
    "why": "ONScripter 可改源码，优先级高"
+  },
+  {
+   "when": [
+    "tyranoscript",
+    "electron_generic"
+   ],
+   "resolve": "tyranoscript",
+   "why": "Electron 壳 + Tyrano 引擎同命中时，引擎比宿主壳更有信息量；运行时 patch 需要的是 Tyrano 适配器"
   }
  ],
  "engines": [
@@ -1416,6 +1424,82 @@
     "[文件] docs/iteration/27-tyrano-adapter-design.md §2（检测指纹表）、§3（6 条钩子表）",
     "[推断] 依据：TyranoScript 是公开的 NW.js 视觉小说引擎，data/scenario/*.ks、tyrano/plugins/kag/kag.js、data/system/Config.tjs 是公开目录结构；验证方法：任一 Tyrano 作品列目录 + DevTools 看 DOM"
    ]
+  },
+  {
+   "id": "noa_entisgls",
+   "name": "NOA / EntisGLS（Sakura2VM 系，Silky's/WillPlus 归档）",
+   "family": "EntisGLS",
+   "difficulty": "C-",
+   "needs_sample": false,
+   "sample_verified": true,
+   "fingerprints": {
+    "files": [
+     "*.noa"
+    ],
+    "dirs": [],
+    "magic": [
+     {
+      "glob": "*.noa",
+      "offset": 0,
+      "hex": ["456e7469731a"]
+     }
+    ],
+    "pe_strings": [],
+    "text": []
+   },
+   "text_storage": [
+    ".noa 归档（magic 'Entis\\x1a'）；归档结构/解包工具未验证（本任务只做识别）",
+    "zombie.xml 是用户手写环境脚本（EntisGLS 4.07 host），不是游戏文件"
+   ],
+   "hook_points": [
+    "运行期 Hook / 内存读取路线均未验证",
+    "host exe 含 Entis/Sakura2/cotopha/GetEnvironmentString 字符串，可作为手动定位线索"
+   ],
+   "tools": [
+    "无现成 a11y 轮子（R3 调研结论）"
+   ],
+   "notes": "本机 17/17 *.noa 同一魔数，检测规则已定稿；运行期路线 0 证据，只识别 + 人工待办（difficulty=C-）。",
+   "evidence": [
+    "[实测] D:\\steam\\steamapps\\common\\I Walk Among Zombies Vol. 1：17/17 *.noa 头 45 6e 74 69 73 1a（engine-matrix task-64 SIG-NOA-001/003/004）"
+   ]
+  },
+  {
+   "id": "nitroplus_npk",
+   "name": "Nitroplus NPK / Mware（Nitroplus 自研引擎）",
+   "family": "Nitroplus",
+   "difficulty": "C-",
+   "needs_sample": false,
+   "sample_verified": true,
+   "fingerprints": {
+    "files": [
+     "*.npk",
+     "Mware.dll"
+    ],
+    "dirs": [],
+    "magic": [
+     {
+      "glob": "*.npk",
+      "offset": 0,
+      "hex": ["4e504b3301000000"]
+     }
+    ],
+    "pe_strings": [],
+    "text": []
+   },
+   "text_storage": [
+    ".npk 归档（magic 'NPK3'+u32=1，后接 8 字节非零）",
+    "Mware.dll 提供文件访问（Mware::FileAccessEvent），脚本格式未验证"
+   ],
+   "hook_points": [
+    "未验证（无公开 a11y/解包资料）"
+   ],
+   "tools": [
+    "未发现现成工具"
+   ],
+   "notes": "本机 7/7 *.npk 同魔数；Mware.dll 与主 exe 导入 Mware.dll 均可作辅助证据。汇编未列、本机实际存在的缺口族，只识别 + 人工（difficulty=C-）。",
+   "evidence": [
+    "[实测] D:\\steam\\steamapps\\common\\YOU and ME and HER - A Love Story：7/7 *.npk magic 4e 50 4b 33 01 00 00 00（engine-matrix task-64 SIG-NPK-001/002）"
+   ]
   }
  ],
  "rules": [
@@ -1753,8 +1837,11 @@
    "score": 70,
    "all": [
     {
-     "type": "file_glob",
-     "glob": "resources/app.asar"
+     "type": "file_any",
+     "globs": [
+      "resources/app.asar",
+      "*/resources/app.asar"
+     ]
     }
    ]
   },
@@ -1971,6 +2058,92 @@
      "globs": [
       "data/scenario/*.ks",
       "first.ks"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "R36",
+   "engine": "electron_generic",
+   "score": 78,
+   "all": [
+    {
+     "type": "file_any",
+     "globs": [
+      "resources/app/package.json",
+      "*/resources/app/package.json"
+     ]
+    },
+    {
+     "type": "file_any",
+     "globs": [
+      "chrome_100_percent.pak",
+      "*/chrome_100_percent.pak",
+      "resources.pak",
+      "*/resources.pak"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "R33",
+   "engine": "noa_entisgls",
+   "score": 93,
+   "all": [
+    {
+     "type": "file_glob",
+     "glob": "*.noa"
+    },
+    {
+     "type": "magic",
+     "glob": "*.noa",
+     "offset": 0,
+     "hex": [
+      "456e7469731a"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "R34",
+   "engine": "nitroplus_npk",
+   "score": 92,
+   "all": [
+    {
+     "type": "file_glob",
+     "glob": "*.npk"
+    },
+    {
+     "type": "magic",
+     "glob": "*.npk",
+     "offset": 0,
+     "hex": [
+      "4e504b3301000000"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "R35",
+   "engine": "tyranoscript",
+   "score": 92,
+   "all": [
+    {
+     "type": "file_any",
+     "globs": [
+      "resources/app/tyrano/plugins/kag/kag.js",
+      "*/resources/app/tyrano/plugins/kag/kag.js"
+     ]
+    },
+    {
+     "type": "file_any",
+     "globs": [
+      "resources/app/data/scenario/*.ks",
+      "*/resources/app/data/scenario/*.ks",
+      "resources/app/data/system/Config.tjs",
+      "*/resources/app/data/system/Config.tjs",
+      "resources/app/data/system/KeyConfig.js",
+      "*/resources/app/data/system/KeyConfig.js"
      ]
     }
    ]

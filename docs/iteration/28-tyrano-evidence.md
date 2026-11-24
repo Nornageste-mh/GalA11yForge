@@ -10,6 +10,7 @@
 - [实测] task-57/58 修复项均经复跑验证：F-2 账本契约（§4.1）、F-1 误报警告消失（复跑 33 个日志中无「不能朗读/只会记录调用次数」文本）、F-3 stdout 改为「6 个补丁文件 + generation.json，共 7 个文件」、F-4 N14 回滚自检 exit 0 / overall=pass_with_skips、F-5 plan.json 与 JSON 信封 route 均为 `automatic_with_confirmation`。**复跑无新 FAIL**。
 - [实测] 首轮 102 条与复跑 107 条 的差异仅在断言数（新增 P08e–h、N14b），首轮原始证据保留在 `docs/iteration/evidence/tyrano-e2e/`，未回改。
 - **未覆盖**：无真实 TyranoScript 游戏样本（Steam 无此引擎样本），未在 NW.js/浏览器里启动夹具，未用 NVDA/读屏实测 aria-live 播报，语音日志均为手工合成（非插件运行期产生），**无人耳验收**；Tyrano 仅 L1 demo。
+  - **round13 注（2026-11-24）**：本机已确认存在 Tyrano v5 + Electron7 打包的真实样本（Steam《游郭惊梦》），并已为“打包布局”新增指纹 R35（detect 0.92）；但**尚未**在该真实样本上做 install/朗读，因此本文件其余“无真实样本、无人耳”的结论仍适用于当时的 L1 合成夹具验证。
 
 ## 1. 夹具与方法
 

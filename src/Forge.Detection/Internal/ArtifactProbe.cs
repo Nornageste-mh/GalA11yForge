@@ -37,6 +37,18 @@ internal static class ArtifactProbe
     private static readonly Regex RenpyTuplePattern =
         new(@"version_tuple\s*=\s*\(([^)]*)\)", RegexOptions.CultureInvariant);
 
+    /// <summary>Ren'Py 新版 renpy/vc_version.py 的 `version = '8.6.0.26032101'`。</summary>
+    private static readonly Regex RenpyVcVersionPattern =
+        new(@"^\s*version\s*=\s*['""]([0-9][^'""]*)['""]", RegexOptions.Multiline | RegexOptions.CultureInvariant);
+
+    /// <summary>TyranoScript kag.js 的 `tyrano.plugin.kag={version:500,...}`（plugin API 版本，只作 hint）。</summary>
+    private static readonly Regex TyranoKagVersionPattern =
+        new(@"tyrano\.plugin\.kag\s*=\s*\{\s*version\s*:\s*(\d+)", RegexOptions.CultureInvariant);
+
+    /// <summary>TyranoScript data/system/Config.tjs 的 `;version=5.00`。</summary>
+    private static readonly Regex TyranoConfigVersionPattern =
+        new(@"(?m)^\s*;?\s*version\s*=\s*(\d+\.\d+)", RegexOptions.CultureInvariant);
+
     /// <summary>核心 JS 头部注释里的版本串，如 "// rpg_core.js v1.6.2" / "// rmmz_core.js - ver1.4.4"。</summary>
     private static readonly Regex RpgMakerHeaderVersionPattern =
         new(@"(?:rpg_core|rmmz_core)\.js[^\r\n]{0,64}?(\d+\.\d+(?:\.\d+)?)", RegexOptions.CultureInvariant);
@@ -78,6 +90,10 @@ internal static class ArtifactProbe
                     new[] { "package.json", "www/package.json" },
                     result.Evidence,
                     cancellationToken);
+                break;
+
+            case "tyranoscript":
+                result.Version = TryTyranoVersion(index, result.Evidence, cancellationToken);
                 break;
         }
 
@@ -220,6 +236,26 @@ internal static class ArtifactProbe
 
     private static string? TryRenpyVersion(GameDirectoryIndex index, List<string> evidence, CancellationToken cancellationToken)
     {
+        // 新版 Ren'Py（7+/8+）把版本写进 renpy/vc_version.py；旧版才是 __init__.py 的字面元组。
+        foreach (var file in index.Match("renpy/vc_version.py"))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!SafeFileReader.TryReadPrefix(file.FullPath, RenpyReadBytes, out var head) || head.Length == 0)
+            {
+                continue;
+            }
+
+            var vc = RenpyVcVersionPattern.Match(Encoding.UTF8.GetString(head));
+            if (!vc.Success)
+            {
+                continue;
+            }
+
+            var version = vc.Groups[1].Value.Trim();
+            evidence.Add($"measured:version {version}（{file.RelativePath} version=…）");
+            return version;
+        }
+
         foreach (var file in index.Match("renpy/__init__.py"))
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -271,6 +307,60 @@ internal static class ArtifactProbe
             var note = unresolved ? "，后续项未能解析" : string.Empty;
             evidence.Add($"measured:version {version}（{file.RelativePath} version_tuple{note}）");
             return version;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// TyranoScript 版本：优先 Config.tjs 的 `;version=5.00`（引擎版本语义明确）；
+    /// kag.js 的 `version:500` 只是 plugin API 版本，记录为 hint，不写成 version（不猜映射）。
+    /// 两者都没有返回 null，由调用方补 unverified 行。
+    /// </summary>
+    private static string? TryTyranoVersion(GameDirectoryIndex index, List<string> evidence, CancellationToken cancellationToken)
+    {
+        foreach (var glob in new[] { "resources/app/tyrano/plugins/kag/kag.js", "tyrano/plugins/kag/kag.js" })
+        {
+            foreach (var file in index.Match(glob))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!SafeFileReader.TryReadPrefix(file.FullPath, RpgMakerReadBytes, out var head) || head.Length == 0)
+                {
+                    continue;
+                }
+
+                var hint = TyranoKagVersionPattern.Match(Encoding.UTF8.GetString(head));
+                if (hint.Success)
+                {
+                    evidence.Add(
+                        $"measured:version_hint kag.js plugin version={hint.Groups[1].Value}"
+                        + "（plugin API 版本，不当作引擎版本；version 不据此填写）");
+                }
+
+                break;
+            }
+        }
+
+        foreach (var glob in new[] { "resources/app/data/system/Config.tjs", "data/system/Config.tjs" })
+        {
+            foreach (var file in index.Match(glob))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!SafeFileReader.TryReadPrefix(file.FullPath, RpgMakerReadBytes, out var head) || head.Length == 0)
+                {
+                    continue;
+                }
+
+                var version = TyranoConfigVersionPattern.Match(Encoding.UTF8.GetString(head));
+                if (!version.Success)
+                {
+                    continue;
+                }
+
+                var value = version.Groups[1].Value;
+                evidence.Add($"measured:version {value}（{file.RelativePath} ;version=…）");
+                return value;
+            }
         }
 
         return null;
