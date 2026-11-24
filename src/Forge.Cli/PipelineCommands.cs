@@ -1770,6 +1770,10 @@ internal static class PipelineCommands
         await stdout.WriteLineAsync(
             $"[完成] 回滚：还原 {rollbackReport.RestoredFiles.Count} / 删除 {rollbackReport.DeletedFiles.Count} / "
             + $"清理目录 {rollbackReport.CleanedDirectories.Count}，哈希不一致 {rollbackReport.HashMismatches.Count}。").ConfigureAwait(false);
+        foreach (var warning in rollbackReport.Warnings)
+        {
+            await stdout.WriteLineAsync($"  [注意] {warning}").ConfigureAwait(false);
+        }
 
         var extra = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
@@ -2386,6 +2390,10 @@ internal static class PipelineCommands
         await stdout.WriteLineAsync(
             $"[完成] 回滚：还原 {rollbackReport.RestoredFiles.Count} / 删除 {rollbackReport.DeletedFiles.Count} / "
             + $"清理目录 {rollbackReport.CleanedDirectories.Count}，哈希不一致 {rollbackReport.HashMismatches.Count}。").ConfigureAwait(false);
+        foreach (var warning in rollbackReport.Warnings)
+        {
+            await stdout.WriteLineAsync($"  [注意] {warning}").ConfigureAwait(false);
+        }
 
         var extra = new Dictionary<string, object?>(StringComparer.Ordinal)
         {

@@ -114,8 +114,18 @@ public static class TyranoDeployer
     public const string InjectedLine =
         "<script src=\"./data/others/gala11y/GalA11y_Tyrano.js\"></script>";
 
+    /// <summary>注入块的起止标记：生成的 uninstall.ps1 按同一契约识别自己的注入。</summary>
+    public const string BeginMarker = "<!-- gala11y:tyrano:begin -->";
+    public const string EndMarker = "<!-- gala11y:tyrano:end -->";
+
     private const string InjectionTagPattern =
         @"<\s*script\b[^>]*gala11y[^>]*>.*?</\s*script\s*>";
+
+    private const string InjectionBlockPattern =
+        @"<!--\s*gala11y:tyrano:begin\s*-->.*?<!--\s*gala11y:tyrano:end\s*-->";
+
+    private const string InjectionStrayMarkerPattern =
+        @"<!--\s*gala11y:tyrano:(?:begin|end)\s*-->";
 
     private const string InjectionMarkerPattern =
         @"(?:<\s*script\b[^>]*(?:gala11y|GalA11y)|<!--\s*(?:gala11y|GalA11y))";
@@ -123,6 +133,14 @@ public static class TyranoDeployer
     private static readonly Regex InjectionTagRegex = new(
         InjectionTagPattern,
         RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant);
+
+    private static readonly Regex InjectionBlockRegex = new(
+        InjectionBlockPattern,
+        RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant);
+
+    private static readonly Regex InjectionStrayMarkerRegex = new(
+        InjectionStrayMarkerPattern,
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private static readonly Regex InjectionMarkerRegex = new(
         InjectionMarkerPattern,
@@ -256,7 +274,9 @@ public static class TyranoDeployer
             }
 
             var contentText = hasExistingInjection ? RemoveInjectionTags(indexText) : indexText;
-            var injectedText = InjectBeforeBodyClose(contentText, InjectedLine);
+            var eol = DetectEol(contentText);
+            var injectionBlock = string.Concat(BeginMarker, eol, InjectedLine, eol, EndMarker);
+            var injectedText = InjectBeforeBodyClose(contentText, injectionBlock);
             var injectedBytes = EncodeUtf8(injectedText, hasBom);
             var shaAfter = FileHashes.Sha256Bytes(injectedBytes);
 
@@ -1154,7 +1174,12 @@ public static class TyranoDeployer
     }
 
     private static string RemoveInjectionTags(string text)
-        => InjectionTagRegex.Replace(text, string.Empty);
+    {
+        // 先删带标记的完整注入块，再删旧版无标记的 script 标签，最后清掉孤立标记注释。
+        var cleaned = InjectionBlockRegex.Replace(text, string.Empty);
+        cleaned = InjectionTagRegex.Replace(cleaned, string.Empty);
+        return InjectionStrayMarkerRegex.Replace(cleaned, string.Empty);
+    }
 
     private static string DetectEol(string text)
         => text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";

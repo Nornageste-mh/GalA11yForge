@@ -132,9 +132,12 @@ internal sealed class RpgMakerAdapter : IEngineAnalyzer, IPlanner, ICodeGenerato
         };
 
         var risks = new List<RiskItem>();
-        if (pluginNames.Count > 1)
+        var otherPluginNames = pluginNames
+            .Where(name => !string.Equals(name, RpgMakerDeployer.PluginName, StringComparison.Ordinal))
+            .ToList();
+        if (otherPluginNames.Count > 0)
         {
-            var others = pluginNames.Where(name => !string.Equals(name, RpgMakerDeployer.PluginName, StringComparison.Ordinal)).ToList();
+            var others = otherPluginNames;
             risks.Add(new RiskItem
             {
                 Id = "R-RM-01",

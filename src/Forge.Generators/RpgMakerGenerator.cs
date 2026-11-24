@@ -186,7 +186,7 @@ public sealed class RpgMakerGenerator : ICodeGenerator
             TextFile(
                 UninstallScriptFileName,
                 ArtifactKind.Script,
-                "一键回滚脚本：只调用 forge.exe rollback，不复制安装逻辑",
+                "一键回滚脚本：只调用 forge.exe verify --rollback，不复制安装逻辑",
                 TemplateRenderer.Render(RpgMakerUninstallScriptTemplate.Text, tokens)),
             TextFile(
                 ReadmeFileName,

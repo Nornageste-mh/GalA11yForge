@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 
@@ -470,5 +471,79 @@ public sealed class TyranoCommandTests : IDisposable
         Assert.Equal(ExitCodes.ArgumentError, exitCode);
         Assert.Equal("E_PROFILE_INVALID", json!.RootElement.GetProperty("code").GetString());
         Assert.Contains("addHooks 不适用", json.RootElement.GetProperty("message").GetString());
+    }
+
+    [Fact]
+    public async Task GeneratedUninstallScript_RestoresIndexAndRemovesBackup()
+    {
+        // round12 P1-01 回归：forge install 的注入必须带 begin/end 标记；
+        // 生成工程里的 uninstall.ps1 真正跑一遍，必须还原 index.html 后才删备份/插件，且二次运行幂等。
+        var game = CreateTyranoGame("TyranoUninstall");
+        var index = Path.Combine(game, "index.html");
+        var originalBytes = File.ReadAllBytes(index);
+
+        var (installExit, _, installOut, installErr) = await RunAsync(
+            "install", "--game", game, "--workspace", Workspace, "--json");
+        Assert.True(installExit == ExitCodes.Success, $"install 失败：{installExit}；{installOut}{installErr}");
+
+        var injected = File.ReadAllText(index);
+        Assert.Contains("<!-- gala11y:tyrano:begin -->", injected, StringComparison.Ordinal);
+        Assert.Contains("<!-- gala11y:tyrano:end -->", injected, StringComparison.Ordinal);
+
+        var uninstall = Directory.GetFiles(Workspace, "uninstall.ps1", SearchOption.AllDirectories).Single();
+        var (runExit, runOutput) = RunPowerShell(uninstall, game);
+        Assert.True(runExit == 0, $"生成的 uninstall.ps1 退出码 {runExit}：{runOutput}");
+        Assert.Equal(originalBytes, File.ReadAllBytes(index));
+        Assert.False(File.Exists(index + ".gala11y.bak"), "还原后备份应删除。");
+        Assert.False(
+            File.Exists(Path.Combine(game, "data", "others", "gala11y", "GalA11y_Tyrano.js")),
+            "还原后插件目录应删除。");
+
+        var (secondExit, secondOutput) = RunPowerShell(uninstall, game);
+        Assert.True(secondExit == 0, $"二次运行退出码 {secondExit}：{secondOutput}");
+        Assert.Contains("already clean", secondOutput, StringComparison.OrdinalIgnoreCase);
+
+        // 官方命令接手：此时应已干净，不应再报残留。
+        var (verifyExit, verifyJson, _, verifyErr) = await RunAsync(
+            "verify", "--game", game, "--workspace", Workspace, "--rollback", "--json");
+        Assert.True(verifyExit == ExitCodes.Success, $"verify --rollback 退出码 {verifyExit}；{verifyErr}");
+        Assert.True(Data(verifyJson).GetProperty("alreadyClean").GetBoolean());
+    }
+
+    private static (int ExitCode, string Output) RunPowerShell(string script, string game)
+    {
+        var systemRoot = Environment.GetEnvironmentVariable("SystemRoot") ?? @"C:\Windows";
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = Path.Combine(systemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+        startInfo.ArgumentList.Add("-NoProfile");
+        startInfo.ArgumentList.Add("-ExecutionPolicy");
+        startInfo.ArgumentList.Add("Bypass");
+        startInfo.ArgumentList.Add("-File");
+        startInfo.ArgumentList.Add(script);
+        startInfo.ArgumentList.Add("-Game");
+        startInfo.ArgumentList.Add(game);
+
+        using var process = Process.Start(startInfo)!;
+        var output = process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
+        if (!process.WaitForExit(60_000))
+        {
+            try
+            {
+                process.Kill(entireProcessTree: true);
+            }
+            catch (InvalidOperationException)
+            {
+            }
+
+            return (-1, "uninstall.ps1 超时（60s）");
+        }
+
+        return (process.ExitCode, output);
     }
 }

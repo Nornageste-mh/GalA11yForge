@@ -392,4 +392,48 @@ public sealed class RpgMakerCommandTests : IDisposable
         Assert.True(cleanExit == ExitCodes.Success, $"二次回滚退出码 {cleanExit}；stderr={cleanError}");
         Assert.True(Data(cleanJson).GetProperty("alreadyClean").GetBoolean());
     }
+
+    [Fact]
+    public async Task Build_ReuseAfterInstall_SucceedsBecauseOwnRegistrationIsIgnored()
+    {
+        // round12 P1-02 回归：安装会写自己的 plugins.js 注册项；重新 analyze 时不能因此让计划指纹变化，
+        // 否则 build/install --reuse 在“已安装”的游戏上永远 E_GENERATE_STALE。
+        var game = CreateMvGame();
+        var (installExit, _, installOut, installErr) = await RunAsync(
+            "install", "--game", game, "--workspace", Workspace, "--json");
+        Assert.True(installExit == ExitCodes.Success, $"install 失败：{installOut}{installErr}");
+        Assert.Contains("GalA11y_RPGMaker", File.ReadAllText(Path.Combine(game, "www", "js", "plugins.js")));
+
+        var (exitCode, json, stdout, stderr) = await RunAsync(
+            "build", "--game", game, "--workspace", Workspace, "--reuse", "--json");
+
+        Assert.True(exitCode == ExitCodes.Success, $"build --reuse 退出码 {exitCode}：{stdout}{stderr}");
+        Assert.DoesNotContain("E_GENERATE_STALE", stdout + stderr);
+        Assert.NotNull(json);
+    }
+
+    [Fact]
+    public async Task Install_WhenBackupTampered_WarnsAndRollbackKeepsIt()
+    {
+        // round12 P2-02 回归：账本记录的安装前备份被改过时，重复 install 与回滚都必须提示，不能静默。
+        var game = CreateMvGame();
+        var (installExit, _, installOut, installErr) = await RunAsync(
+            "install", "--game", game, "--workspace", Workspace, "--json");
+        Assert.True(installExit == ExitCodes.Success, $"install 失败：{installOut}{installErr}");
+
+        var backup = Path.Combine(game, "www", "js", "plugins.js.gala11y.bak");
+        Assert.True(File.Exists(backup), "安装后应有 plugins.js 备份。");
+        File.AppendAllText(backup, "// 被改过的备份" + Environment.NewLine, new UTF8Encoding(false));
+
+        var (againExit, _, againOut, againErr) = await RunAsync(
+            "install", "--game", game, "--workspace", Workspace, "--json");
+        Assert.True(againExit == ExitCodes.Success, $"重复 install 退出码 {againExit}：{againOut}{againErr}");
+        Assert.Contains("已被修改", againOut + againErr);
+
+        var (rollbackExit, _, rollbackOut, rollbackErr) = await RunAsync(
+            "verify", "--game", game, "--workspace", Workspace, "--rollback", "--json");
+        Assert.True(rollbackExit == ExitCodes.Success, $"回滚退出码 {rollbackExit}：{rollbackOut}{rollbackErr}");
+        Assert.True(File.Exists(backup), "被改过的备份不能悄悄删除。");
+        Assert.Contains("已被修改", rollbackOut + rollbackErr);
+    }
 }

@@ -1,5 +1,5 @@
 # 全量测试证据（0.2.87.0）
-> 说明：本文件按批评轮次追加记录（早期小节保留当时数字与旧包 SHA，属于历史证据）；**当前最终值以文末「0.2.89 批评 round10 收口（最终）」一节为准**。
+> 说明：本文件按批评轮次追加记录（早期小节保留当时数字与旧包 SHA，属于历史证据）；**当前最终值以文末「0.2.89 批评 round12 收口（当前最终）」一节为准**。
 
 
 - 命令：D:\dotnet\dotnet.exe test src\GalA11yForge.sln -c Release --no-build
@@ -99,16 +99,23 @@
 - round9 修复：tools 安装路径/未知 id/bundled+--from、install --rollback 拒绝、prune 清 `.tmp`、MV 篡改错误分类、JSON/DOM 引擎 addHooks 拒绝、verify.md 清理段真实数字、证据与 docs/07 证据列补齐。
 - 边界：Tyrano/RPG Maker 仅合成夹具、无真机、未浏览器/NVDA 实测 aria-live、无人耳；Ghidra 真实下载未端到端。
 
-## 0.2.89 批评 round10 收口（最终）
+## 0.2.89 批评 round10 收口（历史）
 
 - 全量：**1243/1243 通过，0 失败，0 跳过**（Core 276、Verify 148、Gui 223、UnityMono 44、Generators 111、Detection 58、Ghidra 72、Cli 101、Il2Cpp 56、Build 110、Renpy 44）；构建 `-warnaserror` 0 警告 0 错误。
 - 日志：`docs/iteration/evidence/final/full-test-suite-0.2.89-r10.log`、`build-warnaserror-0.2.89-r10.log`。
 - round10 修复：P1 账本缺失时回滚不再假“干净”（残留扫描 + `--force` 接管，MV/Tyrano 回归 2 条）；包内 README 102/102→107/107；GUI/CLI 支持 `$env:VAR`；r9/r10 日志入仓、docs/07 D9 死路径修正；release.ps1 自动保留 README/tools；Tyrano install 计数、verify 无日志文案。
 - 发布包与 SHA 以 docs/141 第 5 节和 releases/v0.2.89 为准。
 
-## 0.2.89 批评 round11 收口（当前最终）
+## 0.2.89 批评 round11 收口（历史）
 
 - 全量：**1244/1244 通过，0 失败，0 跳过**（Core 276、Verify 148、Gui 223、UnityMono 44、Generators 112、Detection 58、Ghidra 72、Cli 101、Il2Cpp 56、Build 110、Renpy 44）；构建 `-warnaserror` 0 警告 0 错误。
 - 日志：`docs/iteration/evidence/final/full-test-suite-0.2.89-r11.log`、`build-warnaserror-0.2.89-r11.log`。
 - round11 修复：P1 RPG Maker 生成物 `README-A11Y.txt`/`uninstall.ps1` 的 `forge rollback` 改为 `forge verify --rollback`，新增真正执行生成 `uninstall.ps1` 的回归测试；P2 包内 README 证据日志指 r10、TEST-SUMMARY 唯一 current-final、账本缺失 vs 损坏表述分开、去掉 102/102 字面旧值；P3 release.ps1 NOTICE 兼容 NOTICE.md、E2E 失败提示改 `verify --rollback`、日期更新。
 - 发布包与 SHA 以 docs/141 第 5 节和 `releases/v0.2.89/` 为准。
+## 0.2.89 批评 round12 收口（当前最终）
+
+- 审查轮次：critic round12 判 fail（P0=0、P1=2、P2=7、P3=3）；round12 修复见 docs/iteration/37 第 8 节。
+- 全量：**1247/1247 通过，0 失败，0 跳过**（Core 276、Verify 148、Gui 223、UnityMono 44、Generators 112、Detection 58、Ghidra 72、Cli 104、Il2Cpp 56、Build 110、Renpy 44）；构建 -warnaserror 0 警告 0 错误。
+- 日志：docs/iteration/evidence/final/full-test-suite-0.2.89-r12.log、uild-warnaserror-0.2.89-r12.log。
+- round12 修复：Tyrano 注入 begin/end 标记 + 生成的 uninstall.ps1 真正还原 index.html、删账本并保留无法识别的备份；RPG Maker --reuse 指纹忽略本工具注册项；generation.json 旧 orge rollback 文案；账本备份被篡改时 install/rollback 显式警告且不删备份；回滚顺序改为先还原注册文件再删插件，失败不再产生半完成状态；盲测脚本入仓。
+- 发布包与 SHA 以 docs/141 第 5 节和 eleases/v0.2.89/ 为准。

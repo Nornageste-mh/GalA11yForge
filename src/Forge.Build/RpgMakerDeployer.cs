@@ -351,6 +351,27 @@ public sealed class RpgMakerDeployer
                     "内部状态异常：未找到账本，但也没有可写内容。");
             }
 
+            // 已安装且无需写入时也检查回滚基线：备份被改过要提示，否则用户会以为还能正常回滚。
+            var alreadyPluginsEntry = FindEntry(previous, layout.PluginsRelativePath);
+            if (alreadyPluginsEntry is { ExistedBefore: true } &&
+                !string.IsNullOrWhiteSpace(alreadyPluginsEntry.BackupPath) &&
+                IsHash(alreadyPluginsEntry.Sha256Before))
+            {
+                if (!TryResolve(gameDirectory, alreadyPluginsEntry.BackupPath!, out var alreadyBackupFull, out _))
+                {
+                    warnings.Add($"账本记录的备份路径无效：{alreadyPluginsEntry.BackupPath}；回滚基线可能不可用。");
+                }
+                else if (!File.Exists(alreadyBackupFull))
+                {
+                    warnings.Add($"账本记录的备份 {alreadyPluginsEntry.BackupPath} 已不存在；回滚将无法精确还原 plugins.js。");
+                }
+                else if (!FileHashes.MatchesFile(alreadyBackupFull, alreadyPluginsEntry.Sha256Before!))
+                {
+                    warnings.Add(
+                        $"账本记录的备份 {alreadyPluginsEntry.BackupPath} 已被修改（哈希与安装前基线不符）；回滚会保留该备份但可能无法精确还原。加 --force 重新部署可重建基线。");
+                }
+            }
+
             return ForgeResult<RpgMakerDeploymentOutcome>.Success(
                 BuildOutcome(previous, manifestFull, layout, alreadyInstalled: true, warnings));
         }
@@ -725,18 +746,8 @@ public sealed class RpgMakerDeployer
         var pluginsEntry = FindEntry(manifest, layout.PluginsRelativePath)!;
         var pluginEntry = FindEntry(manifest, layout.PluginRelativePath)!;
 
-        // 逆序：先处理插件文件，再处理 plugins.js 注册项。
-        var pluginRollback = RollbackPluginFile(
-            gameDirectory,
-            pluginFull,
-            pluginEntry,
-            options,
-            report);
-        if (pluginRollback is not null)
-        {
-            return ForgeResult<RollbackReport>.Failure(pluginRollback);
-        }
-
+        // 先恢复 plugins.js 注册项，再删插件文件：写注册文件是最可能因只读/占用失败的一步，
+        // 放在前面失败时插件与账本仍在，游戏状态可重试，不会留下“注册没了、插件还在”的半成品。
         var pluginsRollback = RollbackPluginsFile(
             gameDirectory,
             pluginsFull,
@@ -745,7 +756,36 @@ public sealed class RpgMakerDeployer
             report);
         if (pluginsRollback is not null)
         {
+            if (pluginsRollback.Code == ForgeErrorCodes.Io)
+            {
+                return ForgeResult<RollbackReport>.Failure(ForgeError.Create(
+                    ForgeErrorCodes.Partial,
+                    $"回滚未完成：还原 plugins.js 失败（{pluginsRollback.Message}）；插件未删除，账本与备份已保留。",
+                    "关闭占用 plugins.js 的游戏/编辑器，或取消只读后重试 verify --rollback；重跑会继续完成剩余步骤。"));
+            }
+
             return ForgeResult<RollbackReport>.Failure(pluginsRollback);
+        }
+
+        var pluginRollback = RollbackPluginFile(
+            gameDirectory,
+            pluginFull,
+            pluginEntry,
+            options,
+            report);
+        if (pluginRollback is not null)
+        {
+            if (report.RestoredFiles.Count > 0)
+            {
+                report.Warnings.Add(
+                    $"plugins.js 已还原，但删除插件文件失败（已还原 {report.RestoredFiles.Count} 个文件）；账本保留，修复占用/权限后可重试。");
+                return ForgeResult<RollbackReport>.Failure(ForgeError.Create(
+                    ForgeErrorCodes.Partial,
+                    $"回滚未完成：插件文件删除失败（{pluginRollback.Message}）；plugins.js 已还原，账本与备份已保留。",
+                    "关闭占用插件的游戏/编辑器后重试 verify --rollback；重跑会继续完成剩余步骤。"));
+            }
+
+            return ForgeResult<RollbackReport>.Failure(pluginRollback);
         }
 
         // 只清理本次成功使用并已还原的备份文件，避免在游戏目录留下 .gala11y.bak。
@@ -765,9 +805,19 @@ public sealed class RpgMakerDeployer
 
             try
             {
-                if (File.Exists(backupFull) && FileHashes.MatchesFile(backupFull, entry.Sha256Before!))
+                if (!File.Exists(backupFull))
+                {
+                    continue;
+                }
+
+                if (FileHashes.MatchesFile(backupFull, entry.Sha256Before!))
                 {
                     File.Delete(backupFull);
+                }
+                else
+                {
+                    report.Warnings.Add(
+                        $"备份 {entry.BackupPath} 已被修改（哈希与账本基线不符），已保留未删除；请人工核对是否还需要它。");
                 }
             }
             catch (Exception ex) when (IsIo(ex))
