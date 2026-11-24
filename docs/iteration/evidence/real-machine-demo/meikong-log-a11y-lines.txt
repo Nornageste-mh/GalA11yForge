@@ -1,0 +1,42 @@
+[Info   :   BepInEx] Loading [meikong 无障碍补丁 0.2.89.0]
+[Warning:meikong 无障碍补丁] 没有可用的语音后端。逐个结论：NVDA：NVDA 未运行 (错误码 1)；
+[Info   :meikong 无障碍补丁] [Speech:watch] 文本兜底轮询：开，间隔 0.3 秒。
+[Info   :meikong 无障碍补丁] 语音后端：无
+[Info   :meikong 无障碍补丁] [Hook] 已挂载 Hook_hook_001 → Ending2DialogueManager::DisplayNextDialogue
+[Info   :meikong 无障碍补丁] [Hook] 已挂载 Hook_hook_002 → DialogueSceneManager::UpdateDialogueInfo
+[Info   :meikong 无障碍补丁] [Hook] 已挂载 Hook_hook_003 → Ending2DialogueManager::UpdateDialogueInfo
+[Info   :meikong 无障碍补丁] [Hook] 已挂载 Hook_hook_004 → PhoneDialogueManager::HandleChoiceMessages
+[Info   :meikong 无障碍补丁] [Hook] 已挂载 Hook_hook_005 → DialogueSceneManager::DialogueButtonClicked
+[Info   :meikong 无障碍补丁] [Hook] 已挂载 Hook_hook_006 → Ending2DialogueManager::DialogueButtonClicked
+[Info   :meikong 无障碍补丁] [A11yHost] 契约已填满。
+[Info   :meikong 无障碍补丁] [Speech:watch] 兜底读到：诗萌
+[Info   :meikong 无障碍补丁] [Speech] 诗萌
+[Warning:meikong 无障碍补丁] 没有可用的语音后端。逐个结论：NVDA：NVDA 未运行 (错误码 1)；
+[Info   :meikong 无障碍补丁] [Speech:watch] 兜底读到：和诗萌聊聊
+[Info   :meikong 无障碍补丁] [Speech] 和诗萌聊聊
+[Info   :meikong 无障碍补丁] [Speech:watch] 兜底读到：晨安梦好
+[Info   :meikong 无障碍补丁] [Speech] 晨安梦好
+[Info   :meikong 无障碍补丁] [Speech:watch] 兜底读到：哈
+[Info   :meikong 无障碍补丁] [Speech] 哈
+[Info   :meikong 无障碍补丁] [Speech:watch] 兜底读到：哈啊……
+[Info   :meikong 无障碍补丁] [Speech] 哈啊……
+[Info   :meikong 无障碍补丁] [Speech:watch] 兜底读到：哈啊……吃饱喝
+[Info   :meikong 无障碍补丁] [Speech] 哈啊……吃饱喝
+[Info   :meikong 无障碍补丁] [Speech:watch] 兜底读到：哈啊……吃饱喝足就犯困
+[Info   :meikong 无障碍补丁] [Speech] 哈啊……吃饱喝足就犯困
+[Info   :meikong 无障碍补丁] [Speech:watch] 兜底读到：哈啊……吃饱喝足就犯困了……
+[Info   :meikong 无障碍补丁] [Speech] 哈啊……吃饱喝足就犯困了……
+[Info   :meikong 无障碍补丁] [Speech:watch] 兜底读到：哈啊……吃饱喝足就犯困了……哥哥要
+[Info   :meikong 无障碍补丁] [Speech] 哈啊……吃饱喝足就犯困了……哥哥要
+[Info   :meikong 无障碍补丁] [Speech:watch] 兜底读到：哈啊……吃饱喝足就犯困了……哥哥要是困了
+[Info   :meikong 无障碍补丁] [Speech] 哈啊……吃饱喝足就犯困了……哥哥要是困了
+[Info   :meikong 无障碍补丁] [Speech:watch] 兜底读到：哈啊……吃饱喝足就犯困了……哥哥要是困了，就趴
+[Info   :meikong 无障碍补丁] [Speech] 哈啊……吃饱喝足就犯困了……哥哥要是困了，就趴
+[Info   :meikong 无障碍补丁] [Speech:watch] 兜底读到：哈啊……吃饱喝足就犯困了……哥哥要是困了，就趴在桌子
+[Info   :meikong 无障碍补丁] [Speech] 哈啊……吃饱喝足就犯困了……哥哥要是困了，就趴在桌子
+[Info   :meikong 无障碍补丁] [Speech:watch] 兜底读到：哈啊……吃饱喝足就犯困了……哥哥要是困了，就趴在桌子上眯一
+[Info   :meikong 无障碍补丁] [Speech] 哈啊……吃饱喝足就犯困了……哥哥要是困了，就趴在桌子上眯一
+[Info   :meikong 无障碍补丁] [Speech:watch] 兜底读到：哈啊……吃饱喝足就犯困了……哥哥要是困了，就趴在桌子上眯一会儿吧
+[Info   :meikong 无障碍补丁] [Speech] 哈啊……吃饱喝足就犯困了……哥哥要是困了，就趴在桌子上眯一会儿吧
+[Info   :meikong 无障碍补丁] [Speech:watch] 兜底读到：哈啊……吃饱喝足就犯困了……哥哥要是困了，就趴在桌子上眯一会儿吧？
+[Info   :meikong 无障碍补丁] [Speech] 哈啊……吃饱喝足就犯困了……哥哥要是困了，就趴在桌子上眯一会儿吧？

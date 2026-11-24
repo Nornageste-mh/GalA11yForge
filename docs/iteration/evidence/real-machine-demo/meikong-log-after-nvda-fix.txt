@@ -1,0 +1,21 @@
+[Info   :meikong 无障碍补丁] NVDA 探活：testIfRunning=1，cancelSpeech=0，按已连接处理。
+[Info   :meikong 无障碍补丁] 语音后端: NVDA
+[Info   :meikong 无障碍补丁] 语音后端：NVDA
+[Info   :妹控计划 A11y Reader] 语音后端: SAPI（没检测到读屏软件，用系统语音朗读；语速=0，音量=100）
+[Info   :meikong 无障碍补丁] [Speech] 诗萌
+[Info   :meikong 无障碍补丁] [Speech] 和诗萌聊聊
+[Info   :meikong 无障碍补丁] [Speech] 晨安梦好
+[Info   :meikong 无障碍补丁] [Speech] 午休
+[Info   :meikong 无障碍补丁] [Speech] 午休时间就
+[Info   :meikong 无障碍补丁] [Speech] 午休时间就不要玩
+[Info   :meikong 无障碍补丁] [Speech] 午休时间就不要玩其他大
+[Info   :meikong 无障碍补丁] [Speech] 午休时间就不要玩其他大型游戏
+[Info   :meikong 无障碍补丁] [Speech] 午休时间就不要玩其他大型游戏啦，C
+[Info   :meikong 无障碍补丁] [Speech] 午休时间就不要玩其他大型游戏啦，CPU也
+[Info   :meikong 无障碍补丁] [Speech] 午休时间就不要玩其他大型游戏啦，CPU也要适当
+[Info   :meikong 无障碍补丁] [Speech] 午休时间就不要玩其他大型游戏啦，CPU也要适当休息，
+[Info   :meikong 无障碍补丁] [Speech] 午休时间就不要玩其他大型游戏啦，CPU也要适当休息，哥哥只
+[Info   :meikong 无障碍补丁] [Speech] 午休时间就不要玩其他大型游戏啦，CPU也要适当休息，哥哥只需要把
+[Info   :meikong 无障碍补丁] [Speech] 午休时间就不要玩其他大型游戏啦，CPU也要适当休息，哥哥只需要把人家留着
+[Info   :meikong 无障碍补丁] [Speech] 午休时间就不要玩其他大型游戏啦，CPU也要适当休息，哥哥只需要把人家留着就好了
+[Info   :meikong 无障碍补丁] [Speech] 午休时间就不要玩其他大型游戏啦，CPU也要适当休息，哥哥只需要把人家留着就好了~
