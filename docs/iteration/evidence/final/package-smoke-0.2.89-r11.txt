@@ -1,3 +1,9 @@
+# 0.2.89 round11 最终包冒烟（本机，合成夹具）
+# 包：releases/v0.2.89/GalA11yForge-v0.2.89-win-x64.zip
+# 大小：129,976,273 B
+# SHA256：A6B0E009F9D1F38A6CB51CB25F30789E5DB009864DA962355CDCDC7F5B509DD6
+# app/forge.exe：CC24A80243CC9D705FA953709E441A892E528BB4DC09B57F8CA8CFB532DC8AAB
+# 结果：22/22 PASS（含生成物 uninstall.ps1 真实执行、账本缺失回滚、--force 接管）
 PASS  zip size
 PASS  zip sha256
 PASS  package exe exists
