@@ -122,6 +122,9 @@ internal sealed class UnityMonoTypeFacts
 
     public List<string> TextFieldNames { get; init; } = new();
 
+    /// <summary>UI 控件字段（Button/Toggle/Slider…）与 IL 静态推断的事件处理方法。</summary>
+    public List<UnityMonoControlField> ControlFields { get; } = new();
+
     public string? FrameworkId { get; init; }
 
     public bool IsCustomDialogueType { get; init; }
@@ -171,9 +174,22 @@ internal sealed class UnityMonoAssemblyScan
     public Dictionary<string, int> TypewriterApiCounts { get; } = new(StringComparer.Ordinal);
 }
 
-internal sealed class UnityMonoScanOutcome
+/// <summary>一个 Unity UI 控件字段（向屏幕阅读器暴露按钮/开关等的入口）。</summary>
+internal sealed class UnityMonoControlField
 {
-    public required UnityMonoGameLayout Layout { get; init; }
+    public required string Name { get; init; }
+
+    /// <summary>button / toggle / slider / dropdown / scrollbar / input / selectable。</summary>
+    public required string Kind { get; init; }
+
+    public required string TypeFullName { get; init; }
+
+    /// <summary>IL 里 ldftn/ldvirtftn 指向、并与该控件字段在同一方法内出现的处理方法。</summary>
+    public List<string> Handlers { get; } = new();
+}
+
+internal sealed class UnityMonoScanOutcome
+{    public required UnityMonoGameLayout Layout { get; init; }
 
     public required string Language { get; init; }
 

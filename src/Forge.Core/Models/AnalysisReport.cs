@@ -13,6 +13,12 @@ public sealed class AnalysisReport
 
     public CoverageReport Coverage { get; set; } = new();
 
+    /// <summary>
+    /// 控件面（按钮/开关/滑条等）：静态启发式，可能为空；只用于给 AI 与人工的简报，
+    /// 不能当作“已经能朗读/能导航”的证据。
+    /// </summary>
+    public ControlSurfaceReport ControlSurface { get; set; } = new();
+
     public List<RiskItem> Risks { get; set; } = new();
 
     /// <summary>未验证项：没有实测证据、不能当作已通过的结论。</summary>

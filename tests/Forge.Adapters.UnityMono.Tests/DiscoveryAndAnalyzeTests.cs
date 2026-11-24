@@ -120,6 +120,41 @@ public sealed class DiscoveryAndAnalyzeTests
     }
 
     [Fact]
+    public async Task Analyze_FakeGame_ReportsControlSurfaceWithLabelsHandlersAndNavigation()
+    {
+        using var bed = new TestBed();
+        bed.InstallTestAssemblyAsGame();
+
+        var result = await new UnityMonoAnalyzer().AnalyzeAsync(
+            bed.Context(),
+            TestBed.UnityMonoDetection());
+
+        Assert.True(result.Ok, result.Error?.ToString());
+        var surface = result.Value!.ControlSurface;
+        Assert.NotEmpty(surface.Controls);
+        Assert.NotEmpty(surface.Bindings);
+        Assert.NotEmpty(surface.Navigation);
+        Assert.NotEmpty(surface.Notes);
+
+        var start = surface.Controls.Single(c => c.Member == "startButton");
+        Assert.Contains("FakeMenuPanel", start.OwnerType, StringComparison.Ordinal);
+        Assert.Equal("button", start.Kind);
+        Assert.Equal("startLabel", start.LabelField);
+        Assert.Contains("OnStart", start.Handlers);
+        Assert.True(start.Confidence >= 0.65, $"confidence={start.Confidence}");
+        Assert.Equal("include", start.SuggestedAction);
+        Assert.Contains(start.Evidence, line => line.Contains("同词干", StringComparison.Ordinal));
+
+        Assert.Contains(surface.Bindings, b => b.Kind == "label" && b.To.Contains("startLabel", StringComparison.Ordinal));
+        Assert.Contains(surface.Bindings, b => b.Kind == "handler" && b.To.Contains("OnStart", StringComparison.Ordinal));
+        Assert.Contains(surface.Navigation, n =>
+            n.ControlId == start.Id &&
+            n.Suggest == "include" &&
+            n.Confidence == start.Confidence &&
+            n.Reason.Contains("button", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Analyze_CoverageManualTodo_IsDerivedFromThisGame_NotAnotherTitle()
     {
         // 回归：0.2.48 之前 coverage/manual 里写死了别款游戏的入口名与实测秒数

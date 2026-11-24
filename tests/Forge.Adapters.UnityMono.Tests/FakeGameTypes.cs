@@ -24,6 +24,38 @@ namespace DG.Tweening
     }
 }
 
+namespace UnityEngine.UI
+{
+    // 极简 Unity UI 存根：只为让扫描器看到 Button/Toggle 字段与 AddListener 的事件绑定。
+    public class Selectable
+    {
+    }
+
+    public sealed class Button : Selectable
+    {
+        public ButtonClickedEvent onClick = new();
+
+        public sealed class ButtonClickedEvent
+        {
+            public void AddListener(System.Action call)
+            {
+            }
+        }
+    }
+
+    public sealed class Toggle : Selectable
+    {
+        public ToggleEvent onValueChanged = new();
+
+        public sealed class ToggleEvent
+        {
+            public void AddListener(System.Action<bool> call)
+            {
+            }
+        }
+    }
+}
+
 namespace FakeGame
 {
     public sealed class ChoiceAsset

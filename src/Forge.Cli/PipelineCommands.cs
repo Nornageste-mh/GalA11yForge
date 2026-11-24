@@ -362,6 +362,17 @@ internal static class PipelineCommands
             ["coverage"] = DescribeCoverage(analysis.Coverage),
             ["risks"] = analysis.Risks,
             ["unverified"] = analysis.Unverified,
+            ["controlSurface"] = new
+            {
+                controls = analysis.ControlSurface.Controls.Count,
+                bindings = analysis.ControlSurface.Bindings.Count,
+                include = analysis.ControlSurface.Navigation.Count(n => n.Suggest == "include"),
+                review = analysis.ControlSurface.Navigation.Count(n => n.Suggest == "review"),
+                record = analysis.ControlSurface.Navigation.Count(n => n.Suggest == "record"),
+            },
+            ["brief"] = options.DryRun
+                ? null
+                : Path.Combine(resolved.Workspace.StageDirectory(resolved.Slug, PipelineStage.Analyze), A11yBriefWriter.MarkdownFileName),
             ["autoAdvanced"] = resolved.AutoAdvanced,
             ["dryRun"] = options.DryRun,
         };
@@ -387,6 +398,13 @@ internal static class PipelineCommands
 
         await stdout.WriteLineAsync(
             $"  覆盖：{analysis.Coverage.Covered.Count} 条 / 未覆盖 {analysis.Coverage.NotCovered.Count} 条 / 人工待办 {analysis.Coverage.ManualTodo.Count} 条 / 未验证 {analysis.Unverified.Count} 条").ConfigureAwait(false);
+        if (analysis.ControlSurface.Controls.Count > 0)
+        {
+            var includeCount = analysis.ControlSurface.Navigation.Count(n => n.Suggest == "include");
+            var reviewCount = analysis.ControlSurface.Navigation.Count(n => n.Suggest == "review");
+            await stdout.WriteLineAsync(
+                $"  控件面：{analysis.ControlSurface.Controls.Count} 个控件 / {analysis.ControlSurface.Bindings.Count} 条绑定（导航建议 include {includeCount}、review {reviewCount}）").ConfigureAwait(false);
+        }
         foreach (var candidate in analysis.Candidates.OrderByDescending(c => c.Score).Take(8))
         {
             await stdout.WriteLineAsync($"    {candidate.Id} {candidate.Kind.ToString().ToLowerInvariant()} {candidate.Score:F0} 分  {candidate.Source}").ConfigureAwait(false);
@@ -394,7 +412,9 @@ internal static class PipelineCommands
 
         if (!options.DryRun)
         {
-            await stdout.WriteLineAsync($"  输出：{Path.Combine(resolved.Workspace.StageDirectory(resolved.Slug, PipelineStage.Analyze), "analysis.json")}").ConfigureAwait(false);
+            var analyzeDir = resolved.Workspace.StageDirectory(resolved.Slug, PipelineStage.Analyze);
+            await stdout.WriteLineAsync($"  输出：{Path.Combine(analyzeDir, "analysis.json")}").ConfigureAwait(false);
+            await stdout.WriteLineAsync($"  简报：{Path.Combine(analyzeDir, A11yBriefWriter.MarkdownFileName)}（其它候选/控件/绑定/导航建议，给 AI 与人工用）").ConfigureAwait(false);
         }
 
         if (ghidra is { HardFailure: true })
@@ -3070,6 +3090,12 @@ internal static class PipelineCommands
         var analysis = result.Value;
         WriteStage(resolved, PipelineStage.Detect, "detect.json", resolved.Detection, options.DryRun);
         WriteStage(resolved, PipelineStage.Analyze, "analysis.json", analysis, options.DryRun);
+        if (!options.DryRun)
+        {
+            // 协作简报：给 AI 与人工摊开其它候选/控件/绑定/置信度，减少下一轮逆向成本。
+            A11yBriefWriter.Write(analysis, resolved.Workspace.StageDirectory(resolved.Slug, PipelineStage.Analyze));
+        }
+
         return analysis;
     }
 

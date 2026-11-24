@@ -206,6 +206,7 @@ internal sealed class UnityMonoScanner
             }
 
             CountInAssemblyCallers(scan, allMethods, cancellationToken);
+            CollectControlHandlers(scan, flattened, cancellationToken);
             return (scan, null);
         }
     }
@@ -243,6 +244,7 @@ internal sealed class UnityMonoScanner
     private static UnityMonoTypeFacts BuildTypeFacts(TypeDefinition type)
     {
         var textFields = new List<string>();
+        var controlFields = new List<UnityMonoControlField>();
         foreach (var field in type.Fields)
         {
             try
@@ -251,14 +253,25 @@ internal sealed class UnityMonoScanner
                 {
                     textFields.Add(field.Name);
                 }
+
+                var controlKind = ControlKindOf(field.FieldType);
+                if (controlKind is not null)
+                {
+                    controlFields.Add(new UnityMonoControlField
+                    {
+                        Name = field.Name,
+                        Kind = controlKind,
+                        TypeFullName = field.FieldType.FullName,
+                    });
+                }
             }
             catch (Exception ex) when (ex is AssemblyResolutionException or InvalidOperationException or NotSupportedException)
             {
-                // 解析不了的字段类型不参与 S4，避免把坏引用当证据。
+                // 解析不了的字段类型不参与 S4/控件面，避免把坏引用当证据。
             }
         }
 
-        return new UnityMonoTypeFacts
+        var facts = new UnityMonoTypeFacts
         {
             FullName = type.FullName,
             Name = type.Name,
@@ -269,6 +282,83 @@ internal sealed class UnityMonoScanner
             IsCustomDialogueType = MonoTextPatterns.HasCustomDialogueTrace(type.FullName),
             MethodCount = type.Methods.Count,
         };
+        facts.ControlFields.AddRange(controlFields);
+        return facts;
+    }
+
+    /// <summary>字段类型 → 控件类别；不解析继承链，足够覆盖常见 Unity/TMP UI 字段。</summary>
+    private static string? ControlKindOf(TypeReference type)
+    {
+        var full = type.FullName;
+        return full switch
+        {
+            "UnityEngine.UI.Button" => "button",
+            "UnityEngine.UI.Toggle" => "toggle",
+            "UnityEngine.UI.Slider" => "slider",
+            "UnityEngine.UI.Scrollbar" => "scrollbar",
+            "UnityEngine.UI.Dropdown" => "dropdown",
+            "TMPro.TMP_Dropdown" => "dropdown",
+            "UnityEngine.UI.InputField" => "input",
+            "TMPro.TMP_InputField" => "input",
+            "UnityEngine.UI.Selectable" => "selectable",
+            _ when full.Contains("UnityEngine.UI.Button", StringComparison.Ordinal) => "button",
+            _ when full.Contains("TMPro.TMP_Dropdown", StringComparison.Ordinal) => "dropdown",
+            _ => null,
+        };
+    }
+
+    /// <summary>
+    /// 第三遍（只读）：在每个含控件字段的类型里扫方法体，把「先把控件字段 ldfld 出来、
+    /// 随后 ldftn/ldvirtftn 指向的方法」当作该控件的事件处理器。只是启发式，
+    /// 可能把同方法里后来的无关委托算进来；简报会标注“运行期需复核”。
+    /// </summary>
+    private static void CollectControlHandlers(
+        UnityMonoAssemblyScan scan,
+        List<TypeDefinition> types,
+        CancellationToken cancellationToken)
+    {
+        foreach (var type in types)
+        {
+            if (!scan.Types.TryGetValue(type.FullName, out var typeFacts) || typeFacts.ControlFields.Count == 0)
+            {
+                continue;
+            }
+
+            var byName = new Dictionary<string, UnityMonoControlField>(StringComparer.Ordinal);
+            foreach (var control in typeFacts.ControlFields)
+            {
+                byName[control.Name] = control;
+            }
+
+            foreach (var method in type.Methods)
+            {
+                if (!method.HasBody)
+                {
+                    continue;
+                }
+
+                cancellationToken.ThrowIfCancellationRequested();
+                UnityMonoControlField? current = null;
+                foreach (var instruction in method.Body.Instructions)
+                {
+                    if (instruction.Operand is FieldReference field &&
+                        string.Equals(field.DeclaringType?.FullName, type.FullName, StringComparison.Ordinal) &&
+                        byName.TryGetValue(field.Name, out var control))
+                    {
+                        current = control;
+                        continue;
+                    }
+
+                    if (current is not null &&
+                        (instruction.OpCode == OpCodes.Ldftn || instruction.OpCode == OpCodes.Ldvirtftn) &&
+                        instruction.Operand is MethodReference target &&
+                        !current.Handlers.Contains(target.Name))
+                    {
+                        current.Handlers.Add(target.Name);
+                    }
+                }
+            }
+        }
     }
 
     private static string? MatchFramework(TypeDefinition type)

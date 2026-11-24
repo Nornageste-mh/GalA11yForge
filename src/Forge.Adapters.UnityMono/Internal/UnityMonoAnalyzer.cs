@@ -136,6 +136,7 @@ internal sealed class UnityMonoAnalyzer : IEngineAnalyzer
             Detection = detection,
             Candidates = candidates,
             Coverage = BuildCoverage(outcome, language, scored),
+            ControlSurface = BuildControlSurface(outcome),
             Risks = BuildRisks(outcome, language),
             Unverified = BuildUnverified(outcome, language),
         };
@@ -320,6 +321,301 @@ internal sealed class UnityMonoAnalyzer : IEngineAnalyzer
     private static bool IsKnownTextEntry(UnityMonoMethodFacts facts) =>
         UnityMonoTargets.IsKnownHookMethod(facts.MethodName)
         || MonoTextPatterns.TryUtagePropertyChain(facts.TypeFullName, facts.MethodName, out _);
+
+    private const int MaxControls = 40;
+    private const int MaxBindings = 120;
+
+    /// <summary>把扫描到的控件字段转成“给 AI/人工看的控件面”。全部是启发式，结论都带置信度。</summary>
+    private static ControlSurfaceReport BuildControlSurface(UnityMonoScanOutcome outcome)
+    {
+        var report = new ControlSurfaceReport();
+        var drafts = new List<ControlDraft>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var assembly in outcome.Assemblies)
+        {
+            foreach (var typeFacts in assembly.Types.Values)
+            {
+                if (typeFacts.ControlFields.Count == 0)
+                {
+                    continue;
+                }
+
+                var owner = typeFacts.FullName;
+                if (owner.Contains("<>", StringComparison.Ordinal) || owner.Contains('<'))
+                {
+                    continue;
+                }
+
+                foreach (var control in typeFacts.ControlFields)
+                {
+                    var key = owner + "::" + control.Name;
+                    if (!seen.Add(key))
+                    {
+                        continue;
+                    }
+
+                    var label = FindLabel(control, typeFacts.TextFieldNames, out var labelEvidence, out var labelWeight);
+                    var handlers = control.Handlers.Take(4).ToList();
+                    var confidence = 0.30 + labelWeight;
+                    if (handlers.Count > 0)
+                    {
+                        confidence += 0.20;
+                    }
+
+                    confidence += control.Kind is "button" or "toggle" or "dropdown" or "input" ? 0.10 : 0.05;
+                    if (owner.Contains("menu", StringComparison.OrdinalIgnoreCase) ||
+                        owner.Contains("panel", StringComparison.OrdinalIgnoreCase) ||
+                        owner.Contains("choice", StringComparison.OrdinalIgnoreCase) ||
+                        owner.Contains("option", StringComparison.OrdinalIgnoreCase) ||
+                        owner.Contains("select", StringComparison.OrdinalIgnoreCase) ||
+                        owner.Contains("dialog", StringComparison.OrdinalIgnoreCase))
+                    {
+                        confidence += 0.10;
+                    }
+
+                    confidence = Math.Round(Math.Clamp(confidence, 0, 0.95), 2);
+                    var action = control.Kind is "button" or "toggle" or "dropdown" or "input" && confidence >= 0.65
+                        ? "include"
+                        : confidence >= 0.40
+                            ? "review"
+                            : "record";
+
+                    var evidence = new List<string>
+                    {
+                        $"字段：{owner}.{control.Name}，类型 {control.TypeFullName}（{control.Kind}）。",
+                        label is null
+                            ? "未找到可绑定的标签字段：运行期可能由别处赋值，需要人工/运行期确认。"
+                            : $"标签候选：{owner}.{label}（同类型文本字段）。{labelEvidence}",
+                        handlers.Count == 0
+                            ? "未发现 IL 事件绑定：可能由 Inspector/运行时动态绑定，需运行期确认。"
+                            : $"IL 事件绑定：{string.Join("、", handlers)}（控件字段 ldfld 之后的 ldftn/ldvirtftn，启发式）。",
+                        $"置信度构成：基础 0.30 + 标签 {labelWeight:F2} + 处理器 {(handlers.Count > 0 ? 0.20 : 0)} + 类别/类型命名 = {confidence:F2}。",
+                    };
+
+                    drafts.Add(new ControlDraft(owner, control, label, handlers, confidence, action, evidence));
+                }
+            }
+        }
+
+        drafts.Sort((a, b) =>
+        {
+            var c = b.Confidence.CompareTo(a.Confidence);
+            if (c != 0) return c;
+            c = string.CompareOrdinal(a.Owner, b.Owner);
+            return c != 0 ? c : string.CompareOrdinal(a.Field.Name, b.Field.Name);
+        });
+        if (drafts.Count > MaxControls)
+        {
+            drafts.RemoveRange(MaxControls, drafts.Count - MaxControls);
+        }
+
+        var index = 0;
+        foreach (var draft in drafts)
+        {
+            index++;
+            var fact = new ControlFact
+            {
+                Id = "ctl-" + index.ToString("D3", CultureInfo.InvariantCulture),
+                OwnerType = draft.Owner,
+                Member = draft.Field.Name,
+                Kind = draft.Field.Kind,
+                LabelField = draft.Label,
+                LabelSource = draft.Label is null ? "none" : "field",
+                Handlers = draft.Handlers,
+                Confidence = draft.Confidence,
+                SuggestedAction = draft.Action,
+                Evidence = draft.Evidence,
+            };
+            report.Controls.Add(fact);
+            report.Navigation.Add(new NavigationCandidate
+            {
+                ControlId = fact.Id,
+                Suggest = fact.SuggestedAction,
+                Confidence = fact.Confidence,
+                Reason = BuildNavigationReason(fact),
+            });
+
+            if (fact.LabelField is not null)
+            {
+                report.Bindings.Add(new ControlBinding
+                {
+                    From = fact.Id,
+                    To = "label:" + fact.OwnerType + "." + fact.LabelField,
+                    Kind = "label",
+                    Confidence = fact.Confidence >= 0.7 ? 0.9 : 0.6,
+                    Note = "控件可读文本很可能来自同类型文本字段。",
+                });
+            }
+
+            foreach (var handler in fact.Handlers)
+            {
+                report.Bindings.Add(new ControlBinding
+                {
+                    From = fact.Id,
+                    To = "handler:" + fact.OwnerType + "." + handler,
+                    Kind = "handler",
+                    Confidence = 0.7,
+                    Note = "IL 静态推断的事件处理方法；运行期复核。",
+                });
+            }
+        }
+
+        AddMenuGroupBindings(report);
+        if (report.Bindings.Count > MaxBindings)
+        {
+            report.Bindings.RemoveRange(MaxBindings, report.Bindings.Count - MaxBindings);
+        }
+
+        report.Notes.Add($"共识别 {report.Controls.Count} 个控件字段（上限 {MaxControls}）；kind=selectable 只是可聚焦基类，证据最弱。");
+        report.Notes.Add("事件处理器来自 IL 启发式（控件字段之后最近的 ldftn/ldvirtftn），可能误吸收同方法内其它委托；运行期用 manual 模式复核。");
+        report.Notes.Add("未推断 Unity Navigation（Selectable.navigation）链：它是运行期序列化数据，静态程序集里通常不可见。");
+        report.Notes.Add("导航建议只表示“值得先暴露给读屏”的候选，不代表已经能朗读或能导航；生成补丁后仍需 verify/真机确认。");
+        return report;
+    }
+
+    private static void AddMenuGroupBindings(ControlSurfaceReport report)
+    {
+        foreach (var group in report.Controls.GroupBy(c => c.OwnerType, StringComparer.Ordinal))
+        {
+            var members = group.Take(8).ToList();
+            for (var i = 0; i + 1 < members.Count; i++)
+            {
+                report.Bindings.Add(new ControlBinding
+                {
+                    From = members[i].Id,
+                    To = members[i + 1].Id,
+                    Kind = "menu-group",
+                    Confidence = 0.4,
+                    Note = "同一类型/面板内的相邻控件，可能同属一个菜单或对话框。",
+                });
+            }
+        }
+    }
+
+    private static string BuildNavigationReason(ControlFact fact)
+    {
+        var parts = new List<string>();
+        if (fact.Kind is "button" or "toggle" or "dropdown" or "input")
+        {
+            parts.Add(fact.Kind);
+        }
+
+        if (fact.LabelField is not null)
+        {
+            parts.Add("找到标签字段 " + fact.LabelField);
+        }
+
+        if (fact.Handlers.Count > 0)
+        {
+            parts.Add("有事件处理器 " + string.Join("、", fact.Handlers));
+        }
+
+        if (parts.Count == 0)
+        {
+            parts.Add("只有字段类型证据");
+        }
+
+        return string.Join("；", parts) + "；静态推断，运行期需复核。";
+    }
+
+    /// <summary>按控件类别挑最像标签的文本字段；挑不出来就返回 null，宁缺毋滥。</summary>
+    private static string? FindLabel(
+        UnityMonoControlField control,
+        IReadOnlyList<string> textFields,
+        out string evidence,
+        out double weight)
+    {
+        evidence = "按控件类别 token 匹配。";
+        weight = 0.0;
+        if (textFields.Count == 0)
+        {
+            return null;
+        }
+
+        var tokens = control.Kind switch
+        {
+            "button" => new[] { "button", "btn", "choice", "option", "label", "text", "name", "key", "item", "title" },
+            "toggle" => new[] { "toggle", "switch", "sound", "label", "text", "name" },
+            "slider" => new[] { "slider", "volume", "value", "label", "text", "name" },
+            "dropdown" => new[] { "dropdown", "select", "label", "text", "name" },
+            "input" => new[] { "input", "field", "label", "text", "name" },
+            _ => new[] { "label", "text", "name" },
+        };
+
+        var matches = textFields
+            .Where(f => tokens.Any(t => f.Contains(t, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+        if (matches.Count == 0)
+        {
+            if (textFields.Count == 1)
+            {
+                weight = 0.20;
+                evidence = "同类型只有一个文本字段，直接作为标签候选。";
+                return textFields[0];
+            }
+
+            weight = 0;
+            return null;
+        }
+
+        // 控件名与字段名同词干时优先（startButton ↔ startLabel）；比“该类型第一个文本字段”可靠得多。
+        var stem = Stem(control.Name);
+        var stemMatches = matches
+            .Where(f => Stem(f).Equals(stem, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        if (stemMatches.Count == 1)
+        {
+            weight = 0.25;
+            evidence = $"控件名与标签字段名同词干（{control.Name} / {stemMatches[0]}）。";
+            return stemMatches[0];
+        }
+
+        if (matches.Count == 1)
+        {
+            weight = 0.25;
+            return matches[0];
+        }
+
+        weight = 0.18;
+        evidence = $"同类型有 {matches.Count} 个候选标签字段（{string.Join("/", matches.Take(4))}），只取首个，需人工确认绑定。";
+        return matches[0];
+    }
+
+    private static string Stem(string name)
+    {
+        var suffixes = new[]
+        {
+            "label", "text", "name", "title", "caption", "button", "btn", "toggle", "switch",
+            "slider", "dropdown", "input", "field", "value",
+        };
+        var result = name;
+        var changed = true;
+        while (changed)
+        {
+            changed = false;
+            foreach (var suffix in suffixes)
+            {
+                if (result.Length > suffix.Length && result.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+                {
+                    result = result[..^suffix.Length];
+                    changed = true;
+                    break;
+                }
+            }
+        }
+
+        return result;
+    }
+
+    private sealed record ControlDraft(
+        string Owner,
+        UnityMonoControlField Field,
+        string? Label,
+        List<string> Handlers,
+        double Confidence,
+        string Action,
+        List<string> Evidence);
 
     private static List<RiskItem> BuildRisks(UnityMonoScanOutcome outcome, UnityMonoLanguage language)
     {

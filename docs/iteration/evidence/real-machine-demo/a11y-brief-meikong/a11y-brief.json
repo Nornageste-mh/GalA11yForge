@@ -1,0 +1,2352 @@
+{
+  "schemaVersion": 1,
+  "generatedFrom": "01-analyze/analysis.json",
+  "engine": {
+    "family": "unity_mono",
+    "version": "2022.3.43f1",
+    "bitness": 64,
+    "confidence": 0.95
+  },
+  "summary": {
+    "textCandidates": 50,
+    "high": 37,
+    "medium": 13,
+    "low": 0,
+    "controls": 40,
+    "include": 40,
+    "review": 0,
+    "record": 0,
+    "bindings": 108
+  },
+  "textCandidates": [
+    {
+      "id": "tc-001",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/Ending2DialogueManager::DisplayNextDialogue",
+      "score": 100,
+      "confidence": "high",
+      "tier": "A",
+      "callers": 17,
+      "signature": "System.Void Ending2DialogueManager::DisplayNextDialogue()",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-002",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/DialogueSceneManager::UpdateDialogueInfo",
+      "score": 100,
+      "confidence": "high",
+      "tier": "A",
+      "callers": 1,
+      "signature": "System.Void DialogueSceneManager::UpdateDialogueInfo()",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-003",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/Ending2DialogueManager::UpdateDialogueInfo",
+      "score": 100,
+      "confidence": "high",
+      "tier": "A",
+      "callers": 1,
+      "signature": "System.Void Ending2DialogueManager::UpdateDialogueInfo()",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-004",
+      "kind": "choice",
+      "source": "assembly:Assembly-CSharp.dll!/PhoneDialogueManager::HandleChoiceMessages",
+      "score": 100,
+      "confidence": "high",
+      "tier": "A",
+      "callers": 1,
+      "signature": "System.Void PhoneDialogueManager::HandleChoiceMessages()",
+      "note": "\u66F4\u50CF\u9009\u9879\u56DE\u663E\uFF0C\u4E0D\u4E00\u5B9A\u662F\u6B63\u6587"
+    },
+    {
+      "id": "tc-005",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/DialogueSceneManager::DialogueButtonClicked",
+      "score": 95,
+      "confidence": "high",
+      "tier": "A",
+      "callers": 2,
+      "signature": "System.Void DialogueSceneManager::DialogueButtonClicked()",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-006",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/Ending2DialogueManager::DialogueButtonClicked",
+      "score": 95,
+      "confidence": "high",
+      "tier": "A",
+      "callers": 2,
+      "signature": "System.Void Ending2DialogueManager::DialogueButtonClicked()",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-007",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/DialogueSceneManager::GenerateReplyButton",
+      "score": 80,
+      "confidence": "medium",
+      "tier": "A",
+      "callers": 1,
+      "signature": "System.Void DialogueSceneManager::GenerateReplyButton(DialogueScene scene)",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-008",
+      "kind": "choice",
+      "source": "assembly:Assembly-CSharp.dll!/DialogueSceneManager::GenerateSelectionButton",
+      "score": 80,
+      "confidence": "high",
+      "tier": "A",
+      "callers": 1,
+      "signature": "System.Void DialogueSceneManager::GenerateSelectionButton(DialogueScene scene, System.Int32 index)",
+      "note": "\u66F4\u50CF\u9009\u9879\u56DE\u663E\uFF0C\u4E0D\u4E00\u5B9A\u662F\u6B63\u6587"
+    },
+    {
+      "id": "tc-009",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/Ending2DialogueManager::GenerateReplyButton",
+      "score": 80,
+      "confidence": "medium",
+      "tier": "A",
+      "callers": 1,
+      "signature": "System.Void Ending2DialogueManager::GenerateReplyButton(DialogueScene scene)",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-010",
+      "kind": "choice",
+      "source": "assembly:Assembly-CSharp.dll!/Ending2DialogueManager::GenerateSelectionButton",
+      "score": 80,
+      "confidence": "high",
+      "tier": "A",
+      "callers": 1,
+      "signature": "System.Void Ending2DialogueManager::GenerateSelectionButton(DialogueScene scene, System.Int32 index)",
+      "note": "\u66F4\u50CF\u9009\u9879\u56DE\u663E\uFF0C\u4E0D\u4E00\u5B9A\u662F\u6B63\u6587"
+    },
+    {
+      "id": "tc-011",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/PhoneDialogueManager::AddMessage",
+      "score": 80,
+      "confidence": "high",
+      "tier": "A",
+      "callers": 2,
+      "signature": "System.Void PhoneDialogueManager::AddMessage(System.String messageText, System.Boolean isLeft, PhoneDialogue dialogue)",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-012",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/DialogueSceneManager::StartFastForward",
+      "score": 75,
+      "confidence": "medium",
+      "tier": "A",
+      "callers": 2,
+      "signature": "System.Void DialogueSceneManager::StartFastForward()",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-013",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/ShiMeng.DialogueV2.DialogueBoxView::ClearText",
+      "score": 75,
+      "confidence": "medium",
+      "tier": "A",
+      "callers": 2,
+      "signature": "System.Void ShiMeng.DialogueV2.DialogueBoxView::ClearText()",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-014",
+      "kind": "choice",
+      "source": "assembly:Assembly-CSharp.dll!/ShiMeng.DialogueV2.DialogueChoiceItemView::Bind",
+      "score": 75,
+      "confidence": "medium",
+      "tier": "A",
+      "callers": 1,
+      "signature": "System.Void ShiMeng.DialogueV2.DialogueChoiceItemView::Bind(System.String text, System.Action onChosen)",
+      "note": "\u66F4\u50CF\u9009\u9879\u56DE\u663E\uFF0C\u4E0D\u4E00\u5B9A\u662F\u6B63\u6587"
+    },
+    {
+      "id": "tc-015",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/PhoneDialogueManager::ShouldNotStartLine",
+      "score": 75,
+      "confidence": "medium",
+      "tier": "A",
+      "callers": 2,
+      "signature": "System.Boolean PhoneDialogueManager::ShouldNotStartLine(System.Char c)",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-016",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/DialogueSceneManager::JumpToLine",
+      "score": 75,
+      "confidence": "medium",
+      "tier": "A",
+      "callers": 8,
+      "signature": "System.Void DialogueSceneManager::JumpToLine(System.Int32 lineIndex)",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-017",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/DialogueSceneManager::JumpToTargetText",
+      "score": 75,
+      "confidence": "medium",
+      "tier": "A",
+      "callers": 2,
+      "signature": "System.Void DialogueSceneManager::JumpToTargetText(System.String text)",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-018",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/DialogueSceneManager::SetDialogueSceneData",
+      "score": 75,
+      "confidence": "medium",
+      "tier": "A",
+      "callers": 3,
+      "signature": "System.Void DialogueSceneManager::SetDialogueSceneData(System.Int32 newIndex)",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-019",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/Ending2DialogueManager::JumpToLine",
+      "score": 75,
+      "confidence": "medium",
+      "tier": "A",
+      "callers": 5,
+      "signature": "System.Void Ending2DialogueManager::JumpToLine(System.Int32 lineIndex)",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-020",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/DialogueSceneManager::StartTyping",
+      "score": 70,
+      "confidence": "medium",
+      "tier": "A",
+      "callers": 2,
+      "signature": "System.Void DialogueSceneManager::StartTyping(System.String text)",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-021",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/Ending2DialogueManager::StartTyping",
+      "score": 70,
+      "confidence": "medium",
+      "tier": "A",
+      "callers": 2,
+      "signature": "System.Void Ending2DialogueManager::StartTyping(System.String text)",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-022",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/DialogueSceneManager::UpdateCharacterUI",
+      "score": 70,
+      "confidence": "medium",
+      "tier": "A",
+      "callers": 2,
+      "signature": "System.Void DialogueSceneManager::UpdateCharacterUI(DialogueScene scene, System.String characterName)",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-023",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/Ending2DialogueManager::UpdateCharacterUI",
+      "score": 70,
+      "confidence": "medium",
+      "tier": "A",
+      "callers": 2,
+      "signature": "System.Void Ending2DialogueManager::UpdateCharacterUI(DialogueScene scene, System.String characterName)",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-024",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/DialogueSceneManager/\u003CDisplayNextDialogueAsync\u003Ed__97::MoveNext",
+      "score": 70,
+      "confidence": "medium",
+      "tier": "A",
+      "signature": "System.Void DialogueSceneManager/\u003CDisplayNextDialogueAsync\u003Ed__97::MoveNext()",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-025",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/Ending2DialogueManager::StartFastForward",
+      "score": 70,
+      "confidence": "medium",
+      "tier": "A",
+      "callers": 1,
+      "signature": "System.Void Ending2DialogueManager::StartFastForward()",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-026",
+      "kind": "menu",
+      "source": "assembly:Assembly-CSharp.dll!/LoadSlotUI::ResetText",
+      "score": 70,
+      "confidence": "medium",
+      "tier": "B",
+      "callers": 2,
+      "signature": "System.Void LoadSlotUI::ResetText()",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-027",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/PhoneDialogueManager::SetTopName",
+      "score": 70,
+      "confidence": "medium",
+      "tier": "A",
+      "callers": 1,
+      "signature": "System.Void PhoneDialogueManager::SetTopName(System.String topNameText)",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-028",
+      "kind": "menu",
+      "source": "assembly:Assembly-CSharp.dll!/SaveSlot::ResetText",
+      "score": 70,
+      "confidence": "medium",
+      "tier": "B",
+      "callers": 2,
+      "signature": "System.Void SaveSlot::ResetText()",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-029",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/PhoneDialogueManager::CalculateDialogueCount",
+      "score": 70,
+      "confidence": "medium",
+      "tier": "A",
+      "callers": 1,
+      "signature": "System.Int32 PhoneDialogueManager::CalculateDialogueCount(System.Int32 startLine)",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-030",
+      "kind": "choice",
+      "source": "assembly:Assembly-CSharp.dll!/DialogueSceneManager::ExecuteSelectionLogic",
+      "score": 70,
+      "confidence": "medium",
+      "tier": "A",
+      "callers": 1,
+      "signature": "System.Void DialogueSceneManager::ExecuteSelectionLogic(DialogueScene currentScene)",
+      "note": "\u66F4\u50CF\u9009\u9879\u56DE\u663E\uFF0C\u4E0D\u4E00\u5B9A\u662F\u6B63\u6587"
+    },
+    {
+      "id": "tc-031",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/DialogueSceneManager::HandlePhoneDialogue",
+      "score": 70,
+      "confidence": "medium",
+      "tier": "A",
+      "callers": 1,
+      "signature": "System.Void DialogueSceneManager::HandlePhoneDialogue(DialogueScene dialogue)",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-032",
+      "kind": "choice",
+      "source": "assembly:Assembly-CSharp.dll!/Ending2DialogueManager::ExecuteSelectionLogic",
+      "score": 70,
+      "confidence": "medium",
+      "tier": "A",
+      "callers": 1,
+      "signature": "System.Void Ending2DialogueManager::ExecuteSelectionLogic(DialogueScene currentScene)",
+      "note": "\u66F4\u50CF\u9009\u9879\u56DE\u663E\uFF0C\u4E0D\u4E00\u5B9A\u662F\u6B63\u6587"
+    },
+    {
+      "id": "tc-033",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/Ending2DialogueManager::HandlePhoneDialogue",
+      "score": 70,
+      "confidence": "medium",
+      "tier": "A",
+      "callers": 1,
+      "signature": "System.Void Ending2DialogueManager::HandlePhoneDialogue(DialogueScene dialogue)",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-034",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/Ending2DialogueManager::JumpToTargetText",
+      "score": 70,
+      "confidence": "medium",
+      "tier": "A",
+      "signature": "System.Void Ending2DialogueManager::JumpToTargetText(System.String text)",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-035",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/Ending2DialogueManager::SetDialogueSceneData",
+      "score": 70,
+      "confidence": "medium",
+      "tier": "A",
+      "signature": "System.Void Ending2DialogueManager::SetDialogueSceneData(System.Int32 newIndex)",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-036",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/PhoneDialogueManager::HandleDialogueMessage",
+      "score": 70,
+      "confidence": "medium",
+      "tier": "A",
+      "callers": 1,
+      "signature": "System.Void PhoneDialogueManager::HandleDialogueMessage(PhoneDialogue dialogue)",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-037",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/PhoneDialogueManager::HandleEndMessage",
+      "score": 70,
+      "confidence": "medium",
+      "tier": "A",
+      "callers": 1,
+      "signature": "System.Void PhoneDialogueManager::HandleEndMessage(PhoneDialogue dialogue)",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-038",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/ShiMeng.DialogueV2.MainStoryController::RefreshDebugText",
+      "score": 65,
+      "confidence": "medium",
+      "tier": "B",
+      "callers": 2,
+      "signature": "System.Void ShiMeng.DialogueV2.MainStoryController::RefreshDebugText()",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-039",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/ShiMeng.DialogueV2.MainStoryDebugController::RefreshStatusText",
+      "score": 65,
+      "confidence": "medium",
+      "tier": "B",
+      "callers": 5,
+      "signature": "System.Void ShiMeng.DialogueV2.MainStoryDebugController::RefreshStatusText()",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-040",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/ShiMeng.Actor.VoiceController::ShowText",
+      "score": 65,
+      "confidence": "medium",
+      "tier": "B",
+      "callers": 1,
+      "signature": "System.Void ShiMeng.Actor.VoiceController::ShowText(System.String text, System.Single duration)",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-041",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/DialogueSceneManager::IsDialogScene",
+      "score": 65,
+      "confidence": "medium",
+      "tier": "B",
+      "callers": 8,
+      "signature": "System.Boolean DialogueSceneManager::IsDialogScene()",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-042",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/ShiMeng.DialogueV2.DialogueEntryManager::TryPlayExitDialogue",
+      "score": 65,
+      "confidence": "medium",
+      "tier": "B",
+      "callers": 3,
+      "signature": "System.Boolean ShiMeng.DialogueV2.DialogueEntryManager::TryPlayExitDialogue()",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-043",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/ShiMeng.DialogueV2.DialogueV2Runner::ActivateDialogueBox",
+      "score": 65,
+      "confidence": "medium",
+      "tier": "B",
+      "callers": 2,
+      "signature": "System.Boolean ShiMeng.DialogueV2.DialogueV2Runner::ActivateDialogueBox(ShiMeng.DialogueV2.DialogueBoxMode mode)",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-044",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/PhoneDialogueManager::ShowMessagesWithDelay",
+      "score": 65,
+      "confidence": "medium",
+      "tier": "B",
+      "callers": 3,
+      "signature": "System.Collections.IEnumerator PhoneDialogueManager::ShowMessagesWithDelay()",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-045",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/DialogueSceneManager::EncodeDialogueIndex",
+      "score": 65,
+      "confidence": "medium",
+      "tier": "B",
+      "callers": 6,
+      "signature": "System.Int32 DialogueSceneManager::EncodeDialogueIndex()",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-046",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/DialogueSceneManager::DisplayNextDialogueAsync",
+      "score": 65,
+      "confidence": "medium",
+      "tier": "B",
+      "callers": 16,
+      "signature": "System.Threading.Tasks.Task DialogueSceneManager::DisplayNextDialogueAsync()",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-047",
+      "kind": "choice",
+      "source": "assembly:Assembly-CSharp.dll!/DialogueSceneManager::OnSelectionButtonClicked",
+      "score": 65,
+      "confidence": "medium",
+      "tier": "B",
+      "callers": 1,
+      "signature": "System.Void DialogueSceneManager::OnSelectionButtonClicked(System.String toNumber, System.Int32 number)",
+      "note": "\u66F4\u50CF\u9009\u9879\u56DE\u663E\uFF0C\u4E0D\u4E00\u5B9A\u662F\u6B63\u6587"
+    },
+    {
+      "id": "tc-048",
+      "kind": "dialogue",
+      "source": "assembly:Assembly-CSharp.dll!/DialogueSceneManager::TryMarkDialogue",
+      "score": 65,
+      "confidence": "medium",
+      "tier": "B",
+      "callers": 3,
+      "signature": "System.Void DialogueSceneManager::TryMarkDialogue()",
+      "note": "\u89C4\u5219\u8BC1\u636E\u8F83\u5B8C\u6574"
+    },
+    {
+      "id": "tc-049",
+      "kind": "choice",
+      "source": "assembly:Assembly-CSharp.dll!/Ending2DialogueManager::OnSelectionButtonClicked",
+      "score": 65,
+      "confidence": "medium",
+      "tier": "B",
+      "callers": 1,
+      "signature": "System.Void Ending2DialogueManager::OnSelectionButtonClicked(System.String toNumber, System.Int32 number)",
+      "note": "\u66F4\u50CF\u9009\u9879\u56DE\u663E\uFF0C\u4E0D\u4E00\u5B9A\u662F\u6B63\u6587"
+    },
+    {
+      "id": "tc-050",
+      "kind": "choice",
+      "source": "assembly:Assembly-CSharp.dll!/Ending2DialogueManager::RecordPlayerChoice",
+      "score": 65,
+      "confidence": "medium",
+      "tier": "B",
+      "callers": 1,
+      "signature": "System.Void Ending2DialogueManager::RecordPlayerChoice(System.Int32 sceneIndex, System.Int32 index)",
+      "note": "\u66F4\u50CF\u9009\u9879\u56DE\u663E\uFF0C\u4E0D\u4E00\u5B9A\u662F\u6B63\u6587"
+    }
+  ],
+  "controlSurface": {
+    "controls": [
+      {
+        "id": "ctl-001",
+        "ownerType": "ShiMeng.DialogueV2.DialogueChoiceItemView",
+        "member": "button",
+        "kind": "button",
+        "labelField": "label",
+        "labelSource": "field",
+        "handlers": [
+          "\u003CBind\u003Eb__0"
+        ],
+        "confidence": 0.95,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AShiMeng.DialogueV2.DialogueChoiceItemView.button\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AShiMeng.DialogueV2.DialogueChoiceItemView.label\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1A\u003CBind\u003Eb__0\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.95\u3002"
+        ]
+      },
+      {
+        "id": "ctl-002",
+        "ownerType": "ShiMeng.DialogueV2.MainStoryController",
+        "member": "triggerButton",
+        "kind": "button",
+        "labelField": "debugStatusText",
+        "labelSource": "field",
+        "handlers": [
+          "OnTriggerButtonClicked"
+        ],
+        "confidence": 0.95,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AShiMeng.DialogueV2.MainStoryController.triggerButton\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AShiMeng.DialogueV2.MainStoryController.debugStatusText\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1AOnTriggerButtonClicked\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.95\u3002"
+        ]
+      },
+      {
+        "id": "ctl-003",
+        "ownerType": "ShiMeng.DialogueV2.MainStoryDebugController",
+        "member": "playNextButton",
+        "kind": "button",
+        "labelField": "statusText",
+        "labelSource": "field",
+        "handlers": [
+          "PlayNextMainStory"
+        ],
+        "confidence": 0.95,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AShiMeng.DialogueV2.MainStoryDebugController.playNextButton\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AShiMeng.DialogueV2.MainStoryDebugController.statusText\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1APlayNextMainStory\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.95\u3002"
+        ]
+      },
+      {
+        "id": "ctl-004",
+        "ownerType": "ShiMeng.MemeMaker.MemeMakerPanelController",
+        "member": "projectNameInput",
+        "kind": "input",
+        "labelField": "projectTitleLabel",
+        "labelSource": "field",
+        "handlers": [
+          "OnProjectNameEndEdit",
+          "OnPlaybackProgressChanged"
+        ],
+        "confidence": 0.95,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AShiMeng.MemeMaker.MemeMakerPanelController.projectNameInput\uFF0C\u7C7B\u578B TMPro.TMP_InputField\uFF08input\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AShiMeng.MemeMaker.MemeMakerPanelController.projectTitleLabel\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u63A7\u4EF6\u540D\u4E0E\u6807\u7B7E\u5B57\u6BB5\u540D\u540C\u8BCD\u5E72\uFF08projectNameInput / projectTitleLabel\uFF09\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1AOnProjectNameEndEdit\u3001OnPlaybackProgressChanged\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.95\u3002"
+        ]
+      },
+      {
+        "id": "ctl-005",
+        "ownerType": "ShiMeng.MemeMaker.MemeMakerPanelController",
+        "member": "_windowCloseButton",
+        "kind": "button",
+        "labelField": "projectTitleLabel",
+        "labelSource": "field",
+        "handlers": [
+          "OnWindowCloseClicked"
+        ],
+        "confidence": 0.88,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AShiMeng.MemeMaker.MemeMakerPanelController._windowCloseButton\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AShiMeng.MemeMaker.MemeMakerPanelController.projectTitleLabel\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u540C\u7C7B\u578B\u6709 5 \u4E2A\u5019\u9009\u6807\u7B7E\u5B57\u6BB5\uFF08projectTitleLabel/statusLabel/searchCountLabel/playbackTimeLabel\uFF09\uFF0C\u53EA\u53D6\u9996\u4E2A\uFF0C\u9700\u4EBA\u5DE5\u786E\u8BA4\u7ED1\u5B9A\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1AOnWindowCloseClicked\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.18 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.88\u3002"
+        ]
+      },
+      {
+        "id": "ctl-006",
+        "ownerType": "ShiMeng.MemeMaker.MemeMakerPanelController",
+        "member": "clearButton",
+        "kind": "button",
+        "labelField": "projectTitleLabel",
+        "labelSource": "field",
+        "handlers": [
+          "OnClearClicked"
+        ],
+        "confidence": 0.88,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AShiMeng.MemeMaker.MemeMakerPanelController.clearButton\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AShiMeng.MemeMaker.MemeMakerPanelController.projectTitleLabel\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u540C\u7C7B\u578B\u6709 5 \u4E2A\u5019\u9009\u6807\u7B7E\u5B57\u6BB5\uFF08projectTitleLabel/statusLabel/searchCountLabel/playbackTimeLabel\uFF09\uFF0C\u53EA\u53D6\u9996\u4E2A\uFF0C\u9700\u4EBA\u5DE5\u786E\u8BA4\u7ED1\u5B9A\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1AOnClearClicked\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.18 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.88\u3002"
+        ]
+      },
+      {
+        "id": "ctl-007",
+        "ownerType": "ShiMeng.MemeMaker.MemeMakerPanelController",
+        "member": "exportButton",
+        "kind": "button",
+        "labelField": "projectTitleLabel",
+        "labelSource": "field",
+        "handlers": [
+          "OnExportClicked"
+        ],
+        "confidence": 0.88,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AShiMeng.MemeMaker.MemeMakerPanelController.exportButton\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AShiMeng.MemeMaker.MemeMakerPanelController.projectTitleLabel\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u540C\u7C7B\u578B\u6709 5 \u4E2A\u5019\u9009\u6807\u7B7E\u5B57\u6BB5\uFF08projectTitleLabel/statusLabel/searchCountLabel/playbackTimeLabel\uFF09\uFF0C\u53EA\u53D6\u9996\u4E2A\uFF0C\u9700\u4EBA\u5DE5\u786E\u8BA4\u7ED1\u5B9A\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1AOnExportClicked\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.18 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.88\u3002"
+        ]
+      },
+      {
+        "id": "ctl-008",
+        "ownerType": "ShiMeng.MemeMaker.MemeMakerPanelController",
+        "member": "newButton",
+        "kind": "button",
+        "labelField": "projectTitleLabel",
+        "labelSource": "field",
+        "handlers": [
+          "OnNewClicked"
+        ],
+        "confidence": 0.88,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AShiMeng.MemeMaker.MemeMakerPanelController.newButton\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AShiMeng.MemeMaker.MemeMakerPanelController.projectTitleLabel\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u540C\u7C7B\u578B\u6709 5 \u4E2A\u5019\u9009\u6807\u7B7E\u5B57\u6BB5\uFF08projectTitleLabel/statusLabel/searchCountLabel/playbackTimeLabel\uFF09\uFF0C\u53EA\u53D6\u9996\u4E2A\uFF0C\u9700\u4EBA\u5DE5\u786E\u8BA4\u7ED1\u5B9A\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1AOnNewClicked\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.18 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.88\u3002"
+        ]
+      },
+      {
+        "id": "ctl-009",
+        "ownerType": "ShiMeng.MemeMaker.MemeMakerPanelController",
+        "member": "playButton",
+        "kind": "button",
+        "labelField": "projectTitleLabel",
+        "labelSource": "field",
+        "handlers": [
+          "OnPlayClicked"
+        ],
+        "confidence": 0.88,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AShiMeng.MemeMaker.MemeMakerPanelController.playButton\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AShiMeng.MemeMaker.MemeMakerPanelController.projectTitleLabel\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u540C\u7C7B\u578B\u6709 5 \u4E2A\u5019\u9009\u6807\u7B7E\u5B57\u6BB5\uFF08projectTitleLabel/statusLabel/searchCountLabel/playbackTimeLabel\uFF09\uFF0C\u53EA\u53D6\u9996\u4E2A\uFF0C\u9700\u4EBA\u5DE5\u786E\u8BA4\u7ED1\u5B9A\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1AOnPlayClicked\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.18 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.88\u3002"
+        ]
+      },
+      {
+        "id": "ctl-010",
+        "ownerType": "ShiMeng.MemeMaker.MemeMakerPanelController",
+        "member": "projectListButton",
+        "kind": "button",
+        "labelField": "projectTitleLabel",
+        "labelSource": "field",
+        "handlers": [
+          "OnProjectListToggleClicked"
+        ],
+        "confidence": 0.88,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AShiMeng.MemeMaker.MemeMakerPanelController.projectListButton\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AShiMeng.MemeMaker.MemeMakerPanelController.projectTitleLabel\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u540C\u7C7B\u578B\u6709 5 \u4E2A\u5019\u9009\u6807\u7B7E\u5B57\u6BB5\uFF08projectTitleLabel/statusLabel/searchCountLabel/playbackTimeLabel\uFF09\uFF0C\u53EA\u53D6\u9996\u4E2A\uFF0C\u9700\u4EBA\u5DE5\u786E\u8BA4\u7ED1\u5B9A\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1AOnProjectListToggleClicked\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.18 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.88\u3002"
+        ]
+      },
+      {
+        "id": "ctl-011",
+        "ownerType": "ShiMeng.MemeMaker.MemeMakerPanelController",
+        "member": "saveButton",
+        "kind": "button",
+        "labelField": "projectTitleLabel",
+        "labelSource": "field",
+        "handlers": [
+          "OnSaveClicked"
+        ],
+        "confidence": 0.88,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AShiMeng.MemeMaker.MemeMakerPanelController.saveButton\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AShiMeng.MemeMaker.MemeMakerPanelController.projectTitleLabel\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u540C\u7C7B\u578B\u6709 5 \u4E2A\u5019\u9009\u6807\u7B7E\u5B57\u6BB5\uFF08projectTitleLabel/statusLabel/searchCountLabel/playbackTimeLabel\uFF09\uFF0C\u53EA\u53D6\u9996\u4E2A\uFF0C\u9700\u4EBA\u5DE5\u786E\u8BA4\u7ED1\u5B9A\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1AOnSaveClicked\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.18 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.88\u3002"
+        ]
+      },
+      {
+        "id": "ctl-012",
+        "ownerType": "ShiMeng.MemeMaker.MemeMakerPanelController",
+        "member": "searchInput",
+        "kind": "input",
+        "labelField": "projectTitleLabel",
+        "labelSource": "field",
+        "handlers": [
+          "OnSearchChanged"
+        ],
+        "confidence": 0.88,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AShiMeng.MemeMaker.MemeMakerPanelController.searchInput\uFF0C\u7C7B\u578B TMPro.TMP_InputField\uFF08input\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AShiMeng.MemeMaker.MemeMakerPanelController.projectTitleLabel\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u540C\u7C7B\u578B\u6709 5 \u4E2A\u5019\u9009\u6807\u7B7E\u5B57\u6BB5\uFF08projectTitleLabel/statusLabel/searchCountLabel/playbackTimeLabel\uFF09\uFF0C\u53EA\u53D6\u9996\u4E2A\uFF0C\u9700\u4EBA\u5DE5\u786E\u8BA4\u7ED1\u5B9A\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1AOnSearchChanged\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.18 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.88\u3002"
+        ]
+      },
+      {
+        "id": "ctl-013",
+        "ownerType": "ShiMeng.MemeMaker.MemeMakerPanelController",
+        "member": "stopButton",
+        "kind": "button",
+        "labelField": "projectTitleLabel",
+        "labelSource": "field",
+        "handlers": [
+          "OnStopClicked"
+        ],
+        "confidence": 0.88,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AShiMeng.MemeMaker.MemeMakerPanelController.stopButton\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AShiMeng.MemeMaker.MemeMakerPanelController.projectTitleLabel\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u540C\u7C7B\u578B\u6709 5 \u4E2A\u5019\u9009\u6807\u7B7E\u5B57\u6BB5\uFF08projectTitleLabel/statusLabel/searchCountLabel/playbackTimeLabel\uFF09\uFF0C\u53EA\u53D6\u9996\u4E2A\uFF0C\u9700\u4EBA\u5DE5\u786E\u8BA4\u7ED1\u5B9A\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1AOnStopClicked\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.18 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.88\u3002"
+        ]
+      },
+      {
+        "id": "ctl-014",
+        "ownerType": "AmbientSfxLayerItem",
+        "member": "enableToggle",
+        "kind": "toggle",
+        "labelField": "displayNameText",
+        "labelSource": "field",
+        "handlers": [
+          "OnEnableToggleChanged"
+        ],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AAmbientSfxLayerItem.enableToggle\uFF0C\u7C7B\u578B UnityEngine.UI.Toggle\uFF08toggle\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AAmbientSfxLayerItem.displayNameText\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1AOnEnableToggleChanged\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.85\u3002"
+        ]
+      },
+      {
+        "id": "ctl-015",
+        "ownerType": "ChatRecordButton",
+        "member": "button",
+        "kind": "button",
+        "labelField": "titleTMP",
+        "labelSource": "field",
+        "handlers": [
+          "OnClick"
+        ],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AChatRecordButton.button\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AChatRecordButton.titleTMP\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1AOnClick\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.85\u3002"
+        ]
+      },
+      {
+        "id": "ctl-016",
+        "ownerType": "FavoritesFestivalSlotView",
+        "member": "button",
+        "kind": "button",
+        "labelField": "label",
+        "labelSource": "field",
+        "handlers": [
+          "OnButtonClicked"
+        ],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AFavoritesFestivalSlotView.button\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AFavoritesFestivalSlotView.label\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1AOnButtonClicked\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.85\u3002"
+        ]
+      },
+      {
+        "id": "ctl-017",
+        "ownerType": "MusicListItemView",
+        "member": "deleteButton",
+        "kind": "button",
+        "labelField": "titleText",
+        "labelSource": "field",
+        "handlers": [
+          "UiDelete"
+        ],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AMusicListItemView.deleteButton\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AMusicListItemView.titleText\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1AUiDelete\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.85\u3002"
+        ]
+      },
+      {
+        "id": "ctl-018",
+        "ownerType": "MusicListItemView",
+        "member": "includeInPlaylistToggle",
+        "kind": "toggle",
+        "labelField": "titleText",
+        "labelSource": "field",
+        "handlers": [
+          "OnPlaylistToggleChanged"
+        ],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AMusicListItemView.includeInPlaylistToggle\uFF0C\u7C7B\u578B UnityEngine.UI.Toggle\uFF08toggle\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AMusicListItemView.titleText\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1AOnPlaylistToggleChanged\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.85\u3002"
+        ]
+      },
+      {
+        "id": "ctl-019",
+        "ownerType": "MusicListItemView",
+        "member": "mainActionButton",
+        "kind": "button",
+        "labelField": "titleText",
+        "labelSource": "field",
+        "handlers": [
+          "OnMainButtonClicked"
+        ],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AMusicListItemView.mainActionButton\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AMusicListItemView.titleText\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1AOnMainButtonClicked\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.85\u3002"
+        ]
+      },
+      {
+        "id": "ctl-020",
+        "ownerType": "NameInputManagerTMP",
+        "member": "nameField1",
+        "kind": "input",
+        "labelField": "resultText",
+        "labelSource": "field",
+        "handlers": [
+          "\u003CStart\u003Eb__13_1",
+          "\u003CStart\u003Eb__13_3"
+        ],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1ANameInputManagerTMP.nameField1\uFF0C\u7C7B\u578B TMPro.TMP_InputField\uFF08input\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1ANameInputManagerTMP.resultText\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1A\u003CStart\u003Eb__13_1\u3001\u003CStart\u003Eb__13_3\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.85\u3002"
+        ]
+      },
+      {
+        "id": "ctl-021",
+        "ownerType": "NameInputManagerTMP",
+        "member": "surnameField1",
+        "kind": "input",
+        "labelField": "resultText",
+        "labelSource": "field",
+        "handlers": [
+          "\u003CStart\u003Eb__13_0",
+          "\u003CStart\u003Eb__13_2"
+        ],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1ANameInputManagerTMP.surnameField1\uFF0C\u7C7B\u578B TMPro.TMP_InputField\uFF08input\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1ANameInputManagerTMP.resultText\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1A\u003CStart\u003Eb__13_0\u3001\u003CStart\u003Eb__13_2\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.85\u3002"
+        ]
+      },
+      {
+        "id": "ctl-022",
+        "ownerType": "PetMusicPlayerUIController",
+        "member": "nextButton",
+        "kind": "button",
+        "labelField": "songNameText",
+        "labelSource": "field",
+        "handlers": [
+          "OnNextClicked"
+        ],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1APetMusicPlayerUIController.nextButton\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1APetMusicPlayerUIController.songNameText\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1AOnNextClicked\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.85\u3002"
+        ]
+      },
+      {
+        "id": "ctl-023",
+        "ownerType": "PetMusicPlayerUIController",
+        "member": "playModeButton",
+        "kind": "button",
+        "labelField": "songNameText",
+        "labelSource": "field",
+        "handlers": [
+          "OnPlayModeClicked"
+        ],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1APetMusicPlayerUIController.playModeButton\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1APetMusicPlayerUIController.songNameText\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1AOnPlayModeClicked\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.85\u3002"
+        ]
+      },
+      {
+        "id": "ctl-024",
+        "ownerType": "PetMusicPlayerUIController",
+        "member": "playPauseButton",
+        "kind": "button",
+        "labelField": "songNameText",
+        "labelSource": "field",
+        "handlers": [
+          "OnPlayPauseClicked"
+        ],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1APetMusicPlayerUIController.playPauseButton\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1APetMusicPlayerUIController.songNameText\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1AOnPlayPauseClicked\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.85\u3002"
+        ]
+      },
+      {
+        "id": "ctl-025",
+        "ownerType": "PetMusicPlayerUIController",
+        "member": "previousButton",
+        "kind": "button",
+        "labelField": "songNameText",
+        "labelSource": "field",
+        "handlers": [
+          "OnPreviousClicked"
+        ],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1APetMusicPlayerUIController.previousButton\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1APetMusicPlayerUIController.songNameText\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1AOnPreviousClicked\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.85\u3002"
+        ]
+      },
+      {
+        "id": "ctl-026",
+        "ownerType": "PetMusicPlayerUIController",
+        "member": "volumeButton",
+        "kind": "button",
+        "labelField": "songNameText",
+        "labelSource": "field",
+        "handlers": [
+          "OnVolumeButtonClicked"
+        ],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1APetMusicPlayerUIController.volumeButton\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1APetMusicPlayerUIController.songNameText\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1AOnVolumeButtonClicked\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.85\u3002"
+        ]
+      },
+      {
+        "id": "ctl-027",
+        "ownerType": "SaveUIManager",
+        "member": "nextPageButton",
+        "kind": "button",
+        "labelField": "pageNumberText",
+        "labelSource": "field",
+        "handlers": [
+          "OnNextPageClicked"
+        ],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1ASaveUIManager.nextPageButton\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1ASaveUIManager.pageNumberText\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1AOnNextPageClicked\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.85\u3002"
+        ]
+      },
+      {
+        "id": "ctl-028",
+        "ownerType": "SaveUIManager",
+        "member": "previousPageButton",
+        "kind": "button",
+        "labelField": "pageNumberText",
+        "labelSource": "field",
+        "handlers": [
+          "OnPreviousPageClicked"
+        ],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1ASaveUIManager.previousPageButton\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1ASaveUIManager.pageNumberText\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1AOnPreviousPageClicked\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.85\u3002"
+        ]
+      },
+      {
+        "id": "ctl-029",
+        "ownerType": "ShiMeng.Actor.PomodoroUIController",
+        "member": "confirmButton",
+        "kind": "button",
+        "labelField": "timerText",
+        "labelSource": "field",
+        "handlers": [
+          "\u003CBindUIEvents\u003Eb__14_3"
+        ],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AShiMeng.Actor.PomodoroUIController.confirmButton\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AShiMeng.Actor.PomodoroUIController.timerText\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1A\u003CBindUIEvents\u003Eb__14_3\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.85\u3002"
+        ]
+      },
+      {
+        "id": "ctl-030",
+        "ownerType": "ShiMeng.Actor.PomodoroUIController",
+        "member": "noCancelButton",
+        "kind": "button",
+        "labelField": "timerText",
+        "labelSource": "field",
+        "handlers": [
+          "\u003CBindUIEvents\u003Eb__14_6"
+        ],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AShiMeng.Actor.PomodoroUIController.noCancelButton\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AShiMeng.Actor.PomodoroUIController.timerText\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1A\u003CBindUIEvents\u003Eb__14_6\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.85\u3002"
+        ]
+      },
+      {
+        "id": "ctl-031",
+        "ownerType": "ShiMeng.Actor.PomodoroUIController",
+        "member": "preset25Button",
+        "kind": "button",
+        "labelField": "timerText",
+        "labelSource": "field",
+        "handlers": [
+          "\u003CBindUIEvents\u003Eb__14_0"
+        ],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AShiMeng.Actor.PomodoroUIController.preset25Button\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AShiMeng.Actor.PomodoroUIController.timerText\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1A\u003CBindUIEvents\u003Eb__14_0\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.85\u3002"
+        ]
+      },
+      {
+        "id": "ctl-032",
+        "ownerType": "ShiMeng.Actor.PomodoroUIController",
+        "member": "preset45Button",
+        "kind": "button",
+        "labelField": "timerText",
+        "labelSource": "field",
+        "handlers": [
+          "\u003CBindUIEvents\u003Eb__14_1"
+        ],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AShiMeng.Actor.PomodoroUIController.preset45Button\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AShiMeng.Actor.PomodoroUIController.timerText\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1A\u003CBindUIEvents\u003Eb__14_1\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.85\u3002"
+        ]
+      },
+      {
+        "id": "ctl-033",
+        "ownerType": "ShiMeng.Actor.PomodoroUIController",
+        "member": "preset60Button",
+        "kind": "button",
+        "labelField": "timerText",
+        "labelSource": "field",
+        "handlers": [
+          "\u003CBindUIEvents\u003Eb__14_2"
+        ],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AShiMeng.Actor.PomodoroUIController.preset60Button\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AShiMeng.Actor.PomodoroUIController.timerText\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1A\u003CBindUIEvents\u003Eb__14_2\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.85\u3002"
+        ]
+      },
+      {
+        "id": "ctl-034",
+        "ownerType": "ShiMeng.Actor.PomodoroUIController",
+        "member": "stopButton",
+        "kind": "button",
+        "labelField": "timerText",
+        "labelSource": "field",
+        "handlers": [
+          "\u003CBindUIEvents\u003Eb__14_4"
+        ],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AShiMeng.Actor.PomodoroUIController.stopButton\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AShiMeng.Actor.PomodoroUIController.timerText\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1A\u003CBindUIEvents\u003Eb__14_4\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.85\u3002"
+        ]
+      },
+      {
+        "id": "ctl-035",
+        "ownerType": "ShiMeng.Actor.PomodoroUIController",
+        "member": "yesConfirmButton",
+        "kind": "button",
+        "labelField": "timerText",
+        "labelSource": "field",
+        "handlers": [
+          "\u003CBindUIEvents\u003Eb__14_5"
+        ],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AShiMeng.Actor.PomodoroUIController.yesConfirmButton\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AShiMeng.Actor.PomodoroUIController.timerText\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1A\u003CBindUIEvents\u003Eb__14_5\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.85\u3002"
+        ]
+      },
+      {
+        "id": "ctl-036",
+        "ownerType": "ShiMeng.Costume.CostumeCarouselCard",
+        "member": "cardButton",
+        "kind": "button",
+        "labelField": "titleText",
+        "labelSource": "field",
+        "handlers": [
+          "OnCardClicked"
+        ],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AShiMeng.Costume.CostumeCarouselCard.cardButton\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AShiMeng.Costume.CostumeCarouselCard.titleText\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1AOnCardClicked\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.85\u3002"
+        ]
+      },
+      {
+        "id": "ctl-037",
+        "ownerType": "ShiMeng.Costume.CostumeOutfitQuickPickButton",
+        "member": "button",
+        "kind": "button",
+        "labelField": "titleText",
+        "labelSource": "field",
+        "handlers": [
+          "OnClicked"
+        ],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AShiMeng.Costume.CostumeOutfitQuickPickButton.button\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AShiMeng.Costume.CostumeOutfitQuickPickButton.titleText\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1AOnClicked\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.85\u3002"
+        ]
+      },
+      {
+        "id": "ctl-038",
+        "ownerType": "ShiMeng.Schedule.ScheduleCalendarDayCell",
+        "member": "dayButton",
+        "kind": "button",
+        "labelField": "dayNumberText",
+        "labelSource": "field",
+        "handlers": [
+          "\u003CSetDay\u003Eb__0"
+        ],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AShiMeng.Schedule.ScheduleCalendarDayCell.dayButton\uFF0C\u7C7B\u578B UnityEngine.UI.Button\uFF08button\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AShiMeng.Schedule.ScheduleCalendarDayCell.dayNumberText\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1A\u003CSetDay\u003Eb__0\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.85\u3002"
+        ]
+      },
+      {
+        "id": "ctl-039",
+        "ownerType": "ShiMeng.Schedule.ScheduleTaskItemView",
+        "member": "completedToggle",
+        "kind": "toggle",
+        "labelField": "dueDateLabel",
+        "labelSource": "field",
+        "handlers": [
+          "OnToggleChanged"
+        ],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AShiMeng.Schedule.ScheduleTaskItemView.completedToggle\uFF0C\u7C7B\u578B UnityEngine.UI.Toggle\uFF08toggle\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AShiMeng.Schedule.ScheduleTaskItemView.dueDateLabel\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1AOnToggleChanged\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.85\u3002"
+        ]
+      },
+      {
+        "id": "ctl-040",
+        "ownerType": "ShiMeng.Schedule.ScheduleTaskItemView",
+        "member": "descriptionInput",
+        "kind": "input",
+        "labelField": "dueDateLabel",
+        "labelSource": "field",
+        "handlers": [
+          "OnDescriptionEndEdit",
+          "OnDescriptionSelected",
+          "OnDescriptionDeselected",
+          "OnDescriptionValueChanged"
+        ],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "\u5B57\u6BB5\uFF1AShiMeng.Schedule.ScheduleTaskItemView.descriptionInput\uFF0C\u7C7B\u578B TMPro.TMP_InputField\uFF08input\uFF09\u3002",
+          "\u6807\u7B7E\u5019\u9009\uFF1AShiMeng.Schedule.ScheduleTaskItemView.dueDateLabel\uFF08\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\uFF09\u3002\u6309\u63A7\u4EF6\u7C7B\u522B token \u5339\u914D\u3002",
+          "IL \u4E8B\u4EF6\u7ED1\u5B9A\uFF1AOnDescriptionEndEdit\u3001OnDescriptionSelected\u3001OnDescriptionDeselected\u3001OnDescriptionValueChanged\uFF08\u63A7\u4EF6\u5B57\u6BB5 ldfld \u4E4B\u540E\u7684 ldftn/ldvirtftn\uFF0C\u542F\u53D1\u5F0F\uFF09\u3002",
+          "\u7F6E\u4FE1\u5EA6\u6784\u6210\uFF1A\u57FA\u7840 0.30 \u002B \u6807\u7B7E 0.25 \u002B \u5904\u7406\u5668 0.2 \u002B \u7C7B\u522B/\u7C7B\u578B\u547D\u540D = 0.85\u3002"
+        ]
+      }
+    ],
+    "bindings": [
+      {
+        "from": "ctl-001",
+        "to": "label:ShiMeng.DialogueV2.DialogueChoiceItemView.label",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-001",
+        "to": "handler:ShiMeng.DialogueV2.DialogueChoiceItemView.\u003CBind\u003Eb__0",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-002",
+        "to": "label:ShiMeng.DialogueV2.MainStoryController.debugStatusText",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-002",
+        "to": "handler:ShiMeng.DialogueV2.MainStoryController.OnTriggerButtonClicked",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-003",
+        "to": "label:ShiMeng.DialogueV2.MainStoryDebugController.statusText",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-003",
+        "to": "handler:ShiMeng.DialogueV2.MainStoryDebugController.PlayNextMainStory",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-004",
+        "to": "label:ShiMeng.MemeMaker.MemeMakerPanelController.projectTitleLabel",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-004",
+        "to": "handler:ShiMeng.MemeMaker.MemeMakerPanelController.OnProjectNameEndEdit",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-004",
+        "to": "handler:ShiMeng.MemeMaker.MemeMakerPanelController.OnPlaybackProgressChanged",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-005",
+        "to": "label:ShiMeng.MemeMaker.MemeMakerPanelController.projectTitleLabel",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-005",
+        "to": "handler:ShiMeng.MemeMaker.MemeMakerPanelController.OnWindowCloseClicked",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-006",
+        "to": "label:ShiMeng.MemeMaker.MemeMakerPanelController.projectTitleLabel",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-006",
+        "to": "handler:ShiMeng.MemeMaker.MemeMakerPanelController.OnClearClicked",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-007",
+        "to": "label:ShiMeng.MemeMaker.MemeMakerPanelController.projectTitleLabel",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-007",
+        "to": "handler:ShiMeng.MemeMaker.MemeMakerPanelController.OnExportClicked",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-008",
+        "to": "label:ShiMeng.MemeMaker.MemeMakerPanelController.projectTitleLabel",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-008",
+        "to": "handler:ShiMeng.MemeMaker.MemeMakerPanelController.OnNewClicked",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-009",
+        "to": "label:ShiMeng.MemeMaker.MemeMakerPanelController.projectTitleLabel",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-009",
+        "to": "handler:ShiMeng.MemeMaker.MemeMakerPanelController.OnPlayClicked",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-010",
+        "to": "label:ShiMeng.MemeMaker.MemeMakerPanelController.projectTitleLabel",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-010",
+        "to": "handler:ShiMeng.MemeMaker.MemeMakerPanelController.OnProjectListToggleClicked",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-011",
+        "to": "label:ShiMeng.MemeMaker.MemeMakerPanelController.projectTitleLabel",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-011",
+        "to": "handler:ShiMeng.MemeMaker.MemeMakerPanelController.OnSaveClicked",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-012",
+        "to": "label:ShiMeng.MemeMaker.MemeMakerPanelController.projectTitleLabel",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-012",
+        "to": "handler:ShiMeng.MemeMaker.MemeMakerPanelController.OnSearchChanged",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-013",
+        "to": "label:ShiMeng.MemeMaker.MemeMakerPanelController.projectTitleLabel",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-013",
+        "to": "handler:ShiMeng.MemeMaker.MemeMakerPanelController.OnStopClicked",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-014",
+        "to": "label:AmbientSfxLayerItem.displayNameText",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-014",
+        "to": "handler:AmbientSfxLayerItem.OnEnableToggleChanged",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-015",
+        "to": "label:ChatRecordButton.titleTMP",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-015",
+        "to": "handler:ChatRecordButton.OnClick",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-016",
+        "to": "label:FavoritesFestivalSlotView.label",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-016",
+        "to": "handler:FavoritesFestivalSlotView.OnButtonClicked",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-017",
+        "to": "label:MusicListItemView.titleText",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-017",
+        "to": "handler:MusicListItemView.UiDelete",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-018",
+        "to": "label:MusicListItemView.titleText",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-018",
+        "to": "handler:MusicListItemView.OnPlaylistToggleChanged",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-019",
+        "to": "label:MusicListItemView.titleText",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-019",
+        "to": "handler:MusicListItemView.OnMainButtonClicked",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-020",
+        "to": "label:NameInputManagerTMP.resultText",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-020",
+        "to": "handler:NameInputManagerTMP.\u003CStart\u003Eb__13_1",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-020",
+        "to": "handler:NameInputManagerTMP.\u003CStart\u003Eb__13_3",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-021",
+        "to": "label:NameInputManagerTMP.resultText",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-021",
+        "to": "handler:NameInputManagerTMP.\u003CStart\u003Eb__13_0",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-021",
+        "to": "handler:NameInputManagerTMP.\u003CStart\u003Eb__13_2",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-022",
+        "to": "label:PetMusicPlayerUIController.songNameText",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-022",
+        "to": "handler:PetMusicPlayerUIController.OnNextClicked",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-023",
+        "to": "label:PetMusicPlayerUIController.songNameText",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-023",
+        "to": "handler:PetMusicPlayerUIController.OnPlayModeClicked",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-024",
+        "to": "label:PetMusicPlayerUIController.songNameText",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-024",
+        "to": "handler:PetMusicPlayerUIController.OnPlayPauseClicked",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-025",
+        "to": "label:PetMusicPlayerUIController.songNameText",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-025",
+        "to": "handler:PetMusicPlayerUIController.OnPreviousClicked",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-026",
+        "to": "label:PetMusicPlayerUIController.songNameText",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-026",
+        "to": "handler:PetMusicPlayerUIController.OnVolumeButtonClicked",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-027",
+        "to": "label:SaveUIManager.pageNumberText",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-027",
+        "to": "handler:SaveUIManager.OnNextPageClicked",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-028",
+        "to": "label:SaveUIManager.pageNumberText",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-028",
+        "to": "handler:SaveUIManager.OnPreviousPageClicked",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-029",
+        "to": "label:ShiMeng.Actor.PomodoroUIController.timerText",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-029",
+        "to": "handler:ShiMeng.Actor.PomodoroUIController.\u003CBindUIEvents\u003Eb__14_3",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-030",
+        "to": "label:ShiMeng.Actor.PomodoroUIController.timerText",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-030",
+        "to": "handler:ShiMeng.Actor.PomodoroUIController.\u003CBindUIEvents\u003Eb__14_6",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-031",
+        "to": "label:ShiMeng.Actor.PomodoroUIController.timerText",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-031",
+        "to": "handler:ShiMeng.Actor.PomodoroUIController.\u003CBindUIEvents\u003Eb__14_0",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-032",
+        "to": "label:ShiMeng.Actor.PomodoroUIController.timerText",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-032",
+        "to": "handler:ShiMeng.Actor.PomodoroUIController.\u003CBindUIEvents\u003Eb__14_1",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-033",
+        "to": "label:ShiMeng.Actor.PomodoroUIController.timerText",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-033",
+        "to": "handler:ShiMeng.Actor.PomodoroUIController.\u003CBindUIEvents\u003Eb__14_2",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-034",
+        "to": "label:ShiMeng.Actor.PomodoroUIController.timerText",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-034",
+        "to": "handler:ShiMeng.Actor.PomodoroUIController.\u003CBindUIEvents\u003Eb__14_4",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-035",
+        "to": "label:ShiMeng.Actor.PomodoroUIController.timerText",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-035",
+        "to": "handler:ShiMeng.Actor.PomodoroUIController.\u003CBindUIEvents\u003Eb__14_5",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-036",
+        "to": "label:ShiMeng.Costume.CostumeCarouselCard.titleText",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-036",
+        "to": "handler:ShiMeng.Costume.CostumeCarouselCard.OnCardClicked",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-037",
+        "to": "label:ShiMeng.Costume.CostumeOutfitQuickPickButton.titleText",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-037",
+        "to": "handler:ShiMeng.Costume.CostumeOutfitQuickPickButton.OnClicked",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-038",
+        "to": "label:ShiMeng.Schedule.ScheduleCalendarDayCell.dayNumberText",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-038",
+        "to": "handler:ShiMeng.Schedule.ScheduleCalendarDayCell.\u003CSetDay\u003Eb__0",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-039",
+        "to": "label:ShiMeng.Schedule.ScheduleTaskItemView.dueDateLabel",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-039",
+        "to": "handler:ShiMeng.Schedule.ScheduleTaskItemView.OnToggleChanged",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-040",
+        "to": "label:ShiMeng.Schedule.ScheduleTaskItemView.dueDateLabel",
+        "kind": "label",
+        "confidence": 0.9,
+        "note": "\u63A7\u4EF6\u53EF\u8BFB\u6587\u672C\u5F88\u53EF\u80FD\u6765\u81EA\u540C\u7C7B\u578B\u6587\u672C\u5B57\u6BB5\u3002"
+      },
+      {
+        "from": "ctl-040",
+        "to": "handler:ShiMeng.Schedule.ScheduleTaskItemView.OnDescriptionEndEdit",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-040",
+        "to": "handler:ShiMeng.Schedule.ScheduleTaskItemView.OnDescriptionSelected",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-040",
+        "to": "handler:ShiMeng.Schedule.ScheduleTaskItemView.OnDescriptionDeselected",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-040",
+        "to": "handler:ShiMeng.Schedule.ScheduleTaskItemView.OnDescriptionValueChanged",
+        "kind": "handler",
+        "confidence": 0.7,
+        "note": "IL \u9759\u6001\u63A8\u65AD\u7684\u4E8B\u4EF6\u5904\u7406\u65B9\u6CD5\uFF1B\u8FD0\u884C\u671F\u590D\u6838\u3002"
+      },
+      {
+        "from": "ctl-004",
+        "to": "ctl-005",
+        "kind": "menu-group",
+        "confidence": 0.4,
+        "note": "\u540C\u4E00\u7C7B\u578B/\u9762\u677F\u5185\u7684\u76F8\u90BB\u63A7\u4EF6\uFF0C\u53EF\u80FD\u540C\u5C5E\u4E00\u4E2A\u83DC\u5355\u6216\u5BF9\u8BDD\u6846\u3002"
+      },
+      {
+        "from": "ctl-005",
+        "to": "ctl-006",
+        "kind": "menu-group",
+        "confidence": 0.4,
+        "note": "\u540C\u4E00\u7C7B\u578B/\u9762\u677F\u5185\u7684\u76F8\u90BB\u63A7\u4EF6\uFF0C\u53EF\u80FD\u540C\u5C5E\u4E00\u4E2A\u83DC\u5355\u6216\u5BF9\u8BDD\u6846\u3002"
+      },
+      {
+        "from": "ctl-006",
+        "to": "ctl-007",
+        "kind": "menu-group",
+        "confidence": 0.4,
+        "note": "\u540C\u4E00\u7C7B\u578B/\u9762\u677F\u5185\u7684\u76F8\u90BB\u63A7\u4EF6\uFF0C\u53EF\u80FD\u540C\u5C5E\u4E00\u4E2A\u83DC\u5355\u6216\u5BF9\u8BDD\u6846\u3002"
+      },
+      {
+        "from": "ctl-007",
+        "to": "ctl-008",
+        "kind": "menu-group",
+        "confidence": 0.4,
+        "note": "\u540C\u4E00\u7C7B\u578B/\u9762\u677F\u5185\u7684\u76F8\u90BB\u63A7\u4EF6\uFF0C\u53EF\u80FD\u540C\u5C5E\u4E00\u4E2A\u83DC\u5355\u6216\u5BF9\u8BDD\u6846\u3002"
+      },
+      {
+        "from": "ctl-008",
+        "to": "ctl-009",
+        "kind": "menu-group",
+        "confidence": 0.4,
+        "note": "\u540C\u4E00\u7C7B\u578B/\u9762\u677F\u5185\u7684\u76F8\u90BB\u63A7\u4EF6\uFF0C\u53EF\u80FD\u540C\u5C5E\u4E00\u4E2A\u83DC\u5355\u6216\u5BF9\u8BDD\u6846\u3002"
+      },
+      {
+        "from": "ctl-009",
+        "to": "ctl-010",
+        "kind": "menu-group",
+        "confidence": 0.4,
+        "note": "\u540C\u4E00\u7C7B\u578B/\u9762\u677F\u5185\u7684\u76F8\u90BB\u63A7\u4EF6\uFF0C\u53EF\u80FD\u540C\u5C5E\u4E00\u4E2A\u83DC\u5355\u6216\u5BF9\u8BDD\u6846\u3002"
+      },
+      {
+        "from": "ctl-010",
+        "to": "ctl-011",
+        "kind": "menu-group",
+        "confidence": 0.4,
+        "note": "\u540C\u4E00\u7C7B\u578B/\u9762\u677F\u5185\u7684\u76F8\u90BB\u63A7\u4EF6\uFF0C\u53EF\u80FD\u540C\u5C5E\u4E00\u4E2A\u83DC\u5355\u6216\u5BF9\u8BDD\u6846\u3002"
+      },
+      {
+        "from": "ctl-017",
+        "to": "ctl-018",
+        "kind": "menu-group",
+        "confidence": 0.4,
+        "note": "\u540C\u4E00\u7C7B\u578B/\u9762\u677F\u5185\u7684\u76F8\u90BB\u63A7\u4EF6\uFF0C\u53EF\u80FD\u540C\u5C5E\u4E00\u4E2A\u83DC\u5355\u6216\u5BF9\u8BDD\u6846\u3002"
+      },
+      {
+        "from": "ctl-018",
+        "to": "ctl-019",
+        "kind": "menu-group",
+        "confidence": 0.4,
+        "note": "\u540C\u4E00\u7C7B\u578B/\u9762\u677F\u5185\u7684\u76F8\u90BB\u63A7\u4EF6\uFF0C\u53EF\u80FD\u540C\u5C5E\u4E00\u4E2A\u83DC\u5355\u6216\u5BF9\u8BDD\u6846\u3002"
+      },
+      {
+        "from": "ctl-020",
+        "to": "ctl-021",
+        "kind": "menu-group",
+        "confidence": 0.4,
+        "note": "\u540C\u4E00\u7C7B\u578B/\u9762\u677F\u5185\u7684\u76F8\u90BB\u63A7\u4EF6\uFF0C\u53EF\u80FD\u540C\u5C5E\u4E00\u4E2A\u83DC\u5355\u6216\u5BF9\u8BDD\u6846\u3002"
+      },
+      {
+        "from": "ctl-022",
+        "to": "ctl-023",
+        "kind": "menu-group",
+        "confidence": 0.4,
+        "note": "\u540C\u4E00\u7C7B\u578B/\u9762\u677F\u5185\u7684\u76F8\u90BB\u63A7\u4EF6\uFF0C\u53EF\u80FD\u540C\u5C5E\u4E00\u4E2A\u83DC\u5355\u6216\u5BF9\u8BDD\u6846\u3002"
+      },
+      {
+        "from": "ctl-023",
+        "to": "ctl-024",
+        "kind": "menu-group",
+        "confidence": 0.4,
+        "note": "\u540C\u4E00\u7C7B\u578B/\u9762\u677F\u5185\u7684\u76F8\u90BB\u63A7\u4EF6\uFF0C\u53EF\u80FD\u540C\u5C5E\u4E00\u4E2A\u83DC\u5355\u6216\u5BF9\u8BDD\u6846\u3002"
+      },
+      {
+        "from": "ctl-024",
+        "to": "ctl-025",
+        "kind": "menu-group",
+        "confidence": 0.4,
+        "note": "\u540C\u4E00\u7C7B\u578B/\u9762\u677F\u5185\u7684\u76F8\u90BB\u63A7\u4EF6\uFF0C\u53EF\u80FD\u540C\u5C5E\u4E00\u4E2A\u83DC\u5355\u6216\u5BF9\u8BDD\u6846\u3002"
+      },
+      {
+        "from": "ctl-025",
+        "to": "ctl-026",
+        "kind": "menu-group",
+        "confidence": 0.4,
+        "note": "\u540C\u4E00\u7C7B\u578B/\u9762\u677F\u5185\u7684\u76F8\u90BB\u63A7\u4EF6\uFF0C\u53EF\u80FD\u540C\u5C5E\u4E00\u4E2A\u83DC\u5355\u6216\u5BF9\u8BDD\u6846\u3002"
+      },
+      {
+        "from": "ctl-027",
+        "to": "ctl-028",
+        "kind": "menu-group",
+        "confidence": 0.4,
+        "note": "\u540C\u4E00\u7C7B\u578B/\u9762\u677F\u5185\u7684\u76F8\u90BB\u63A7\u4EF6\uFF0C\u53EF\u80FD\u540C\u5C5E\u4E00\u4E2A\u83DC\u5355\u6216\u5BF9\u8BDD\u6846\u3002"
+      },
+      {
+        "from": "ctl-029",
+        "to": "ctl-030",
+        "kind": "menu-group",
+        "confidence": 0.4,
+        "note": "\u540C\u4E00\u7C7B\u578B/\u9762\u677F\u5185\u7684\u76F8\u90BB\u63A7\u4EF6\uFF0C\u53EF\u80FD\u540C\u5C5E\u4E00\u4E2A\u83DC\u5355\u6216\u5BF9\u8BDD\u6846\u3002"
+      },
+      {
+        "from": "ctl-030",
+        "to": "ctl-031",
+        "kind": "menu-group",
+        "confidence": 0.4,
+        "note": "\u540C\u4E00\u7C7B\u578B/\u9762\u677F\u5185\u7684\u76F8\u90BB\u63A7\u4EF6\uFF0C\u53EF\u80FD\u540C\u5C5E\u4E00\u4E2A\u83DC\u5355\u6216\u5BF9\u8BDD\u6846\u3002"
+      },
+      {
+        "from": "ctl-031",
+        "to": "ctl-032",
+        "kind": "menu-group",
+        "confidence": 0.4,
+        "note": "\u540C\u4E00\u7C7B\u578B/\u9762\u677F\u5185\u7684\u76F8\u90BB\u63A7\u4EF6\uFF0C\u53EF\u80FD\u540C\u5C5E\u4E00\u4E2A\u83DC\u5355\u6216\u5BF9\u8BDD\u6846\u3002"
+      },
+      {
+        "from": "ctl-032",
+        "to": "ctl-033",
+        "kind": "menu-group",
+        "confidence": 0.4,
+        "note": "\u540C\u4E00\u7C7B\u578B/\u9762\u677F\u5185\u7684\u76F8\u90BB\u63A7\u4EF6\uFF0C\u53EF\u80FD\u540C\u5C5E\u4E00\u4E2A\u83DC\u5355\u6216\u5BF9\u8BDD\u6846\u3002"
+      },
+      {
+        "from": "ctl-033",
+        "to": "ctl-034",
+        "kind": "menu-group",
+        "confidence": 0.4,
+        "note": "\u540C\u4E00\u7C7B\u578B/\u9762\u677F\u5185\u7684\u76F8\u90BB\u63A7\u4EF6\uFF0C\u53EF\u80FD\u540C\u5C5E\u4E00\u4E2A\u83DC\u5355\u6216\u5BF9\u8BDD\u6846\u3002"
+      },
+      {
+        "from": "ctl-034",
+        "to": "ctl-035",
+        "kind": "menu-group",
+        "confidence": 0.4,
+        "note": "\u540C\u4E00\u7C7B\u578B/\u9762\u677F\u5185\u7684\u76F8\u90BB\u63A7\u4EF6\uFF0C\u53EF\u80FD\u540C\u5C5E\u4E00\u4E2A\u83DC\u5355\u6216\u5BF9\u8BDD\u6846\u3002"
+      },
+      {
+        "from": "ctl-039",
+        "to": "ctl-040",
+        "kind": "menu-group",
+        "confidence": 0.4,
+        "note": "\u540C\u4E00\u7C7B\u578B/\u9762\u677F\u5185\u7684\u76F8\u90BB\u63A7\u4EF6\uFF0C\u53EF\u80FD\u540C\u5C5E\u4E00\u4E2A\u83DC\u5355\u6216\u5BF9\u8BDD\u6846\u3002"
+      }
+    ],
+    "navigation": [
+      {
+        "controlId": "ctl-001",
+        "suggest": "include",
+        "confidence": 0.95,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 label\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 \u003CBind\u003Eb__0\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-002",
+        "suggest": "include",
+        "confidence": 0.95,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 debugStatusText\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 OnTriggerButtonClicked\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-003",
+        "suggest": "include",
+        "confidence": 0.95,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 statusText\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 PlayNextMainStory\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-004",
+        "suggest": "include",
+        "confidence": 0.95,
+        "reason": "input\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 projectTitleLabel\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 OnProjectNameEndEdit\u3001OnPlaybackProgressChanged\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-005",
+        "suggest": "include",
+        "confidence": 0.88,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 projectTitleLabel\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 OnWindowCloseClicked\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-006",
+        "suggest": "include",
+        "confidence": 0.88,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 projectTitleLabel\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 OnClearClicked\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-007",
+        "suggest": "include",
+        "confidence": 0.88,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 projectTitleLabel\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 OnExportClicked\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-008",
+        "suggest": "include",
+        "confidence": 0.88,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 projectTitleLabel\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 OnNewClicked\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-009",
+        "suggest": "include",
+        "confidence": 0.88,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 projectTitleLabel\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 OnPlayClicked\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-010",
+        "suggest": "include",
+        "confidence": 0.88,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 projectTitleLabel\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 OnProjectListToggleClicked\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-011",
+        "suggest": "include",
+        "confidence": 0.88,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 projectTitleLabel\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 OnSaveClicked\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-012",
+        "suggest": "include",
+        "confidence": 0.88,
+        "reason": "input\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 projectTitleLabel\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 OnSearchChanged\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-013",
+        "suggest": "include",
+        "confidence": 0.88,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 projectTitleLabel\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 OnStopClicked\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-014",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "toggle\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 displayNameText\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 OnEnableToggleChanged\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-015",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 titleTMP\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 OnClick\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-016",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 label\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 OnButtonClicked\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-017",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 titleText\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 UiDelete\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-018",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "toggle\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 titleText\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 OnPlaylistToggleChanged\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-019",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 titleText\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 OnMainButtonClicked\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-020",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "input\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 resultText\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 \u003CStart\u003Eb__13_1\u3001\u003CStart\u003Eb__13_3\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-021",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "input\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 resultText\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 \u003CStart\u003Eb__13_0\u3001\u003CStart\u003Eb__13_2\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-022",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 songNameText\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 OnNextClicked\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-023",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 songNameText\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 OnPlayModeClicked\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-024",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 songNameText\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 OnPlayPauseClicked\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-025",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 songNameText\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 OnPreviousClicked\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-026",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 songNameText\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 OnVolumeButtonClicked\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-027",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 pageNumberText\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 OnNextPageClicked\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-028",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 pageNumberText\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 OnPreviousPageClicked\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-029",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 timerText\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 \u003CBindUIEvents\u003Eb__14_3\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-030",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 timerText\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 \u003CBindUIEvents\u003Eb__14_6\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-031",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 timerText\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 \u003CBindUIEvents\u003Eb__14_0\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-032",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 timerText\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 \u003CBindUIEvents\u003Eb__14_1\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-033",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 timerText\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 \u003CBindUIEvents\u003Eb__14_2\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-034",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 timerText\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 \u003CBindUIEvents\u003Eb__14_4\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-035",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 timerText\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 \u003CBindUIEvents\u003Eb__14_5\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-036",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 titleText\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 OnCardClicked\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-037",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 titleText\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 OnClicked\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-038",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "button\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 dayNumberText\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 \u003CSetDay\u003Eb__0\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-039",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "toggle\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 dueDateLabel\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 OnToggleChanged\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      },
+      {
+        "controlId": "ctl-040",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "input\uFF1B\u627E\u5230\u6807\u7B7E\u5B57\u6BB5 dueDateLabel\uFF1B\u6709\u4E8B\u4EF6\u5904\u7406\u5668 OnDescriptionEndEdit\u3001OnDescriptionSelected\u3001OnDescriptionDeselected\u3001OnDescriptionValueChanged\uFF1B\u9759\u6001\u63A8\u65AD\uFF0C\u8FD0\u884C\u671F\u9700\u590D\u6838\u3002"
+      }
+    ],
+    "notes": [
+      "\u5171\u8BC6\u522B 40 \u4E2A\u63A7\u4EF6\u5B57\u6BB5\uFF08\u4E0A\u9650 40\uFF09\uFF1Bkind=selectable \u53EA\u662F\u53EF\u805A\u7126\u57FA\u7C7B\uFF0C\u8BC1\u636E\u6700\u5F31\u3002",
+      "\u4E8B\u4EF6\u5904\u7406\u5668\u6765\u81EA IL \u542F\u53D1\u5F0F\uFF08\u63A7\u4EF6\u5B57\u6BB5\u4E4B\u540E\u6700\u8FD1\u7684 ldftn/ldvirtftn\uFF09\uFF0C\u53EF\u80FD\u8BEF\u5438\u6536\u540C\u65B9\u6CD5\u5185\u5176\u5B83\u59D4\u6258\uFF1B\u8FD0\u884C\u671F\u7528 manual \u6A21\u5F0F\u590D\u6838\u3002",
+      "\u672A\u63A8\u65AD Unity Navigation\uFF08Selectable.navigation\uFF09\u94FE\uFF1A\u5B83\u662F\u8FD0\u884C\u671F\u5E8F\u5217\u5316\u6570\u636E\uFF0C\u9759\u6001\u7A0B\u5E8F\u96C6\u91CC\u901A\u5E38\u4E0D\u53EF\u89C1\u3002",
+      "\u5BFC\u822A\u5EFA\u8BAE\u53EA\u8868\u793A\u201C\u503C\u5F97\u5148\u66B4\u9732\u7ED9\u8BFB\u5C4F\u201D\u7684\u5019\u9009\uFF0C\u4E0D\u4EE3\u8868\u5DF2\u7ECF\u80FD\u6717\u8BFB\u6216\u80FD\u5BFC\u822A\uFF1B\u751F\u6210\u8865\u4E01\u540E\u4ECD\u9700 verify/\u771F\u673A\u786E\u8BA4\u3002"
+    ]
+  },
+  "nextSteps": [
+    "\u5148\u8BD5 tc-001 \u4F5C\u4E3A mainHook\uFF08Assembly-CSharp.dll!/Ending2DialogueManager:DisplayNextDialogue\uFF09\uFF0C\u5931\u8D25\u518D\u6362\u4E0B\u4E00\u4E2A\u9AD8\u7F6E\u4FE1\u5019\u9009\u3002",
+    "\u5BFC\u822A\u4F18\u5148\u8865 ctl-001\uFF08ShiMeng.DialogueV2.DialogueChoiceItemView.button\uFF0C\u7F6E\u4FE1\u5EA6 0.95\uFF09\u3002",
+    "\u5BFC\u822A\u4F18\u5148\u8865 ctl-002\uFF08ShiMeng.DialogueV2.MainStoryController.triggerButton\uFF0C\u7F6E\u4FE1\u5EA6 0.95\uFF09\u3002",
+    "\u5BFC\u822A\u4F18\u5148\u8865 ctl-003\uFF08ShiMeng.DialogueV2.MainStoryDebugController.playNextButton\uFF0C\u7F6E\u4FE1\u5EA6 0.95\uFF09\u3002"
+  ]
+}

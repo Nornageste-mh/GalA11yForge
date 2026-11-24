@@ -41,8 +41,8 @@
       "purpose": "生成补丁工程时引用的 C# 平台层/契约层源码（只读参考，不复制进工具缓存）",
       "license": "MIT",
       "path": "../Framework",
-      "sizeBytes": 1212132,
-      "sha256": "f59141c11d6ed98162e84d6b39ea7795adaba76c0aaab99e096fff4927791bd6",
+      "sizeBytes": 1213156,
+      "sha256": "351bdb5a88ab9bd2aa00c61dfea2c70789ab6df665157e10cb342cc9ca048b64",
       "hashKind": "tree",
       "marker": "platform/Speech.cs",
       "notes": "目录型随包资产：tree 哈希覆盖全部 83 个文件；工作区只引用路径，不复制。"
