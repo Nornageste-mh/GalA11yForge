@@ -1,7 +1,7 @@
 namespace GalA11yForge.Generators.Templates;
 
 /// <summary>
-/// uninstall.ps1 模板：只包装 forge rollback，按安装清单恢复 plugins.js 并删除本插件。
+/// uninstall.ps1 模板：只包装 forge verify --rollback，按安装清单恢复 plugins.js 并删除本插件。
 /// 占位符 {{GAME_DIR}} 由生成器替换成计划里的游戏目录；为空时脚本会提示用 -Game 传入。
 ///
 /// 说明：生成物要求 UTF-8 无 BOM，而 Windows PowerShell 5.1 会把无 BOM UTF-8 当 ANSI 读，
@@ -37,7 +37,7 @@ if ([string]::IsNullOrWhiteSpace($ForgeExe)) {
 }
 if ([string]::IsNullOrWhiteSpace($ForgeExe) -or -not (Test-Path -LiteralPath $ForgeExe)) {
     Write-Host 'Cannot find forge.exe.'
-    Write-Host 'Run this from the GalA11y Forge release folder: .\app\forge.exe rollback --game "<game folder>"'
+    Write-Host 'Run this from the GalA11y Forge release folder: .\app\forge.exe verify --rollback --game "<game folder>"'
     Write-Host 'Or pass -ForgeExe <path-to-forge.exe>, or set $env:GALA11Y_FORGE_EXE.'
     exit 1
 }
@@ -50,7 +50,7 @@ if (-not (Test-Path -LiteralPath $Game)) {
     exit 1
 }
 
-& $ForgeExe rollback --game $Game
+& $ForgeExe verify --rollback --game $Game
 exit $LASTEXITCODE
 """;
 }

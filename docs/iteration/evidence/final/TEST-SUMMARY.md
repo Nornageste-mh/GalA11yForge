@@ -1,5 +1,5 @@
 # 全量测试证据（0.2.87.0）
-> 说明：本文件按批评轮次追加记录（早期小节保留当时数字与旧包 SHA，属于历史证据）；**当前最终值以文末「0.2.89 批评 round9 收口（最终）」一节为准**。
+> 说明：本文件按批评轮次追加记录（早期小节保留当时数字与旧包 SHA，属于历史证据）；**当前最终值以文末「0.2.89 批评 round10 收口（最终）」一节为准**。
 
 
 - 命令：D:\dotnet\dotnet.exe test src\GalA11yForge.sln -c Release --no-build
@@ -85,13 +85,13 @@
 - 证据：Tyrano E2E `docs/iteration/evidence/tyrano-e2e/fix-task57/`（107/107）、RPG Maker `docs/iteration/evidence/rpgmaker-e2e/fix-task53/`（119/119）、round7 `docs/iteration/evidence/tuning-loop-round7/`（15/15）。
 - 边界：Tyrano/RPG Maker 均无真机、未在浏览器/NW.js/NVDA 实测 aria-live、无人耳；`forge tools install` 的 Ghidra 真实下载未端到端。
 
-## 0.2.89 批评 round8 收口（最终）
+## 0.2.89 批评 round8 收口（历史）
 
 - 全量：**1226/1226 通过，0 失败，0 跳过**（Core 276、Verify 143、Gui 219、UnityMono 44、Generators 111、Detection 58、Ghidra 72、Cli 93、Il2Cpp 56、Build 110、Renpy 44）；构建 `-warnaserror` 0 警告 0 错误。
 - 日志：`docs/iteration/evidence/final/full-test-suite-0.2.89-r8.log`、`build-warnaserror-0.2.89-r8.log`。
 - round8 修复：tools install 随包资产路径与 list 口径统一（ExtraCandidates）、未知 id → exit2 `E_TOOL_MANIFEST`；`install --rollback` → exit2 `E_ARG_INVALID` 并提示 `verify --rollback`；JS 引擎 verify.md 覆盖段按引擎动态生成；`tools prune` 0 字节显示 `0 B`；help/选项补齐；证据与 21/22/23/27/28/30/31/33/34 文档入仓；docs/07 D1–D15、E1–E8、F1–F11 证据列补齐。
 - 复跑后最终包 SHA 以 `releases/v0.2.89/` 与 docs/141 为准（本轮发布重建后回填）。
-## 0.2.89 批评 round9 收口（最终）
+## 0.2.89 批评 round9 收口（历史）
 
 - 全量：**1235/1235 通过，0 失败，0 跳过**（Core 276、Verify 148、Gui 219、UnityMono 44、Generators 111、Detection 58、Ghidra 72、Cli 97、Il2Cpp 56、Build 110、Renpy 44）；构建 `-warnaserror` 0 警告 0 错误。
 - 日志：`docs/iteration/evidence/final/full-test-suite-0.2.89-r9.log`、`build-warnaserror-0.2.89-r9.log`。
@@ -105,3 +105,10 @@
 - 日志：`docs/iteration/evidence/final/full-test-suite-0.2.89-r10.log`、`build-warnaserror-0.2.89-r10.log`。
 - round10 修复：P1 账本缺失时回滚不再假“干净”（残留扫描 + `--force` 接管，MV/Tyrano 回归 2 条）；包内 README 102/102→107/107；GUI/CLI 支持 `$env:VAR`；r9/r10 日志入仓、docs/07 D9 死路径修正；release.ps1 自动保留 README/tools；Tyrano install 计数、verify 无日志文案。
 - 发布包与 SHA 以 docs/141 第 5 节和 releases/v0.2.89 为准。
+
+## 0.2.89 批评 round11 收口（当前最终）
+
+- 全量：**1244/1244 通过，0 失败，0 跳过**（Core 276、Verify 148、Gui 223、UnityMono 44、Generators 112、Detection 58、Ghidra 72、Cli 101、Il2Cpp 56、Build 110、Renpy 44）；构建 `-warnaserror` 0 警告 0 错误。
+- 日志：`docs/iteration/evidence/final/full-test-suite-0.2.89-r11.log`、`build-warnaserror-0.2.89-r11.log`。
+- round11 修复：P1 RPG Maker 生成物 `README-A11Y.txt`/`uninstall.ps1` 的 `forge rollback` 改为 `forge verify --rollback`，新增真正执行生成 `uninstall.ps1` 的回归测试；P2 包内 README 证据日志指 r10、TEST-SUMMARY 唯一 current-final、账本缺失 vs 损坏表述分开、去掉 102/102 字面旧值；P3 release.ps1 NOTICE 兼容 NOTICE.md、E2E 失败提示改 `verify --rollback`、日期更新。
+- 发布包与 SHA 以 docs/141 第 5 节和 `releases/v0.2.89/` 为准。

@@ -64,10 +64,18 @@ window.GalA11yConfig）：
 
 怎么卸载 / 回滚
 --------------
-    .\app\forge.exe rollback --game "{{GAME_DIR}}"
+本目录里没有 app\，不要直接双击 uninstall.ps1 等它自己找 forge.exe。
+请回到 GalA11y Forge 发布包根目录执行：
 
-或双击本目录的 uninstall.ps1。回滚会按安装清单恢复 {{REGISTER_FILE}} 并删除本插件，
-不会删除你的存档、data/ 或别的插件。重复回滚是安全的。
+    .\app\forge.exe verify --rollback --game "{{GAME_DIR}}"
+
+如果已经双击了 uninstall.ps1，它会提示找不到 forge.exe；这时在 PowerShell 里用
+-ForgeExe 指定发布包里的 exe：
+
+    .\uninstall.ps1 -Game "{{GAME_DIR}}" -ForgeExe "<发布包>\app\forge.exe"
+
+回滚会按安装清单恢复 {{REGISTER_FILE}} 并删除本插件，不会删除你的存档、data/ 或别的插件。
+重复回滚是安全的。
 
 已知限制（如实说明）
 --------------------

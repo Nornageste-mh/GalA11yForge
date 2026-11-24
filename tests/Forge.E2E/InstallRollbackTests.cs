@@ -123,7 +123,7 @@ public sealed class InstallRollbackTests
                 + (rollback is null ? string.Empty : $"{Environment.NewLine}最后一次输出：{Environment.NewLine}{rollback.Describe()}")
                 + $"{Environment.NewLine}已知接口缺口：docs/06 的 CLI 命令列表没有 rollback；"
                 + "src/Forge.Build/PluginDeployer 只有 RollbackFromFile/RollbackAsync API，尚未暴露成 CLI 命令。"
-                + "请 Lead 提供 `forge rollback --manifest <install-manifest.json>`，或明确 uninstall.ps1 的稳定参数契约后重跑本测试。"
+                + "请 Lead 提供 `forge verify --rollback <install-manifest.json>`，或明确 uninstall.ps1 的稳定参数契约后重跑本测试。"
                 + $"{Environment.NewLine}sandbox：{sandbox.Root}");
         }
 
@@ -166,7 +166,7 @@ public sealed class InstallRollbackTests
             return cliRollback;
         }
 
-        attempts.Add($"forge rollback --manifest：退出码 {cliRollback.ExitCode}；{FirstMeaningfulLine(cliRollback)}");
+        attempts.Add($"forge verify --rollback：退出码 {cliRollback.ExitCode}；{FirstMeaningfulLine(cliRollback)}");
 
         // ② 退而求其次：运行生成工程自带的反安装脚本，并按脚本 param 名映射已知参数。
         var uninstall = ArtifactLocator

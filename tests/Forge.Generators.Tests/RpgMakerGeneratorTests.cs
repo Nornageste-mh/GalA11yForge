@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -159,7 +160,8 @@ public sealed class RpgMakerGeneratorTests
         var readme = ReadText(temp.Output, "README-A11Y.txt");
 
         Assert.Contains("forge.exe install", readme);
-        Assert.Contains("forge.exe rollback", readme);
+        Assert.Contains("forge.exe verify --rollback", readme);
+        Assert.DoesNotContain("forge.exe rollback", readme);
         Assert.Contains("GalA11ySpeech.log", readme);
         Assert.Contains("verify", readme);
         Assert.Contains("已知限制", readme);
@@ -167,6 +169,49 @@ public sealed class RpgMakerGeneratorTests
         Assert.Contains("NOTICE-A11Y.txt", readme);
         Assert.Contains("MIT", readme);
         Assert.DoesNotContain("万能", readme);
+    }
+
+    [Fact]
+    public void Generate_UninstallScript_RunsVerifyRollbackAgainstGame()
+    {
+        var powershell = FindWindowsPowerShell();
+        if (powershell is null)
+        {
+            return;
+        }
+
+        using var temp = new TempWorkspace();
+        var result = Generate(temp, Plan());
+        Assert.True(result.Ok, result.Error?.ToString());
+        Directory.CreateDirectory(Path.Combine(temp.GameDirectory, "www", "js"));
+
+        var stub = Path.Combine(temp.Root, "fake-forge.cmd");
+        File.WriteAllText(
+            stub,
+            "@echo off\r\necho %* > \"%~dp0forge-args.txt\"\r\nexit /b 0\r\n",
+            new UTF8Encoding(false));
+
+        var script = Path.Combine(temp.Output, "uninstall.ps1");
+        using var process = Process.Start(new ProcessStartInfo
+        {
+            FileName = powershell,
+            Arguments = $"-NoProfile -ExecutionPolicy Bypass -File \"{script}\" -Game \"{temp.GameDirectory}\" -ForgeExe \"{stub}\"",
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        })!;
+        var stdout = process.StandardOutput.ReadToEnd();
+        var stderr = process.StandardError.ReadToEnd();
+        process.WaitForExit(60000);
+
+        Assert.True(process.ExitCode == 0, $"exit={process.ExitCode}\nstdout={stdout}\nstderr={stderr}");
+        var argsPath = Path.Combine(temp.Root, "forge-args.txt");
+        Assert.True(File.Exists(argsPath), $"uninstall.ps1 未调用 -ForgeExe。stdout={stdout}\nstderr={stderr}");
+        var args = File.ReadAllText(argsPath);
+        Assert.Contains("verify --rollback", args);
+        Assert.Contains("--game", args);
+        Assert.DoesNotContain("forge.exe rollback", ReadText(temp.Output, "uninstall.ps1"));
     }
 
     [Fact]
@@ -381,6 +426,13 @@ public sealed class RpgMakerGeneratorTests
 
     private static bool HasUtf8Bom(byte[] bytes)
         => bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
+
+    private static string? FindWindowsPowerShell()
+    {
+        var systemRoot = Environment.GetEnvironmentVariable("SystemRoot") ?? @"C:\Windows";
+        var powershell = Path.Combine(systemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+        return File.Exists(powershell) ? powershell : null;
+    }
 
     private static string Sha256Hex(byte[] bytes)
         => Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();

@@ -188,10 +188,13 @@ foreach ($required in @('platform\Speech.cs', 'contract\A11yHost.cs')) {
         throw "Framework 复制后缺少 $required；发布包不可用。"
     }
 }
-foreach ($recommended in @('LICENSE', 'NOTICE', 'README.md')) {
+foreach ($recommended in @('LICENSE', 'README.md')) {
     if (-not (Test-Path (Join-Path $frameworkDst $recommended))) {
         Write-Warning "Framework 源缺少 $recommended（建议补齐；当前仍继续打包）。"
     }
+}
+if (-not (Get-ChildItem -LiteralPath $frameworkDst -Filter 'NOTICE*' -ErrorAction SilentlyContinue)) {
+    Write-Warning "Framework 源缺少 NOTICE 文件（建议补齐；当前仍继续打包）。"
 }
 
 # 指纹库：Build 时由 Forge.Detection 复制到输出；这里兜底再放一份。
