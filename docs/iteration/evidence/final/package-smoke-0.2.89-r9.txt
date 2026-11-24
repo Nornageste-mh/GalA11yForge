@@ -1,0 +1,16 @@
+PASS  README in zip
+PASS  tools manifest in zip
+PASS  Framework same level
+PASS  --version exit0
+PASS  --version --json
+PASS  tools install bepinex5
+PASS  bundled+--from rejected
+PASS  prune --apply cleans .tmp
+PASS  MV chain detect..install
+PASS  MV tamper -> exit5 not E_NOT_INSTALLED
+PASS  install --rollback rejected with command
+PASS  Tyrano detect
+PASS  Tyrano analyze
+PASS  Tyrano addHooks rejected
+
+SMOKE RESULT: PASS=14 FAIL=0
