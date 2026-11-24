@@ -46,3 +46,12 @@
 
 - critic round10 复审最终包（P0/P1 即失败；P2 清零或明确接受）。
 - 0.2.90 计划见 `docs/iteration/36-0.2.90-plan.md`：KKZ v0（复用用户 MIT 代码）→ GameCreator 检测补强/限时 spike → WebGAL 等用户样本；需用户确认真实样本与优先级。
+
+## 6. 追加：批评 round10 收口（0.2.89 最终包前）
+
+- 判决：fail，P0=0、P1=1、P2=4、P3=5（报告 `src/tmp/critic/round10/REPORT.md`）。
+- P1：删除 `.gala11y/install-manifest.json` 后 `verify --rollback` 报“已是干净状态”，插件/注册/备份/注入仍在；已加只读残留扫描 + `--force` 接管（MV/Tyrano），普通 verify/install 同状态报 `E_ARTIFACT_INVALID`；回归 2 条。
+- P2-1 包内 README 102/102→107/107；P2-2 GUI/CLI 支持 `$env:VAR`（`EnvironmentPathExpansion`）；P2-3 r9/r10 日志入仓、docs/07 D9 死路径修正；P2-4 `release.ps1` 自动保留 README 与 tools 清单。
+- P3：docs/33 提交占位、docs/34 现状、Tyrano install 计数、verify 无日志文案已修。
+- 回归：CLI 101、Gui 223，全量 **1243/1243**；代码提交 `30baf1e`。
+- 最终包：129,975,370B / SHA256 `FB99E48046CB9E18A76D73912918EA0CC360DCEFB4E061A861D093B4E963E530`；`app/forge.exe` `25625B50519F5A03CEEB88F928411DD7C6836F7F8FF9291768F87206E7A6E242`；包内冒烟 14/14 + 19/19 全 PASS（含删账本回滚 exit5/--force 接管、`$env:` 路径；证据 `docs/iteration/evidence/final/package-smoke-0.2.89-r10.txt`）。

@@ -98,3 +98,10 @@
 - 代码基线 commit `8766133`（round9 收口）；发布包：`releases/v0.2.89/GalA11yForge-v0.2.89-win-x64.zip` = 129,972,976B、SHA256 `8B1D0331A3F5DF31BD31F2E13598F52B52999B9B5D3CA65508B3181C8D32EFB4`；`app/forge.exe` = `18903AE20158E075BF45D061A4C953CCB321D53F5112B7A03B5B698F11941545`；102 entries/101 文件/99 校验对象/0 bad；包内 README 与 `tools/tools-manifest.json` 均在。
 - round9 修复：tools 安装路径/未知 id/bundled+--from、install --rollback 拒绝、prune 清 `.tmp`、MV 篡改错误分类、JSON/DOM 引擎 addHooks 拒绝、verify.md 清理段真实数字、证据与 docs/07 证据列补齐。
 - 边界：Tyrano/RPG Maker 仅合成夹具、无真机、未浏览器/NVDA 实测 aria-live、无人耳；Ghidra 真实下载未端到端。
+
+## 0.2.89 批评 round10 收口（最终）
+
+- 全量：**1243/1243 通过，0 失败，0 跳过**（Core 276、Verify 148、Gui 223、UnityMono 44、Generators 111、Detection 58、Ghidra 72、Cli 101、Il2Cpp 56、Build 110、Renpy 44）；构建 `-warnaserror` 0 警告 0 错误。
+- 日志：`docs/iteration/evidence/final/full-test-suite-0.2.89-r10.log`、`build-warnaserror-0.2.89-r10.log`。
+- round10 修复：P1 账本缺失时回滚不再假“干净”（残留扫描 + `--force` 接管，MV/Tyrano 回归 2 条）；包内 README 102/102→107/107；GUI/CLI 支持 `$env:VAR`；r9/r10 日志入仓、docs/07 D9 死路径修正；release.ps1 自动保留 README/tools；Tyrano install 计数、verify 无日志文案。
+- 发布包与 SHA 以 docs/141 第 5 节和 releases/v0.2.89 为准。

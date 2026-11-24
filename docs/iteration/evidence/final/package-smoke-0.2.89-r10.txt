@@ -1,0 +1,58 @@
+# 0.2.89 round10 最终包冒烟证据
+
+- 日期：2026-11-24
+- 包：releases/v0.2.89/GalA11yForge-v0.2.89-win-x64.zip
+- 大小：129,975,370 B
+- SHA256：FB99E48046CB9E18A76D73912918EA0CC360DCEFB4E061A861D093B4E963E530
+- 包内 app/forge.exe：25625B50519F5A03CEEB88F928411DD7C6836F7F8FF9291768F87206E7A6E242（FileVersion 0.2.89.0）
+- 包内 gui/Forge.Gui.exe：989A443685E6218D01185BFF861F880032E7150AF5399247FBB565BC517E4518
+- 夹具：合成 MV（www/js/plugins.js + rpg_core.js + data/System.json）与 Tyrano（.ks + kag.js + Config.tjs + index.html + package.json + nw.pak）
+- 方式：解压整包，只用包内 app/forge.exe 与合成夹具；每个夹具都在 %TEMP% 下新建，不碰真实游戏。
+
+## 第一组（round9 冒烟脚本复用，14/14 PASS）
+
+PASS  README in zip
+PASS  tools manifest in zip
+PASS  Framework same level
+PASS  --version exit0
+PASS  --version --json
+PASS  tools install bepinex5
+PASS  bundled+--from rejected
+PASS  prune --apply cleans .tmp
+PASS  MV chain detect..install
+PASS  MV tamper -> exit5 not E_NOT_INSTALLED
+PASS  install --rollback rejected with command
+PASS  Tyrano detect
+PASS  Tyrano analyze
+PASS  Tyrano addHooks rejected
+
+SMOKE RESULT: PASS=14 FAIL=0
+
+## 第二组（round10 P1 与 $env:，19/19 PASS）
+
+PASS  MV fresh chain detect..install
+PASS  MV backup exists after install
+PASS  MV backup equals pre-install plugins.js
+PASS  MV install ledger exists
+PASS  MV ledger missing rollback -> exit5 E_ARTIFACT_INVALID
+PASS  MV residual still present after refusal
+PASS  MV --force takeover exit0 residualTakeover
+PASS  MV takeover restored pre-install plugins.js
+PASS  MV takeover deleted plugin and backup
+PASS  MV second rollback alreadyClean exit0
+PASS  Tyrano fresh chain detect..install
+PASS  Tyrano install ledger exists
+PASS  Tyrano ledger missing rollback -> exit5 E_ARTIFACT_INVALID
+PASS  Tyrano --force takeover exit0 residualTakeover
+PASS  Tyrano takeover restored index.html
+PASS  Tyrano takeover deleted plugin and backup
+PASS  Tyrano second rollback alreadyClean exit0
+PASS  CLI expands $env: workspace path
+PASS  expand target workspace dir created
+
+P1 SMOKE RESULT: PASS=19 FAIL=0
+
+## 边界
+
+- 以上均为合成夹具，不代表真实游戏可玩；未在浏览器/NW.js + NVDA/争渡实测 aria-live，无人耳。
+- 脚本：src/tmp/qa-r9-pkg.ps1（第一组）、src/tmp/qa-r10-pkg-p1.ps1（第二组）；tmp/ 不随包、不参与发布。

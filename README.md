@@ -12,7 +12,7 @@
 - **0.2.86.0（2026-11-19）**：改名 GalA11y Demo，统一"生成工程 Demo"文案，README 增加 Vibe Coding 警告；行为不变，测试基线见下方说明。
 - 近期版本：0.2.85 校验钩子挂载对账；0.2.84 verify 新增 s-06；0.2.83 同名重载钩子修复；0.2.82 `--speech-log` 相对路径修复；0.2.80 发布包全文件校验清单。
 - 历史版本与发布包见 `releases/`（只保留最新一版）。版本统一按 `0.2.x` 叠加，不设 1.0。
-- 测试数说明：本机完整工作区 `dotnet test` 为 **1235/1235 通过、0 失败 0 跳过**（含 `Framework/`；0 警告 0 错误）。没有 `Framework/` 的干净 clone 里已知 2 个依赖它的 UnityMono 用例失败（原因见 `docs/141` 第 3 节），所以这里不声称「全部通过」。
+- 测试数说明：本机完整工作区 `dotnet test` 为 **1243/1243 通过、0 失败 0 跳过**（含 `Framework/`；0 警告 0 错误）。没有 `Framework/` 的干净 clone 里已知 2 个依赖它的 UnityMono 用例失败（原因见 `docs/141` 第 3 节），所以这里不声称「全部通过」。
 
 ## 能力现状（如实）
 
@@ -36,7 +36,7 @@
 |---|---|
 | `docs/` | 方案、决策、架构、合规、使用指南、发布说明、阶段证据 |
 | `src/` | Core、CLI、Detection、Build、Verify、Generators、GUI、Ghidra、Renpy/UnityMono/Il2Cpp 适配器、ExternalReader |
-| `tests/` | 11 个测试项目（`Forge.Cli.Tests` 已入 sln）；本机 `dotnet test` 为 **1235/1235 通过**（含 `Framework/`）；干净 clone 有 2 条依赖 `Framework/` 的已知失败，见 `docs/141` 第 3 节；E2E 夹具在 `tests/fixtures/` |
+| `tests/` | 11 个测试项目（`Forge.Cli.Tests` 已入 sln）；本机 `dotnet test` 为 **1243/1243 通过**（含 `Framework/`）；干净 clone 有 2 条依赖 `Framework/` 的已知失败，见 `docs/141` 第 3 节；E2E 夹具在 `tests/fixtures/` |
 | `research/` | 引擎、语音、OCR、RE、Ghidra、加壳、合规、加载器、真机 E2E 等研究 |
 | `releases/` | 本机发布包与校验和（0.2.87 起为整包 zip，含 `app/`、`gui/`、`Framework/`；只保留最新一版） |
 | `Framework/`、作品目录 | 前期验证框架与作品，只读参考；0.2.87 起 `Framework/` 随发布 zip 分发（生成工程要复制其中的语音平台代码） |
@@ -106,7 +106,7 @@ RPG Maker MV/MZ 与 TyranoScript 是 JS 插件/注入：`build` 会成功跳过�
 ## 开发
 
 ```powershell
-D:\dotnet\dotnet.exe test src\GalA11yForge.sln -c Release   # 本机 1235/1235 通过（含 Framework/）
+D:\dotnet\dotnet.exe test src\GalA11yForge.sln -c Release   # 本机 1243/1243 通过（含 Framework/）
 D:\dotnet\dotnet.exe build src\Forge.Cli\Forge.Cli.csproj -c Release
 ```
 
