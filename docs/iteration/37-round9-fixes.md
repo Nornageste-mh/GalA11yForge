@@ -62,4 +62,4 @@
 - 修复：生成物统一 `forge verify --rollback --game ...`；生成 README 说明生成目录无 `app\`、双击 `uninstall.ps1` 需 `-ForgeExe "<发布包>\app\forge.exe"`；新增真正执行 `uninstall.ps1` 的回归（stub forge 断言命令）；包内 README 证据日志改 r10；TEST-SUMMARY 只保留一个当前最终；账本缺失 vs 损坏分开；去掉 `102/102` 字面旧值；`release.ps1` NOTICE 兼容 `NOTICE.md`；E2E 提示改 `verify --rollback`。
 - 安全残留：`--force` 接管留 `*.before-force.bak`（可人工删）；`.gala11y.bak` 被改过时回滚保留并提示，普通 `install` 需 `--force` 归档旧备份。
 - 回归：全量 **1244/1244**（Generators 112）；代码提交 `99b5a1c`。
-- 最终包：129,976,247B / SHA256 `EB9C0B3C01B6A4C8D3B8E56684B53878B3F39D6FBBBE0EC9C104D16FE968802E`；`app/forge.exe` `CC24A80243CC9D705FA953709E441A892E528BB4DC09B57F8CA8CFB532DC8AAB`；包内 README 378 行。
+- 最终包：129,976,273B / SHA256 `A6B0E009F9D1F38A6CB51CB25F30789E5DB009864DA962355CDCDC7F5B509DD6`；`app/forge.exe` `CC24A80243CC9D705FA953709E441A892E528BB4DC09B57F8CA8CFB532DC8AAB`；包内 README 378 行。
