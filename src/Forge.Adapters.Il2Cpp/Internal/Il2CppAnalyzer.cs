@@ -217,6 +217,30 @@ internal sealed class Il2CppAnalyzer
             Unverified = BuildUnverified(scan, runtime, options, candidates),
         };
 
+        // IL2CPP 的 C# 方法体已转成原生代码：dump.cs/interop 只有签名，没有 IL 常量，
+        // 也没有 InputManager 轴语义，键盘面无法静态恢复。这里只声明边界，不推断任何绑定。
+        report.Keyboard.Unscannable.Add(new KeyboardUnscannable
+        {
+            Source = "IL2CPP 方法体（dump.cs 只有签名，无 IL 常量与 InputManager 语义）",
+            Reason = "IL2CPP 的 C# 方法体被转成原生代码；dump.cs/interop 只有类型与方法签名，" +
+                     "读不到 KeyCode 常量、也读不到 UnityEngine.Input 的调用参数，无法静态恢复按键绑定。",
+            SuggestedAction = "runtime-probe",
+        });
+        report.Keyboard.Notes.Add("键盘面在 IL2CPP 下没有静态证据：本报告只声明该边界，不推断任何绑定；热键/键位冲突需运行期探针。");
+        report.Keyboard.Notes.Add("KeyboardOnlyEvidence 保持 false：IL2CPP 没有可判定的键盘操作证据。");
+
+        if (scan.Layout.HasDump)
+        {
+            report.Keyboard.Notes.Add("已找到 dump.cs：它只能提供类型/方法签名，不能恢复 KeyCode 常量或 InputManager 轴。");
+        }
+
+        if (!string.IsNullOrEmpty(options.RuntimeEvidencePath))
+        {
+            report.Keyboard.Notes.Add(
+                $"已配置运行期证据（{options.RuntimeEvidencePath}）：其中记录的是文本管线候选命中，不是键盘按键证据，键盘仍需专用探针。");
+        }
+
+        report.Keyboard.RebuildOccupiedKeys();
         return report;
     }
 

@@ -172,6 +172,31 @@ internal sealed class UnityMonoAssemblyScan
     public Dictionary<string, int> SinkApiCounts { get; } = new(StringComparer.Ordinal);
 
     public Dictionary<string, int> TypewriterApiCounts { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>IL 里 <c>Input.GetKey/GetKeyDown/GetKeyUp(KeyCode)</c> 的常量调用点（低置信度键盘证据）。</summary>
+    public List<UnityMonoIlKeyHit> IlKeyHits { get; } = new();
+}
+
+/// <summary>从方法体 IL 读到的键盘常量调用点：<c>ldc.i4 &lt;KeyCode&gt;</c> + <c>call UnityEngine.Input.GetKey*</c>。</summary>
+internal sealed class UnityMonoIlKeyHit
+{
+    /// <summary>规范化键名（F5/Enter/KeyPad8…）；KeyCode 不属于键盘/鼠标时不会产生本记录。</summary>
+    public required string Key { get; init; }
+
+    /// <summary>原始 <c>UnityEngine.KeyCode</c> 整数值，便于复核映射。</summary>
+    public required int RawKeyCode { get; init; }
+
+    /// <summary>GetKey / GetKeyDown / GetKeyUp。</summary>
+    public required string Api { get; init; }
+
+    /// <summary>调用者方法全名。</summary>
+    public required string Caller { get; init; }
+
+    /// <summary>调用者类型全名。</summary>
+    public required string TypeFullName { get; init; }
+
+    /// <summary>IL 偏移量（同一方法内区分多个调用点）。</summary>
+    public required int Offset { get; init; }
 }
 
 /// <summary>一个 Unity UI 控件字段（向屏幕阅读器暴露按钮/开关等的入口）。</summary>

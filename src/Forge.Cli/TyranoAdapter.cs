@@ -5,6 +5,8 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using GalA11yForge.Cli.ControlScan;
+using GalA11yForge.Cli.KeyboardScan;
 using GalA11yForge.Core.Abstractions;
 using GalA11yForge.Core.Models;
 using GalA11yForge.Core.Results;
@@ -51,6 +53,11 @@ internal sealed class TyranoAdapter : IEngineAnalyzer, IPlanner, ICodeGenerator
         var gameRoot = context.GameDirectory;
         var evidence = CollectEvidence(gameRoot);
         var hasIndex = File.Exists(Path.Combine(gameRoot, TyranoGenerator.IndexFileName));
+
+        // 键盘面与控件面：静态只读 KeyConfig/Config.tjs、插件 JS 与 .ks 标签；
+        // 解析不到时写 Unscannable/Notes，不编造键位（Electron 打包版会到 resources/app 下找）。
+        var keyboardSurface = TyranoKeyboardScan.Scan(gameRoot);
+        var controlSurface = TyranoControlScan.Scan(gameRoot);
 
         var candidates = new List<TextCandidate>();
         foreach (var hook in TyranoHookCatalog.All)
@@ -131,6 +138,8 @@ internal sealed class TyranoAdapter : IEngineAnalyzer, IPlanner, ICodeGenerator
             GamePath = gameRoot,
             Detection = detection,
             Candidates = candidates,
+            Keyboard = keyboardSurface,
+            ControlSurface = controlSurface,
             Coverage = new CoverageReport
             {
                 Covered = covered,

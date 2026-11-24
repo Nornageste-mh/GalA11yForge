@@ -370,6 +370,13 @@ internal static class PipelineCommands
                 review = analysis.ControlSurface.Navigation.Count(n => n.Suggest == "review"),
                 record = analysis.ControlSurface.Navigation.Count(n => n.Suggest == "record"),
             },
+            ["keyboard"] = new
+            {
+                bindings = analysis.Keyboard.Bindings.Count,
+                occupiedKeys = analysis.Keyboard.OccupiedKeys.Count,
+                engineDefaults = analysis.Keyboard.EngineDefaults.Count,
+                unscannable = analysis.Keyboard.Unscannable.Count,
+            },
             ["brief"] = options.DryRun
                 ? null
                 : Path.Combine(resolved.Workspace.StageDirectory(resolved.Slug, PipelineStage.Analyze), A11yBriefWriter.MarkdownFileName),
@@ -404,6 +411,11 @@ internal static class PipelineCommands
             var reviewCount = analysis.ControlSurface.Navigation.Count(n => n.Suggest == "review");
             await stdout.WriteLineAsync(
                 $"  控件面：{analysis.ControlSurface.Controls.Count} 个控件 / {analysis.ControlSurface.Bindings.Count} 条绑定（导航建议 include {includeCount}、review {reviewCount}）").ConfigureAwait(false);
+        }
+        if (analysis.Keyboard.Bindings.Count > 0 || analysis.Keyboard.Unscannable.Count > 0)
+        {
+            await stdout.WriteLineAsync(
+                $"  键盘占用：{analysis.Keyboard.Bindings.Count} 条绑定 / {analysis.Keyboard.OccupiedKeys.Count} 个键（引擎默认 {analysis.Keyboard.EngineDefaults.Count} 个、静态不可读 {analysis.Keyboard.Unscannable.Count} 处）").ConfigureAwait(false);
         }
         foreach (var candidate in analysis.Candidates.OrderByDescending(c => c.Score).Take(8))
         {
@@ -3693,3 +3705,4 @@ internal static class PipelineCommands
             .ConfigureAwait(false);
     }
 }
+

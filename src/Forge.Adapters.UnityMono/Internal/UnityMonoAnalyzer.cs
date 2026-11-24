@@ -137,6 +137,7 @@ internal sealed class UnityMonoAnalyzer : IEngineAnalyzer
             Candidates = candidates,
             Coverage = BuildCoverage(outcome, language, scored),
             ControlSurface = BuildControlSurface(outcome),
+            Keyboard = ScanKeyboard(layout, outcome, cancellationToken),
             Risks = BuildRisks(outcome, language),
             Unverified = BuildUnverified(outcome, language),
         };
@@ -154,6 +155,38 @@ internal sealed class UnityMonoAnalyzer : IEngineAnalyzer
         }
 
         return ForgeResult<AnalysisReport>.Success(report);
+    }
+
+    /// <summary>
+    /// 键盘面扫描是附加产出：任何未预期异常都降级成 Unscannable，不能让整个 analyze 失败。
+    /// 绑定为空时必须是“没有证据”的语义，不能表现为“游戏没有键盘操作”。
+    /// </summary>
+    private static KeyboardSurfaceReport ScanKeyboard(
+        UnityMonoGameLayout layout,
+        UnityMonoScanOutcome outcome,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return new UnityMonoKeyboardScanner().Scan(layout, outcome, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            var fallback = new KeyboardSurfaceReport();
+            fallback.Unscannable.Add(new KeyboardUnscannable
+            {
+                Source = "Unity 键盘面静态扫描",
+                Reason = $"键盘面扫描异常（{ex.GetType().Name}: {ex.Message}），未产出任何绑定。",
+                SuggestedAction = "runtime-probe",
+            });
+            fallback.Notes.Add("键盘面扫描遇到未预期异常；绑定为空是失败而不是“无键盘操作”。");
+            fallback.RebuildOccupiedKeys();
+            return fallback;
+        }
     }
 
     private static double NormalizeMinConfidence(double? configured)

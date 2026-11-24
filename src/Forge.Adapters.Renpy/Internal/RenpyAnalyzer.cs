@@ -68,6 +68,12 @@ internal sealed class RenpyAnalyzer
             Unverified = BuildUnverified(facts),
         };
 
+        // 键盘与控件面：只做静态证据收集（可读 .rpy + 归档里能提取的 .rpyc 菜单文本），
+        // 读不到的部分会写进各自的 Unscannable / Notes，不猜。
+        var scriptInventory = RenpyScriptInventory.Scan(facts);
+        report.Keyboard = RenpyKeyboardSurface.Build(scriptInventory);
+        report.ControlSurface = RenpyControlSurface.Build(scriptInventory);
+
         return Task.FromResult(ForgeResult<AnalysisReport>.Success(report));
     }
 

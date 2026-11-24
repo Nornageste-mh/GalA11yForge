@@ -1,0 +1,4584 @@
+{
+  "schemaVersion": 1,
+  "gamePath": "D:\\steam\\steamapps\\common\\\u6E38\u90ED\u60CA\u68A6",
+  "detection": {
+    "schemaVersion": 1,
+    "family": "tyranoscript",
+    "version": "5.00",
+    "bitness": 64,
+    "confidence": 0.92,
+    "evidence": [
+      "file:resources/app/data/scenario/_preview.ks",
+      "file:resources/app/tyrano/plugins/kag/kag.js",
+      "file:resources/app/data/system/Config.tjs",
+      "measured:text resources/app/index.html \u542B \u0022tyrano_base\u0022",
+      "miss:package.json app:// / nw.pak / nw.dll\uFF08NW.js \u8F85\u52A9\u8BC1\u636E\u5747\u672A\u547D\u4E2D\uFF0C\u4E0D\u5F71\u54CD .ks \u002B kag.js \u4E3B\u8BC1\u636E\uFF09",
+      "confidence:92/100\uFF08\u4E09\u4EF6\u5957 .ks \u002B kag.js \u002B Config.tjs/KeyConfig.js \u5168\u4E2D\uFF09",
+      "measured:tyrano \u4E09\u4EF6\u5957\u9F50\u5168\uFF08.ks \u002B kag.js \u002B Config.tjs/KeyConfig.js\uFF09\uFF0C\u68C0\u6D4B\u7F6E\u4FE1\u5EA6 \u22650.9",
+      "rule:R35 engine=tyranoscript score=92",
+      "measured:bitness 64\uFF08Kaede.exe PE Machine=0x8664\uFF09",
+      "measured:version_hint kag.js plugin version=500\uFF08plugin API \u7248\u672C\uFF0C\u4E0D\u5F53\u4F5C\u5F15\u64CE\u7248\u672C\uFF1Bversion \u4E0D\u636E\u6B64\u586B\u5199\uFF09",
+      "measured:version 5.00\uFF08resources/app/data/system/Config.tjs ;version=\u2026\uFF09",
+      "suppressed:electron_generic\uFF08rule=R36 score=78\uFF09\u2190 disambiguation(tyranoscript\u002Belectron_generic)\u2192tyranoscript\uFF1AElectron \u58F3 \u002B Tyrano \u5F15\u64CE\u540C\u547D\u4E2D\u65F6\uFF0C\u5F15\u64CE\u6BD4\u5BBF\u4E3B\u58F3\u66F4\u6709\u4FE1\u606F\u91CF\uFF1B\u8FD0\u884C\u65F6 patch \u9700\u8981\u7684\u662F Tyrano \u9002\u914D\u5668",
+      "scan:files=1081 dirs=98 reparse_skipped=0 truncated=false rules_evaluated=36 hits=2",
+      "research:family=tyranoscript",
+      "contract:family=tyranoscript",
+      "candidates=tyranoscript:92,electron_generic:78"
+    ]
+  },
+  "candidates": [
+    {
+      "id": "ts-msg-start",
+      "kind": "dialogue",
+      "source": "tyrano_hook:TYRANO.kag.ftag.master_tag.message \u002B Window_Message",
+      "score": 80,
+      "evidence": [
+        "hook:TYRANO.kag.ftag.master_tag.message \u002B Window_Message"
+      ]
+    },
+    {
+      "id": "ts-msg-text",
+      "kind": "dialogue",
+      "source": "tyrano_hook:#root_layer_system .message_inner p",
+      "score": 80,
+      "evidence": [
+        "hook:#root_layer_system .message_inner p"
+      ]
+    },
+    {
+      "id": "ts-namebox",
+      "kind": "menu",
+      "source": "tyrano_hook:.chara_name_area",
+      "score": 80,
+      "evidence": [
+        "hook:.chara_name_area"
+      ]
+    },
+    {
+      "id": "ts-choice",
+      "kind": "choice",
+      "source": "tyrano_hook:div.glink_button",
+      "score": 80,
+      "evidence": [
+        "hook:div.glink_button"
+      ]
+    },
+    {
+      "id": "ts-backlog",
+      "kind": "menu",
+      "source": "tyrano_hook:b.backlog_chara_name \u002B span.backlog_text",
+      "score": 80,
+      "evidence": [
+        "hook:b.backlog_chara_name \u002B span.backlog_text"
+      ]
+    },
+    {
+      "id": "ts-scroll",
+      "kind": "menu",
+      "source": "tyrano_hook:#root_layer_system",
+      "score": 80,
+      "evidence": [
+        "hook:#root_layer_system"
+      ]
+    }
+  ],
+  "coverage": {
+    "covered": [
+      "TyranoScript 6 \u4E2A DOM \u94A9\u5B50\uFF08ts-msg-start / ts-msg-text / ts-namebox / ts-choice / ts-backlog / ts-scroll\uFF09",
+      ".ks \u573A\u666F\u811A\u672C\u4E0E tyrano/plugins/kag/kag.js\uFF08\u53EA\u8BFB\u5B58\u5728\u6027\uFF0C\u4E0D\u89E3\u6790\u53F0\u8BCD\uFF09",
+      "index.html \u5165\u53E3\u9875\u7684 tyrano_base / TYRANO \u6807\u8BB0\uFF08\u6709\u5165\u53E3\u9875\u65F6\uFF09"
+    ],
+    "notCovered": [
+      "\u8FD0\u884C\u65F6\u771F\u5B9E\u6717\u8BFB\uFF1A\u94A9\u5B50\u662F\u5426\u6302\u4E0A\u3001aria-live \u662F\u5426\u88AB\u5C4F\u5E55\u9605\u8BFB\u5668\u8BFB\u51FA\uFF08\u9700\u8981\u771F\u673A \u002B gala11y-speech.log\uFF09",
+      "\u52A0\u5BC6/\u6DF7\u6DC6\u8FC7\u7684 TyranoScript \u53D8\u4F53\u4E0E\u81EA\u5B9A\u4E49\u4E3B\u9898 DOM",
+      "\u5B58\u6863\u3001CG\u3001\u97F3\u9891\u7B49\u975E\u6587\u672C\u5185\u5BB9\uFF08\u672C\u9002\u914D\u5668\u4E0D\u5904\u7406\uFF09"
+    ],
+    "manualTodo": [
+      "\u542F\u52A8\u6E38\u620F\u542C\u7B2C\u4E00\u53E5\uFF1B\u6309 Ctrl\u002BAlt\u002BR \u53EF\u91CD\u8BFB backlog",
+      "\u8DD1 forge verify --speech-log \u003C\u6E38\u620F\u76EE\u5F55\u003E/gala11y-speech.log \u6838\u5BF9\u6717\u8BFB\u65E5\u5FD7",
+      "\u7F3A\u5C11 index.html\uFF1A\u786E\u8BA4 --game \u6307\u5411 TyranoScript \u6E38\u620F\u6839\u76EE\u5F55\uFF08index.html \u4E0E data/ \u540C\u7EA7\uFF09"
+    ]
+  },
+  "controlSurface": {
+    "controls": [
+      {
+        "id": "ctl-001",
+        "ownerType": "resources/app/data/scenario/BChoice_07.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u5357\u590F\u7684\u623F\u95F4",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/BChoice_07.ks:2419",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022BChoice_0701.ks\u0022  size=\u002227\u0022  text=\u0022\u5357\u590F\u7684\u623F\u95F4\u0022  x=\u0022555\u0022  y=\u0022270\u0022  width=\u0022900\u0022  height=\u0022\u0022  _cli\u2026",
+          "[\u8DF3\u8F6C] storage=BChoice_0701.ks#*Bchoice_0701_1"
+        ]
+      },
+      {
+        "id": "ctl-002",
+        "ownerType": "resources/app/data/scenario/BChoice_07.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u767D\u7684\u623F\u95F4",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/BChoice_07.ks:2420",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022BChoice_0701.ks\u0022  size=\u002227\u0022  text=\u0022\u767D\u7684\u623F\u95F4\u0022  x=\u0022555\u0022  y=\u0022370\u0022  width=\u0022900\u0022  target=\u0022*Bchoice\u2026",
+          "[\u8DF3\u8F6C] storage=BChoice_0701.ks#*Bchoice_0701_2"
+        ]
+      },
+      {
+        "id": "ctl-003",
+        "ownerType": "resources/app/data/scenario/BChoice_0701.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u5173\u4E8E\u559C\u6B22\u7684\u4EBA",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/BChoice_0701.ks:233",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022BChoice_0701.ks\u0022  size=\u002227\u0022  text=\u0022\u5173\u4E8E\u559C\u6B22\u7684\u4EBA\u0022  x=\u0022555\u0022  y=\u0022270\u0022  width=\u0022900\u0022  height=\u0022\u0022  _cl\u2026",
+          "[\u8DF3\u8F6C] storage=BChoice_0701.ks#*Bchoice_07HE"
+        ]
+      },
+      {
+        "id": "ctl-004",
+        "ownerType": "resources/app/data/scenario/BChoice_0701.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u5173\u4E8E\u767D\u7684\u8FC7\u53BB",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/BChoice_0701.ks:234",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022BChoice_0701.ks\u0022  size=\u002227\u0022  text=\u0022\u5173\u4E8E\u767D\u7684\u8FC7\u53BB\u0022  x=\u0022555\u0022  y=\u0022370\u0022  width=\u0022900\u0022  target=\u0022*Bchoi\u2026",
+          "[\u8DF3\u8F6C] storage=BChoice_0701.ks#*Bchoice_07BE2"
+        ]
+      },
+      {
+        "id": "ctl-005",
+        "ownerType": "resources/app/data/scenario/BChoice_0701.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u5173\u4E8E\u672A\u6765",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/BChoice_0701.ks:235",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022BChoice_0701.ks\u0022  size=\u002227\u0022  text=\u0022\u5173\u4E8E\u672A\u6765\u0022  x=\u0022553\u0022  y=\u0022475\u0022  width=\u0022900\u0022  height=\u0022\u0022  _clic\u2026",
+          "[\u8DF3\u8F6C] storage=BChoice_0701.ks#*Bchoice_07BE3"
+        ]
+      },
+      {
+        "id": "ctl-006",
+        "ownerType": "resources/app/data/scenario/BChoice_0702.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u4E0D\u63A5\u53D7\u63D0\u8BAE",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/BChoice_0702.ks:1083",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022BChoice_0703.ks\u0022  size=\u002227\u0022  text=\u0022\u4E0D\u63A5\u53D7\u63D0\u8BAE\u0022  x=\u0022555\u0022  y=\u0022270\u0022  width=\u0022900\u0022  height=\u0022\u0022  _cli\u2026",
+          "[\u8DF3\u8F6C] storage=BChoice_0703.ks#*BChoice_0703"
+        ]
+      },
+      {
+        "id": "ctl-007",
+        "ownerType": "resources/app/data/scenario/BChoice_0702.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u63A5\u53D7\u63D0\u8BAE",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/BChoice_0702.ks:1084",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022BE_B06.ks\u0022  size=\u002227\u0022  text=\u0022\u63A5\u53D7\u63D0\u8BAE\u0022  x=\u0022555\u0022  y=\u0022370\u0022  width=\u0022900\u0022  target=\u0022*BE_B06\u0022  ]",
+          "[\u8DF3\u8F6C] storage=BE_B06.ks#*BE_B06"
+        ]
+      },
+      {
+        "id": "ctl-008",
+        "ownerType": "resources/app/data/scenario/BChoice_0703.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u53BB\u89C1\u767D",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/BChoice_0703.ks:292",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022BChoice_0703.ks\u0022  size=\u002227\u0022  text=\u0022\u53BB\u89C1\u767D\u0022  x=\u0022555\u0022  y=\u0022370\u0022  width=\u0022900\u0022  target=\u0022*Continue\u2026",
+          "[\u8DF3\u8F6C] storage=BChoice_0703.ks#*Continue_01"
+        ]
+      },
+      {
+        "id": "ctl-009",
+        "ownerType": "resources/app/data/scenario/BE_B08.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u62C6\u5F00\u4FE1\u4EF6",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/BE_B08.ks:954",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022BE_B08.ks\u0022  size=\u002227\u0022  text=\u0022\u62C6\u5F00\u4FE1\u4EF6\u0022  x=\u0022555\u0022  y=\u0022370\u0022  width=\u0022900\u0022  target=\u0022*Continue_03\u0022 \u2026",
+          "[\u8DF3\u8F6C] storage=BE_B08.ks#*Continue_03"
+        ]
+      },
+      {
+        "id": "ctl-010",
+        "ownerType": "resources/app/data/scenario/BE_N03.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u770B\u4E66",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/BE_N03.ks:131",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022BE_N03.ks\u0022  size=\u002227\u0022  text=\u0022\u770B\u4E66\u0022  x=\u0022555\u0022  y=\u0022270\u0022  width=\u0022900\u0022  height=\u0022\u0022  _clickable_im\u2026",
+          "[\u8DF3\u8F6C] storage=BE_N03.ks#*BE_N03_C01"
+        ]
+      },
+      {
+        "id": "ctl-011",
+        "ownerType": "resources/app/data/scenario/BE_N03.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u542C\u4E0B\u4EBA\u4EEC\u804A\u5929",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/BE_N03.ks:132",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022BE_N03.ks\u0022  size=\u002227\u0022  text=\u0022\u542C\u4E0B\u4EBA\u4EEC\u804A\u5929\u0022  x=\u0022555\u0022  y=\u0022370\u0022  width=\u0022900\u0022  target=\u0022*BE_N03_C02\u0022\u2026",
+          "[\u8DF3\u8F6C] storage=BE_N03.ks#*BE_N03_C02"
+        ]
+      },
+      {
+        "id": "ctl-012",
+        "ownerType": "resources/app/data/scenario/BE_N03.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u4EC0\u4E48\u4E5F\u4E0D\u505A",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/BE_N03.ks:133",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022BE_N03.ks\u0022  size=\u002227\u0022  text=\u0022\u4EC0\u4E48\u4E5F\u4E0D\u505A\u0022  x=\u0022555\u0022  y=\u0022470\u0022  width=\u0022900\u0022  target=\u0022*BE_N03_C03\u0022 \u2026",
+          "[\u8DF3\u8F6C] storage=BE_N03.ks#*BE_N03_C03"
+        ]
+      },
+      {
+        "id": "ctl-013",
+        "ownerType": "resources/app/data/scenario/Choice_06.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u62DC\u6258\u767D",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/Choice_06.ks:1308",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022BChoice_07.ks\u0022  size=\u002227\u0022  text=\u0022\u62DC\u6258\u767D\u0022  x=\u0022555\u0022  y=\u0022270\u0022  width=\u0022900\u0022  height=\u0022\u0022  _clickab\u2026",
+          "[\u8DF3\u8F6C] storage=BChoice_07.ks#*Bchoice_07"
+        ]
+      },
+      {
+        "id": "ctl-014",
+        "ownerType": "resources/app/data/scenario/Choice_06.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u62DC\u6258\u5357\u590F",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/Choice_06.ks:1309",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022NChoice_07.ks\u0022  size=\u002227\u0022  text=\u0022\u62DC\u6258\u5357\u590F\u0022  x=\u0022555\u0022  y=\u0022370\u0022  width=\u0022900\u0022  target=\u0022*NChoice_0\u2026",
+          "[\u8DF3\u8F6C] storage=NChoice_07.ks#*NChoice_07"
+        ]
+      },
+      {
+        "id": "ctl-015",
+        "ownerType": "resources/app/data/scenario/Choice_06.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u56DE\u5BB6",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/Choice_06.ks:1310",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022NE_G05.ks\u0022  size=\u002227\u0022  text=\u0022\u56DE\u5BB6\u0022  x=\u0022553\u0022  y=\u0022475\u0022  width=\u0022900\u0022  height=\u0022\u0022  _clickable_im\u2026",
+          "[\u8DF3\u8F6C] storage=NE_G05.ks#*NE_G05_"
+        ]
+      },
+      {
+        "id": "ctl-016",
+        "ownerType": "resources/app/data/scenario/HE_B07.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u7838\u5F00\u95E8",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/HE_B07.ks:180",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022HE_B07.ks\u0022  size=\u002227\u0022  text=\u0022\u7838\u5F00\u95E8\u0022  x=\u0022555\u0022  y=\u0022270\u0022  width=\u0022900\u0022  target=\u0022*continue_02\u0022  \u2026",
+          "[\u8DF3\u8F6C] storage=HE_B07.ks#*continue_02"
+        ]
+      },
+      {
+        "id": "ctl-017",
+        "ownerType": "resources/app/data/scenario/HE_B07.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u7838\u5F00\u95E8",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/HE_B07.ks:181",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022HE_B07.ks\u0022  size=\u002227\u0022  text=\u0022\u7838\u5F00\u95E8\u0022  x=\u0022555\u0022  y=\u0022370\u0022  width=\u0022900\u0022  target=\u0022*continue_02\u0022  \u2026",
+          "[\u8DF3\u8F6C] storage=HE_B07.ks#*continue_02"
+        ]
+      },
+      {
+        "id": "ctl-018",
+        "ownerType": "resources/app/data/scenario/HE_B07.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u7838\u5F00\u95E8",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/HE_B07.ks:182",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022HE_B07.ks\u0022  size=\u002227\u0022  text=\u0022\u7838\u5F00\u95E8\u0022  x=\u0022555\u0022  y=\u0022470\u0022  width=\u0022900\u0022  target=\u0022*continue_02\u0022  \u2026",
+          "[\u8DF3\u8F6C] storage=HE_B07.ks#*continue_02"
+        ]
+      },
+      {
+        "id": "ctl-019",
+        "ownerType": "resources/app/data/scenario/Map_02.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u53EB\u4F4F\u5357\u590F",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/Map_02.ks:216",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022Map_02.ks\u0022  size=\u002227\u0022  text=\u0022\u53EB\u4F4F\u5357\u590F\u0022  x=\u0022555\u0022  y=\u0022270\u0022  width=\u0022900\u0022  height=\u0022\u0022  _clickable_\u2026",
+          "[\u8DF3\u8F6C] storage=Map_02.ks#*choice_02_1"
+        ]
+      },
+      {
+        "id": "ctl-020",
+        "ownerType": "resources/app/data/scenario/Map_02.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u4EC0\u4E48\u4E5F\u4E0D\u505A",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/Map_02.ks:217",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022Map_02.ks\u0022  size=\u002227\u0022  text=\u0022\u4EC0\u4E48\u4E5F\u4E0D\u505A\u0022  x=\u0022555\u0022  y=\u0022370\u0022  width=\u0022900\u0022  target=\u0022*choice_02_2\u0022\u2026",
+          "[\u8DF3\u8F6C] storage=Map_02.ks#*choice_02_2"
+        ]
+      },
+      {
+        "id": "ctl-021",
+        "ownerType": "resources/app/data/scenario/Map_02.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u6536\u4E0B\u8FD9\u7B14\u94B1",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/Map_02.ks:1015",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022Map_03.ks\u0022  size=\u002227\u0022  text=\u0022\u6536\u4E0B\u8FD9\u7B14\u94B1\u0022  x=\u0022555\u0022  y=\u0022270\u0022  width=\u0022900\u0022  height=\u0022\u0022  _clickable\u2026",
+          "[\u8DF3\u8F6C] storage=Map_03.ks#*choice_03_1"
+        ]
+      },
+      {
+        "id": "ctl-022",
+        "ownerType": "resources/app/data/scenario/Map_02.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u4E0D\u6536\u8FD9\u7B14\u94B1",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/Map_02.ks:1016",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022Map_03.ks\u0022  size=\u002227\u0022  text=\u0022\u4E0D\u6536\u8FD9\u7B14\u94B1\u0022  x=\u0022555\u0022  y=\u0022370\u0022  width=\u0022900\u0022  target=\u0022*choice_03_2\u0022\u2026",
+          "[\u8DF3\u8F6C] storage=Map_03.ks#*choice_03_2"
+        ]
+      },
+      {
+        "id": "ctl-023",
+        "ownerType": "resources/app/data/scenario/Map_03.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u7ED9\u4ED6\u770B\u5929\u6587\u955C",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/Map_03.ks:400",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022Map_03.ks\u0022  size=\u002227\u0022  text=\u0022\u7ED9\u4ED6\u770B\u5929\u6587\u955C\u0022  x=\u0022555\u0022  y=\u0022270\u0022  width=\u0022900\u0022  height=\u0022\u0022  _clickabl\u2026",
+          "[\u8DF3\u8F6C] storage=Map_03.ks#*choice_04_1"
+        ]
+      },
+      {
+        "id": "ctl-024",
+        "ownerType": "resources/app/data/scenario/Map_03.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u804A\u6700\u8FD1\u7684\u7535\u5F71",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/Map_03.ks:401",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022Map_03.ks\u0022  size=\u002227\u0022  text=\u0022\u804A\u6700\u8FD1\u7684\u7535\u5F71\u0022  x=\u0022555\u0022  y=\u0022370\u0022  width=\u0022900\u0022  target=\u0022*choice_04_2\u2026",
+          "[\u8DF3\u8F6C] storage=Map_03.ks#*choice_04_2"
+        ]
+      },
+      {
+        "id": "ctl-025",
+        "ownerType": "resources/app/data/scenario/Map_03.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u804A\u804A\u7406\u60F3\u578B",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/Map_03.ks:402",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022Map_03.ks\u0022  size=\u002227\u0022  text=\u0022\u804A\u804A\u7406\u60F3\u578B\u0022  x=\u0022553\u0022  y=\u0022475\u0022  width=\u0022900\u0022  height=\u0022\u0022  _clickable\u2026",
+          "[\u8DF3\u8F6C] storage=Map_03.ks#*choice_04_3"
+        ]
+      },
+      {
+        "id": "ctl-026",
+        "ownerType": "resources/app/data/scenario/Map_04.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u63D0\u53CA\u94C3\u6728\u592A\u90CE",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/Map_04.ks:374",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022Map_04.ks\u0022  size=\u002227\u0022  text=\u0022\u63D0\u53CA\u94C3\u6728\u592A\u90CE\u0022  x=\u0022555\u0022  y=\u0022270\u0022  width=\u0022900\u0022  height=\u0022\u0022  _clickabl\u2026",
+          "[\u8DF3\u8F6C] storage=Map_04.ks#*choice_05_1"
+        ]
+      },
+      {
+        "id": "ctl-027",
+        "ownerType": "resources/app/data/scenario/Map_04.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u63D0\u53CA\u5C0F\u5DDD\u77B3",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/Map_04.ks:375",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022Map_04.ks\u0022  size=\u002227\u0022  text=\u0022\u63D0\u53CA\u5C0F\u5DDD\u77B3\u0022  x=\u0022555\u0022  y=\u0022370\u0022  width=\u0022900\u0022  target=\u0022*choice_05_2\u0022\u2026",
+          "[\u8DF3\u8F6C] storage=Map_04.ks#*choice_05_2"
+        ]
+      },
+      {
+        "id": "ctl-028",
+        "ownerType": "resources/app/data/scenario/Map_04.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u63D0\u53CA\u5931\u8E2A\u4E8B\u4EF6",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/Map_04.ks:376",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022Map_04.ks\u0022  size=\u002227\u0022  text=\u0022\u63D0\u53CA\u5931\u8E2A\u4E8B\u4EF6\u0022  x=\u0022553\u0022  y=\u0022475\u0022  width=\u0022900\u0022  height=\u0022\u0022  _clickabl\u2026",
+          "[\u8DF3\u8F6C] storage=Map_04.ks#*choice_05_3"
+        ]
+      },
+      {
+        "id": "ctl-029",
+        "ownerType": "resources/app/data/scenario/Map_05.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u5357\u590F\u7684\u623F\u95F4",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/Map_05.ks:12",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022Map_05.ks\u0022  size=\u002227\u0022  text=\u0022\u5357\u590F\u7684\u623F\u95F4\u0022  x=\u0022555\u0022  y=\u0022270\u0022  width=\u0022900\u0022  height=\u0022\u0022  _clickable\u2026",
+          "[\u8DF3\u8F6C] storage=Map_05.ks#*map_05_1"
+        ]
+      },
+      {
+        "id": "ctl-030",
+        "ownerType": "resources/app/data/scenario/Map_05.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u767D\u7684\u623F\u95F4",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/Map_05.ks:13",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022Map_05.ks\u0022  size=\u002227\u0022  text=\u0022\u767D\u7684\u623F\u95F4\u0022  x=\u0022555\u0022  y=\u0022370\u0022  width=\u0022900\u0022  target=\u0022*map_05_2\u0022  co\u2026",
+          "[\u8DF3\u8F6C] storage=Map_05.ks#*map_05_2"
+        ]
+      },
+      {
+        "id": "ctl-031",
+        "ownerType": "resources/app/data/scenario/Map_05.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u56DE\u5BB6",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/Map_05.ks:14",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022Map_05.ks\u0022  size=\u002227\u0022  text=\u0022\u56DE\u5BB6\u0022  x=\u0022553\u0022  y=\u0022475\u0022  width=\u0022900\u0022  height=\u0022\u0022  _clickable_im\u2026",
+          "[\u8DF3\u8F6C] storage=Map_05.ks#*map_05_3"
+        ]
+      },
+      {
+        "id": "ctl-032",
+        "ownerType": "resources/app/data/scenario/Map_05.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u542C\u5357\u590F\u7684\u8BDD",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/Map_05.ks:1041",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022BE_G01.ks\u0022  size=\u002227\u0022  text=\u0022\u542C\u5357\u590F\u7684\u8BDD\u0022  x=\u0022555\u0022  y=\u0022270\u0022  width=\u0022900\u0022  height=\u0022\u0022  _clickable\u2026",
+          "[\u8DF3\u8F6C] storage=BE_G01.ks#*BE_G01"
+        ]
+      },
+      {
+        "id": "ctl-033",
+        "ownerType": "resources/app/data/scenario/Map_05.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u548C\u5357\u590F\u4E00\u8D77\u627E",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/Map_05.ks:1042",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022Choice_06.ks\u0022  size=\u002227\u0022  text=\u0022\u548C\u5357\u590F\u4E00\u8D77\u627E\u0022  x=\u0022555\u0022  y=\u0022370\u0022  width=\u0022900\u0022  target=\u0022*choice_0\u2026",
+          "[\u8DF3\u8F6C] storage=Choice_06.ks#*choice_06_continue"
+        ]
+      },
+      {
+        "id": "ctl-034",
+        "ownerType": "resources/app/data/scenario/NChioce_0703.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u5165\u4F0D",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/NChioce_0703.ks:572",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022BE_N02.ks\u0022  size=\u002227\u0022  text=\u0022\u5165\u4F0D\u0022  x=\u0022555\u0022  y=\u0022270\u0022  width=\u0022900\u0022  height=\u0022\u0022  _clickable_im\u2026",
+          "[\u8DF3\u8F6C] storage=BE_N02.ks#*BE_N02"
+        ]
+      },
+      {
+        "id": "ctl-035",
+        "ownerType": "resources/app/data/scenario/NChioce_0703.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u5165\u8D58",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/NChioce_0703.ks:573",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022BE_N03.ks\u0022  size=\u002227\u0022  text=\u0022\u5165\u8D58\u0022  x=\u0022555\u0022  y=\u0022370\u0022  width=\u0022900\u0022  target=\u0022*BE_N03\u0022  ]",
+          "[\u8DF3\u8F6C] storage=BE_N03.ks#*BE_N03"
+        ]
+      },
+      {
+        "id": "ctl-036",
+        "ownerType": "resources/app/data/scenario/NChoice_07.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u6C89\u9ED8",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/NChoice_07.ks:566",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022NChoice_0702.ks\u0022  size=\u002227\u0022  text=\u0022\u6C89\u9ED8\u0022  x=\u0022555\u0022  y=\u0022270\u0022  width=\u0022900\u0022  height=\u0022\u0022  _clicka\u2026",
+          "[\u8DF3\u8F6C] storage=NChoice_0702.ks#*NChoice_07_01"
+        ]
+      },
+      {
+        "id": "ctl-037",
+        "ownerType": "resources/app/data/scenario/NChoice_07.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u56DE\u5E94",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/NChoice_07.ks:567",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022NChoice_0702.ks\u0022  size=\u002227\u0022  text=\u0022\u56DE\u5E94\u0022  x=\u0022555\u0022  y=\u0022370\u0022  width=\u0022900\u0022  target=\u0022*NChoice_0\u2026",
+          "[\u8DF3\u8F6C] storage=NChoice_0702.ks#*NChoice_07_02"
+        ]
+      },
+      {
+        "id": "ctl-038",
+        "ownerType": "resources/app/data/scenario/NChoice_0702.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u7B54\u5E94",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/NChoice_0702.ks:1430",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022HE_N04.ks\u0022  size=\u002227\u0022  text=\u0022\u7B54\u5E94\u0022  x=\u0022555\u0022  y=\u0022270\u0022  width=\u0022900\u0022  height=\u0022\u0022  _clickable_im\u2026",
+          "[\u8DF3\u8F6C] storage=HE_N04.ks#*HE_N04"
+        ]
+      },
+      {
+        "id": "ctl-039",
+        "ownerType": "resources/app/data/scenario/NChoice_0702.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u4E0D\u79BB\u5F00",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/NChoice_0702.ks:1431",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022NChioce_0703.ks\u0022  size=\u002227\u0022  text=\u0022\u4E0D\u79BB\u5F00\u0022  x=\u0022555\u0022  y=\u0022370\u0022  width=\u0022900\u0022  target=\u0022*BE_NChoi\u2026",
+          "[\u8DF3\u8F6C] storage=NChioce_0703.ks#*BE_NChoice01"
+        ]
+      },
+      {
+        "id": "ctl-040",
+        "ownerType": "resources/app/data/scenario/_preview.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u56DE\u5BB6",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/_preview.ks:119",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022home_scene.ks\u0022  size=\u002227\u0022  text=\u0022\u56DE\u5BB6\u0022  x=\u0022555\u0022  y=\u0022270\u0022  width=\u0022900\u0022  height=\u0022\u0022  _clickabl\u2026",
+          "[\u8DF3\u8F6C] storage=home_scene.ks#*home1"
+        ]
+      },
+      {
+        "id": "ctl-041",
+        "ownerType": "resources/app/data/scenario/_preview.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u65B0\u559C\u697C",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/_preview.ks:120",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022oirann_scene.ks\u0022  size=\u002227\u0022  text=\u0022\u65B0\u559C\u697C\u0022  x=\u0022555\u0022  y=\u0022370\u0022  width=\u0022900\u0022  target=\u0022*oirann_0\u2026",
+          "[\u8DF3\u8F6C] storage=oirann_scene.ks#*oirann_01"
+        ]
+      },
+      {
+        "id": "ctl-042",
+        "ownerType": "resources/app/data/scenario/cg.ks",
+        "member": "[cm]",
+        "kind": "choice",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.55,
+        "suggestedAction": "review",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/cg.ks:19",
+          "[\u6807\u7B7E] [cm]"
+        ]
+      },
+      {
+        "id": "ctl-043",
+        "ownerType": "resources/app/data/scenario/cg.ks",
+        "member": "[cm]",
+        "kind": "choice",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.55,
+        "suggestedAction": "review",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/cg.ks:81",
+          "[\u6807\u7B7E] [cm]"
+        ]
+      },
+      {
+        "id": "ctl-044",
+        "ownerType": "resources/app/data/scenario/cg.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/cg.ks:84",
+          "[\u6807\u7B7E] [button graphic=\u0022append_theme/gallery_close.png\u0022 enterimg=\u0022append_theme/gallery_close2.png\u0022 target=\u0022*backtitle\u0022 x=\u00221745\u0022\u2026",
+          "[\u8DF3\u8F6C] target=*backtitle"
+        ]
+      },
+      {
+        "id": "ctl-045",
+        "ownerType": "resources/app/data/scenario/cg.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022 enterimg=\u0022\u0026tf.btn_next_img",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/cg.ks:109",
+          "[\u6807\u7B7E] [button graphic=\u0022\u0026tf.btn_next_img[0]"
+        ]
+      },
+      {
+        "id": "ctl-046",
+        "ownerType": "resources/app/data/scenario/cg.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022 enterimg=\u0022\u0026tf.btn_prev_img",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/cg.ks:134",
+          "[\u6807\u7B7E] [button graphic=\u0022\u0026tf.btn_prev_img[0]"
+        ]
+      },
+      {
+        "id": "ctl-047",
+        "ownerType": "resources/app/data/scenario/cg.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022 enterimg=\u0022\u0026tf.btn_next_img",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/cg.ks:137",
+          "[\u6807\u7B7E] [button graphic=\u0022\u0026tf.btn_next_img[0]"
+        ]
+      },
+      {
+        "id": "ctl-048",
+        "ownerType": "resources/app/data/scenario/cg.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022 enterimg=\u0022\u0026tf.btn_prev_img",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/cg.ks:160",
+          "[\u6807\u7B7E] [button graphic=\u0022\u0026tf.btn_prev_img[0]"
+        ]
+      },
+      {
+        "id": "ctl-049",
+        "ownerType": "resources/app/data/scenario/cg.ks",
+        "member": "[cm]",
+        "kind": "choice",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.55,
+        "suggestedAction": "review",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/cg.ks:181",
+          "[\u6807\u7B7E] [cm]"
+        ]
+      },
+      {
+        "id": "ctl-050",
+        "ownerType": "resources/app/data/scenario/cg.ks",
+        "member": "[cm]",
+        "kind": "choice",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.55,
+        "suggestedAction": "review",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/cg.ks:219",
+          "[\u6807\u7B7E] [cm]"
+        ]
+      },
+      {
+        "id": "ctl-051",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[cm]",
+        "kind": "choice",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.55,
+        "suggestedAction": "review",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:209",
+          "[\u6807\u7B7E] [cm]"
+        ]
+      },
+      {
+        "id": "ctl-052",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:229",
+          "[\u6807\u7B7E] [button fix=\u0022true\u0022 graphic=\u0022\u0026tf.img_path \u002B \u0027back.png\u0027\u0022 enterimg=\u0022\u0026tf.img_path \u002B \u0027back2.png\u0027\u0022 target=\u0022*backtitle\u0022 x=\u00221745\u2026",
+          "[\u8DF3\u8F6C] target=*backtitle"
+        ]
+      },
+      {
+        "id": "ctl-053",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:239",
+          "[\u6807\u7B7E] [button name=\u0022bgmvol,bgmvol_10\u0022  fix=\u0022true\u0022 target=\u0022*vol_bgm_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 h\u2026",
+          "[\u8DF3\u8F6C] target=*vol_bgm_change"
+        ]
+      },
+      {
+        "id": "ctl-054",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:240",
+          "[\u6807\u7B7E] [button name=\u0022bgmvol,bgmvol_20\u0022  fix=\u0022true\u0022 target=\u0022*vol_bgm_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 h\u2026",
+          "[\u8DF3\u8F6C] target=*vol_bgm_change"
+        ]
+      },
+      {
+        "id": "ctl-055",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:241",
+          "[\u6807\u7B7E] [button name=\u0022bgmvol,bgmvol_30\u0022  fix=\u0022true\u0022 target=\u0022*vol_bgm_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 h\u2026",
+          "[\u8DF3\u8F6C] target=*vol_bgm_change"
+        ]
+      },
+      {
+        "id": "ctl-056",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:242",
+          "[\u6807\u7B7E] [button name=\u0022bgmvol,bgmvol_40\u0022  fix=\u0022true\u0022 target=\u0022*vol_bgm_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 h\u2026",
+          "[\u8DF3\u8F6C] target=*vol_bgm_change"
+        ]
+      },
+      {
+        "id": "ctl-057",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:243",
+          "[\u6807\u7B7E] [button name=\u0022bgmvol,bgmvol_50\u0022  fix=\u0022true\u0022 target=\u0022*vol_bgm_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 h\u2026",
+          "[\u8DF3\u8F6C] target=*vol_bgm_change"
+        ]
+      },
+      {
+        "id": "ctl-058",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:244",
+          "[\u6807\u7B7E] [button name=\u0022bgmvol,bgmvol_60\u0022  fix=\u0022true\u0022 target=\u0022*vol_bgm_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 h\u2026",
+          "[\u8DF3\u8F6C] target=*vol_bgm_change"
+        ]
+      },
+      {
+        "id": "ctl-059",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:245",
+          "[\u6807\u7B7E] [button name=\u0022bgmvol,bgmvol_70\u0022  fix=\u0022true\u0022 target=\u0022*vol_bgm_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 h\u2026",
+          "[\u8DF3\u8F6C] target=*vol_bgm_change"
+        ]
+      },
+      {
+        "id": "ctl-060",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:246",
+          "[\u6807\u7B7E] [button name=\u0022bgmvol,bgmvol_80\u0022  fix=\u0022true\u0022 target=\u0022*vol_bgm_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 h\u2026",
+          "[\u8DF3\u8F6C] target=*vol_bgm_change"
+        ]
+      },
+      {
+        "id": "ctl-061",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:247",
+          "[\u6807\u7B7E] [button name=\u0022bgmvol,bgmvol_90\u0022  fix=\u0022true\u0022 target=\u0022*vol_bgm_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 h\u2026",
+          "[\u8DF3\u8F6C] target=*vol_bgm_change"
+        ]
+      },
+      {
+        "id": "ctl-062",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022 y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:248",
+          "[\u6807\u7B7E] [button name=\u0022bgmvol,bgmvol_100\u0022 fix=\u0022true\u0022 target=\u0022*vol_bgm_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 h\u2026",
+          "[\u8DF3\u8F6C] target=*vol_bgm_change"
+        ]
+      },
+      {
+        "id": "ctl-063",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022]",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:251",
+          "[\u6807\u7B7E] [button name=\u0022bgmvol,bgmvol_0\u0022   fix=\u0022true\u0022 target=\u0022*vol_bgm_mute\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.mute_img_width\u0022 heig\u2026",
+          "[\u8DF3\u8F6C] target=*vol_bgm_mute"
+        ]
+      },
+      {
+        "id": "ctl-064",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:256",
+          "[\u6807\u7B7E] [button name=\u0022sevol,sevol_10\u0022  fix=\u0022true\u0022 target=\u0022*vol_se_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 heig\u2026",
+          "[\u8DF3\u8F6C] target=*vol_se_change"
+        ]
+      },
+      {
+        "id": "ctl-065",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:257",
+          "[\u6807\u7B7E] [button name=\u0022sevol,sevol_20\u0022  fix=\u0022true\u0022 target=\u0022*vol_se_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 heig\u2026",
+          "[\u8DF3\u8F6C] target=*vol_se_change"
+        ]
+      },
+      {
+        "id": "ctl-066",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:258",
+          "[\u6807\u7B7E] [button name=\u0022sevol,sevol_30\u0022  fix=\u0022true\u0022 target=\u0022*vol_se_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 heig\u2026",
+          "[\u8DF3\u8F6C] target=*vol_se_change"
+        ]
+      },
+      {
+        "id": "ctl-067",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:259",
+          "[\u6807\u7B7E] [button name=\u0022sevol,sevol_40\u0022  fix=\u0022true\u0022 target=\u0022*vol_se_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 heig\u2026",
+          "[\u8DF3\u8F6C] target=*vol_se_change"
+        ]
+      },
+      {
+        "id": "ctl-068",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:260",
+          "[\u6807\u7B7E] [button name=\u0022sevol,sevol_50\u0022  fix=\u0022true\u0022 target=\u0022*vol_se_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 heig\u2026",
+          "[\u8DF3\u8F6C] target=*vol_se_change"
+        ]
+      },
+      {
+        "id": "ctl-069",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:261",
+          "[\u6807\u7B7E] [button name=\u0022sevol,sevol_60\u0022  fix=\u0022true\u0022 target=\u0022*vol_se_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 heig\u2026",
+          "[\u8DF3\u8F6C] target=*vol_se_change"
+        ]
+      },
+      {
+        "id": "ctl-070",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:262",
+          "[\u6807\u7B7E] [button name=\u0022sevol,sevol_70\u0022  fix=\u0022true\u0022 target=\u0022*vol_se_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 heig\u2026",
+          "[\u8DF3\u8F6C] target=*vol_se_change"
+        ]
+      },
+      {
+        "id": "ctl-071",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:263",
+          "[\u6807\u7B7E] [button name=\u0022sevol,sevol_80\u0022  fix=\u0022true\u0022 target=\u0022*vol_se_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 heig\u2026",
+          "[\u8DF3\u8F6C] target=*vol_se_change"
+        ]
+      },
+      {
+        "id": "ctl-072",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:264",
+          "[\u6807\u7B7E] [button name=\u0022sevol,sevol_90\u0022  fix=\u0022true\u0022 target=\u0022*vol_se_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 heig\u2026",
+          "[\u8DF3\u8F6C] target=*vol_se_change"
+        ]
+      },
+      {
+        "id": "ctl-073",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022 y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:265",
+          "[\u6807\u7B7E] [button name=\u0022sevol,sevol_100\u0022 fix=\u0022true\u0022 target=\u0022*vol_se_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 heig\u2026",
+          "[\u8DF3\u8F6C] target=*vol_se_change"
+        ]
+      },
+      {
+        "id": "ctl-074",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022]",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:268",
+          "[\u6807\u7B7E] [button name=\u0022sevol,sevol_0\u0022   fix=\u0022true\u0022 target=\u0022*vol_se_mute\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.mute_img_width\u0022 height=\u2026",
+          "[\u8DF3\u8F6C] target=*vol_se_mute"
+        ]
+      },
+      {
+        "id": "ctl-075",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:273",
+          "[\u6807\u7B7E] [button name=\u0022ch,ch_100\u0022 fix=\u0022true\u0022 target=\u0022*ch_speed_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 height=\u0022\u2026",
+          "[\u8DF3\u8F6C] target=*ch_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-076",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:274",
+          "[\u6807\u7B7E] [button name=\u0022ch,ch_80\u0022  fix=\u0022true\u0022 target=\u0022*ch_speed_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 height=\u0022\u2026",
+          "[\u8DF3\u8F6C] target=*ch_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-077",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:275",
+          "[\u6807\u7B7E] [button name=\u0022ch,ch_50\u0022  fix=\u0022true\u0022 target=\u0022*ch_speed_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 height=\u0022\u2026",
+          "[\u8DF3\u8F6C] target=*ch_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-078",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:276",
+          "[\u6807\u7B7E] [button name=\u0022ch,ch_40\u0022  fix=\u0022true\u0022 target=\u0022*ch_speed_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 height=\u0022\u2026",
+          "[\u8DF3\u8F6C] target=*ch_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-079",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:277",
+          "[\u6807\u7B7E] [button name=\u0022ch,ch_30\u0022  fix=\u0022true\u0022 target=\u0022*ch_speed_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 height=\u0022\u2026",
+          "[\u8DF3\u8F6C] target=*ch_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-080",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:278",
+          "[\u6807\u7B7E] [button name=\u0022ch,ch_25\u0022  fix=\u0022true\u0022 target=\u0022*ch_speed_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 height=\u0022\u2026",
+          "[\u8DF3\u8F6C] target=*ch_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-081",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:279",
+          "[\u6807\u7B7E] [button name=\u0022ch,ch_20\u0022  fix=\u0022true\u0022 target=\u0022*ch_speed_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 height=\u0022\u2026",
+          "[\u8DF3\u8F6C] target=*ch_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-082",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:280",
+          "[\u6807\u7B7E] [button name=\u0022ch,ch_11\u0022  fix=\u0022true\u0022 target=\u0022*ch_speed_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 height=\u0022\u2026",
+          "[\u8DF3\u8F6C] target=*ch_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-083",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:281",
+          "[\u6807\u7B7E] [button name=\u0022ch,ch_8\u0022   fix=\u0022true\u0022 target=\u0022*ch_speed_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 height=\u0022\u2026",
+          "[\u8DF3\u8F6C] target=*ch_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-084",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022 y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:282",
+          "[\u6807\u7B7E] [button name=\u0022ch,ch_5\u0022   fix=\u0022true\u0022 target=\u0022*ch_speed_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 height=\u0022\u2026",
+          "[\u8DF3\u8F6C] target=*ch_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-085",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:287",
+          "[\u6807\u7B7E] [button name=\u0022auto,auto_5000\u0022 fix=\u0022true\u0022 target=\u0022*auto_speed_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 h\u2026",
+          "[\u8DF3\u8F6C] target=*auto_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-086",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:288",
+          "[\u6807\u7B7E] [button name=\u0022auto,auto_4500\u0022 fix=\u0022true\u0022 target=\u0022*auto_speed_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 h\u2026",
+          "[\u8DF3\u8F6C] target=*auto_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-087",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:289",
+          "[\u6807\u7B7E] [button name=\u0022auto,auto_4000\u0022 fix=\u0022true\u0022 target=\u0022*auto_speed_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 h\u2026",
+          "[\u8DF3\u8F6C] target=*auto_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-088",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:290",
+          "[\u6807\u7B7E] [button name=\u0022auto,auto_3500\u0022 fix=\u0022true\u0022 target=\u0022*auto_speed_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 h\u2026",
+          "[\u8DF3\u8F6C] target=*auto_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-089",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:291",
+          "[\u6807\u7B7E] [button name=\u0022auto,auto_3000\u0022 fix=\u0022true\u0022 target=\u0022*auto_speed_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 h\u2026",
+          "[\u8DF3\u8F6C] target=*auto_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-090",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:292",
+          "[\u6807\u7B7E] [button name=\u0022auto,auto_2500\u0022 fix=\u0022true\u0022 target=\u0022*auto_speed_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 h\u2026",
+          "[\u8DF3\u8F6C] target=*auto_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-091",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:293",
+          "[\u6807\u7B7E] [button name=\u0022auto,auto_2000\u0022 fix=\u0022true\u0022 target=\u0022*auto_speed_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 h\u2026",
+          "[\u8DF3\u8F6C] target=*auto_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-092",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:294",
+          "[\u6807\u7B7E] [button name=\u0022auto,auto_1300\u0022 fix=\u0022true\u0022 target=\u0022*auto_speed_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 h\u2026",
+          "[\u8DF3\u8F6C] target=*auto_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-093",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022  y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:295",
+          "[\u6807\u7B7E] [button name=\u0022auto,auto_800\u0022  fix=\u0022true\u0022 target=\u0022*auto_speed_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 h\u2026",
+          "[\u8DF3\u8F6C] target=*auto_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-094",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022 y=\u0022\u0026tf.gauge_posy",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:296",
+          "[\u6807\u7B7E] [button name=\u0022auto,auto_500\u0022  fix=\u0022true\u0022 target=\u0022*auto_speed_change\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.gauge_img_width\u0022 h\u2026",
+          "[\u8DF3\u8F6C] target=*auto_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-095",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022 y=\u0022\u0026tf.skip_posy\u0022]",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:302",
+          "[\u6807\u7B7E] [button name=\u0022unread_off\u0022 fix=\u0022true\u0022 target=\u0022*skip_off\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.skip_img_width\u0022 height=\u0022\u0026tf.ski\u2026",
+          "[\u8DF3\u8F6C] target=*skip_off"
+        ]
+      },
+      {
+        "id": "ctl-096",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022 y=\u0022\u0026tf.skip_posy\u0022]",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:305",
+          "[\u6807\u7B7E] [button name=\u0022unread_on\u0022  fix=\u0022true\u0022 target=\u0022*skip_on\u0022  graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.skip_img_width\u0022 height=\u0022\u0026tf.ski\u2026",
+          "[\u8DF3\u8F6C] target=*skip_on"
+        ]
+      },
+      {
+        "id": "ctl-097",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022 y=\u0022\u0026tf.screen_posy\u0022]",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:311",
+          "[\u6807\u7B7E] [button name=\u0022screen_full\u0022   fix=\u0022true\u0022 target=\u0022*screen_full\u0022   graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.screen_img_width\u0022 heigh\u2026",
+          "[\u8DF3\u8F6C] target=*screen_full"
+        ]
+      },
+      {
+        "id": "ctl-098",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022 y=\u0022\u0026tf.screen_posy\u0022]",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:314",
+          "[\u6807\u7B7E] [button name=\u0022screen_window\u0022 fix=\u0022true\u0022 target=\u0022*screen_window\u0022 graphic=\u0022\u0026tf.btn_off\u0022 width=\u0022\u0026tf.screen_img_width\u0022 heigh\u2026",
+          "[\u8DF3\u8F6C] target=*screen_window"
+        ]
+      },
+      {
+        "id": "ctl-099",
+        "ownerType": "resources/app/data/scenario/config.ks",
+        "member": "[cm]",
+        "kind": "choice",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.55,
+        "suggestedAction": "review",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config.ks:339",
+          "[\u6807\u7B7E] [cm]"
+        ]
+      },
+      {
+        "id": "ctl-100",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[cm]",
+        "kind": "choice",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.55,
+        "suggestedAction": "review",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:46",
+          "[\u6807\u7B7E] [cm]"
+        ]
+      },
+      {
+        "id": "ctl-101",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:52",
+          "[\u6807\u7B7E] [button graphic=\u0022config/c_btn_back.png\u0022 fix=true enterimg=\u0022config/c_btn_back2.png\u0022 target=\u0022*backtitle\u0022 x=840 y=20]",
+          "[\u8DF3\u8F6C] target=*backtitle"
+        ]
+      },
+      {
+        "id": "ctl-102",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:66",
+          "[\u6807\u7B7E] [button name=\u0022bgmvol,bgmvol_10\u0022  fix=\u0022true\u0022 target=\u0022*vol_bgm_change\u0022 graphic=\u0022config/c_btn.png\u0022 width=35 height=35 x=300\u2026",
+          "[\u8DF3\u8F6C] target=*vol_bgm_change"
+        ]
+      },
+      {
+        "id": "ctl-103",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:68",
+          "[\u6807\u7B7E] [button name=\u0022bgmvol,bgmvol_20\u0022  fix=\u0022true\u0022 target=\u0022*vol_bgm_change\u0022 graphic=\u0022config/c_btn.png\u0022 width=35 height=35 x=340\u2026",
+          "[\u8DF3\u8F6C] target=*vol_bgm_change"
+        ]
+      },
+      {
+        "id": "ctl-104",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:70",
+          "[\u6807\u7B7E] [button name=\u0022bgmvol,bgmvol_30\u0022  fix=\u0022true\u0022 target=\u0022*vol_bgm_change\u0022 graphic=\u0022config/c_btn.png\u0022 width=35 height=35 x=380\u2026",
+          "[\u8DF3\u8F6C] target=*vol_bgm_change"
+        ]
+      },
+      {
+        "id": "ctl-105",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:72",
+          "[\u6807\u7B7E] [button name=\u0022bgmvol,bgmvol_40\u0022  fix=\u0022true\u0022 target=\u0022*vol_bgm_change\u0022 graphic=\u0022config/c_btn.png\u0022 width=35 height=35 x=420\u2026",
+          "[\u8DF3\u8F6C] target=*vol_bgm_change"
+        ]
+      },
+      {
+        "id": "ctl-106",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:74",
+          "[\u6807\u7B7E] [button name=\u0022bgmvol,bgmvol_50\u0022  fix=\u0022true\u0022 target=\u0022*vol_bgm_change\u0022 graphic=\u0022config/c_btn.png\u0022 width=35 height=35 x=460\u2026",
+          "[\u8DF3\u8F6C] target=*vol_bgm_change"
+        ]
+      },
+      {
+        "id": "ctl-107",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:76",
+          "[\u6807\u7B7E] [button name=\u0022bgmvol,bgmvol_60\u0022  fix=\u0022true\u0022 target=\u0022*vol_bgm_change\u0022 graphic=\u0022config/c_btn.png\u0022 width=35 height=35 x=500\u2026",
+          "[\u8DF3\u8F6C] target=*vol_bgm_change"
+        ]
+      },
+      {
+        "id": "ctl-108",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:78",
+          "[\u6807\u7B7E] [button name=\u0022bgmvol,bgmvol_70\u0022  fix=\u0022true\u0022 target=\u0022*vol_bgm_change\u0022 graphic=\u0022config/c_btn.png\u0022 width=35 height=35 x=540\u2026",
+          "[\u8DF3\u8F6C] target=*vol_bgm_change"
+        ]
+      },
+      {
+        "id": "ctl-109",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:80",
+          "[\u6807\u7B7E] [button name=\u0022bgmvol,bgmvol_80\u0022  fix=\u0022true\u0022 target=\u0022*vol_bgm_change\u0022 graphic=\u0022config/c_btn.png\u0022 width=35 height=35 x=580\u2026",
+          "[\u8DF3\u8F6C] target=*vol_bgm_change"
+        ]
+      },
+      {
+        "id": "ctl-110",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:82",
+          "[\u6807\u7B7E] [button name=\u0022bgmvol,bgmvol_90\u0022  fix=\u0022true\u0022 target=\u0022*vol_bgm_change\u0022 graphic=\u0022config/c_btn.png\u0022 width=35 height=35 x=620\u2026",
+          "[\u8DF3\u8F6C] target=*vol_bgm_change"
+        ]
+      },
+      {
+        "id": "ctl-111",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:84",
+          "[\u6807\u7B7E] [button name=\u0022bgmvol,bgmvol_100\u0022 fix=\u0022true\u0022 target=\u0022*vol_bgm_change\u0022 graphic=\u0022config/c_btn.png\u0022 width=35 height=35 x=660\u2026",
+          "[\u8DF3\u8F6C] target=*vol_bgm_change"
+        ]
+      },
+      {
+        "id": "ctl-112",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:87",
+          "[\u6807\u7B7E] [button name=\u0022bgmvol,bgmvol_0\u0022    fix=\u0022true\u0022 target=\u0022*vol_bgm_change\u0022 graphic=\u0022config/c_btn.png\u0022 width=35 height=35 x=78\u2026",
+          "[\u8DF3\u8F6C] target=*vol_bgm_change"
+        ]
+      },
+      {
+        "id": "ctl-113",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:93",
+          "[\u6807\u7B7E] [button name=\u0022sevol,sevol_10\u0022   fix=\u0022true\u0022 target=\u0022*vol_se_change\u0022 graphic=\u0022config/c_btn.png\u0022 width=35 height=35 x=300 y\u2026",
+          "[\u8DF3\u8F6C] target=*vol_se_change"
+        ]
+      },
+      {
+        "id": "ctl-114",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:94",
+          "[\u6807\u7B7E] [button name=\u0022sevol,sevol_20\u0022   fix=\u0022true\u0022 target=\u0022*vol_se_change\u0022 graphic=\u0022config/c_btn.png\u0022 width=35 height=35 x=340 y\u2026",
+          "[\u8DF3\u8F6C] target=*vol_se_change"
+        ]
+      },
+      {
+        "id": "ctl-115",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:95",
+          "[\u6807\u7B7E] [button name=\u0022sevol,sevol_30\u0022   fix=\u0022true\u0022 target=\u0022*vol_se_change\u0022 graphic=\u0022config/c_btn.png\u0022 width=35 height=35 x=380 y\u2026",
+          "[\u8DF3\u8F6C] target=*vol_se_change"
+        ]
+      },
+      {
+        "id": "ctl-116",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:96",
+          "[\u6807\u7B7E] [button name=\u0022sevol,sevol_40\u0022   fix=\u0022true\u0022 target=\u0022*vol_se_change\u0022 graphic=\u0022config/c_btn.png\u0022 width=35 height=35 x=420 y\u2026",
+          "[\u8DF3\u8F6C] target=*vol_se_change"
+        ]
+      },
+      {
+        "id": "ctl-117",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:97",
+          "[\u6807\u7B7E] [button name=\u0022sevol,sevol_50\u0022   fix=\u0022true\u0022 target=\u0022*vol_se_change\u0022 graphic=\u0022config/c_btn.png\u0022 width=35 height=35 x=460 y\u2026",
+          "[\u8DF3\u8F6C] target=*vol_se_change"
+        ]
+      },
+      {
+        "id": "ctl-118",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:98",
+          "[\u6807\u7B7E] [button name=\u0022sevol,sevol_60\u0022   fix=\u0022true\u0022 target=\u0022*vol_se_change\u0022 graphic=\u0022config/c_btn.png\u0022 width=35 height=35 x=500 y\u2026",
+          "[\u8DF3\u8F6C] target=*vol_se_change"
+        ]
+      },
+      {
+        "id": "ctl-119",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:99",
+          "[\u6807\u7B7E] [button name=\u0022sevol,sevol_70\u0022   fix=\u0022true\u0022 target=\u0022*vol_se_change\u0022 graphic=\u0022config/c_btn.png\u0022 width=35 height=35 x=540 y\u2026",
+          "[\u8DF3\u8F6C] target=*vol_se_change"
+        ]
+      },
+      {
+        "id": "ctl-120",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:100",
+          "[\u6807\u7B7E] [button name=\u0022sevol,sevol_80\u0022   fix=\u0022true\u0022 target=\u0022*vol_se_change\u0022 graphic=\u0022config/c_btn.png\u0022 width=35 height=35 x=580 y\u2026",
+          "[\u8DF3\u8F6C] target=*vol_se_change"
+        ]
+      },
+      {
+        "id": "ctl-121",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:101",
+          "[\u6807\u7B7E] [button name=\u0022sevol,sevol_90\u0022   fix=\u0022true\u0022 target=\u0022*vol_se_change\u0022 graphic=\u0022config/c_btn.png\u0022 width=35 height=35 x=620 y\u2026",
+          "[\u8DF3\u8F6C] target=*vol_se_change"
+        ]
+      },
+      {
+        "id": "ctl-122",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:102",
+          "[\u6807\u7B7E] [button name=\u0022sevol,sevol_100\u0022 fix=\u0022true\u0022 target=\u0022*vol_se_change\u0022 graphic=\u0022config/c_btn.png\u0022 width=35 height=35 x=660 y=\u2026",
+          "[\u8DF3\u8F6C] target=*vol_se_change"
+        ]
+      },
+      {
+        "id": "ctl-123",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:105",
+          "[\u6807\u7B7E] [button name=\u0022sevol,sevol_0\u0022     fix=\u0022true\u0022 target=\u0022*vol_se_change\u0022 graphic=\u0022config/c_btn.png\u0022 width=35 height=35 x=780 \u2026",
+          "[\u8DF3\u8F6C] target=*vol_se_change"
+        ]
+      },
+      {
+        "id": "ctl-124",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:110",
+          "[\u6807\u7B7E] [button name=\u0022ch,ch_100\u0022 fix=\u0022true\u0022 target=\u0022*ch_speed_change\u0022 exp=\u0022tf.set_ch_speed=100\u0022 graphic=\u0022config/c_btn.png\u0022 width\u2026",
+          "[\u8DF3\u8F6C] target=*ch_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-125",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:111",
+          "[\u6807\u7B7E] [button name=\u0022ch,ch_80\u0022 fix=\u0022true\u0022 target=\u0022*ch_speed_change\u0022 exp=\u0022tf.set_ch_speed=80\u0022    graphic=\u0022config/c_btn.png\u0022 widt\u2026",
+          "[\u8DF3\u8F6C] target=*ch_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-126",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:112",
+          "[\u6807\u7B7E] [button name=\u0022ch,ch_50\u0022 fix=\u0022true\u0022 target=\u0022*ch_speed_change\u0022 exp=\u0022tf.set_ch_speed=50\u0022    graphic=\u0022config/c_btn.png\u0022 widt\u2026",
+          "[\u8DF3\u8F6C] target=*ch_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-127",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:113",
+          "[\u6807\u7B7E] [button name=\u0022ch,ch_40\u0022 fix=\u0022true\u0022 target=\u0022*ch_speed_change\u0022 exp=\u0022tf.set_ch_speed=40\u0022    graphic=\u0022config/c_btn.png\u0022 widt\u2026",
+          "[\u8DF3\u8F6C] target=*ch_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-128",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:114",
+          "[\u6807\u7B7E] [button name=\u0022ch,ch_30\u0022 fix=\u0022true\u0022 target=\u0022*ch_speed_change\u0022 exp=\u0022tf.set_ch_speed=30\u0022    graphic=\u0022config/c_btn.png\u0022 widt\u2026",
+          "[\u8DF3\u8F6C] target=*ch_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-129",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:115",
+          "[\u6807\u7B7E] [button name=\u0022ch,ch_25\u0022 fix=\u0022true\u0022 target=\u0022*ch_speed_change\u0022 exp=\u0022tf.set_ch_speed=25\u0022    graphic=\u0022config/c_btn.png\u0022 widt\u2026",
+          "[\u8DF3\u8F6C] target=*ch_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-130",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:116",
+          "[\u6807\u7B7E] [button name=\u0022ch,ch_20\u0022 fix=\u0022true\u0022 target=\u0022*ch_speed_change\u0022 exp=\u0022tf.set_ch_speed=20\u0022    graphic=\u0022config/c_btn.png\u0022 widt\u2026",
+          "[\u8DF3\u8F6C] target=*ch_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-131",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:117",
+          "[\u6807\u7B7E] [button name=\u0022ch,ch_11\u0022 fix=\u0022true\u0022 target=\u0022*ch_speed_change\u0022 exp=\u0022tf.set_ch_speed=11\u0022    graphic=\u0022config/c_btn.png\u0022 widt\u2026",
+          "[\u8DF3\u8F6C] target=*ch_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-132",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:118",
+          "[\u6807\u7B7E] [button name=\u0022ch,ch_8\u0022 fix=\u0022true\u0022 target=\u0022*ch_speed_change\u0022 exp=\u0022tf.set_ch_speed=8\u0022       graphic=\u0022config/c_btn.png\u0022 wid\u2026",
+          "[\u8DF3\u8F6C] target=*ch_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-133",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:119",
+          "[\u6807\u7B7E] [button name=\u0022ch,ch_5\u0022 fix=\u0022true\u0022 target=\u0022*ch_speed_change\u0022 exp=\u0022tf.set_ch_speed=5\u0022       graphic=\u0022config/c_btn.png\u0022 wid\u2026",
+          "[\u8DF3\u8F6C] target=*ch_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-134",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:124",
+          "[\u6807\u7B7E] [button fix=\u0022true\u0022 name=\u0022auto,auto_5000\u0022 target=\u0022*auto_speed_change\u0022 exp=\u0022tf.set_auto_speed=5000;tf.text_auto=0\u0022 graphic\u2026",
+          "[\u8DF3\u8F6C] target=*auto_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-135",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:125",
+          "[\u6807\u7B7E] [button fix=\u0022true\u0022 name=\u0022auto,auto_4500\u0022 target=\u0022*auto_speed_change\u0022 exp=\u0022tf.set_auto_speed=4500;tf.text_auto=1\u0022 graphic\u2026",
+          "[\u8DF3\u8F6C] target=*auto_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-136",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:126",
+          "[\u6807\u7B7E] [button fix=\u0022true\u0022 name=\u0022auto,auto_4000\u0022 target=\u0022*auto_speed_change\u0022 exp=\u0022tf.set_auto_speed=4000;tf.text_auto=2\u0022 graphic\u2026",
+          "[\u8DF3\u8F6C] target=*auto_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-137",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:127",
+          "[\u6807\u7B7E] [button fix=\u0022true\u0022 name=\u0022auto,auto_3500\u0022 target=\u0022*auto_speed_change\u0022 exp=\u0022tf.set_auto_speed=3500;tf.text_auto=3\u0022 graphic\u2026",
+          "[\u8DF3\u8F6C] target=*auto_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-138",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:128",
+          "[\u6807\u7B7E] [button fix=\u0022true\u0022 name=\u0022auto,auto_3000\u0022 target=\u0022*auto_speed_change\u0022 exp=\u0022tf.set_auto_speed=3000;tf.text_auto=4\u0022 graphic\u2026",
+          "[\u8DF3\u8F6C] target=*auto_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-139",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:129",
+          "[\u6807\u7B7E] [button fix=\u0022true\u0022 name=\u0022auto,auto_2500\u0022 target=\u0022*auto_speed_change\u0022 exp=\u0022tf.set_auto_speed=2500;tf.text_auto=5\u0022 graphic\u2026",
+          "[\u8DF3\u8F6C] target=*auto_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-140",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:130",
+          "[\u6807\u7B7E] [button fix=\u0022true\u0022 name=\u0022auto,auto_2000\u0022 target=\u0022*auto_speed_change\u0022 exp=\u0022tf.set_auto_speed=2000;tf.text_auto=6\u0022 graphic\u2026",
+          "[\u8DF3\u8F6C] target=*auto_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-141",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:131",
+          "[\u6807\u7B7E] [button fix=\u0022true\u0022 name=\u0022auto,auto_1300\u0022 target=\u0022*auto_speed_change\u0022 exp=\u0022tf.set_auto_speed=1300;tf.text_auto=7\u0022 graphic\u2026",
+          "[\u8DF3\u8F6C] target=*auto_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-142",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:132",
+          "[\u6807\u7B7E] [button fix=\u0022true\u0022 name=\u0022auto,auto_800\u0022   target=\u0022*auto_speed_change\u0022 exp=\u0022tf.set_auto_speed=800;tf.text_auto=8\u0022  graphi\u2026",
+          "[\u8DF3\u8F6C] target=*auto_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-143",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:133",
+          "[\u6807\u7B7E] [button fix=\u0022true\u0022 name=\u0022auto,auto_500\u0022   target=\u0022*auto_speed_change\u0022 exp=\u0022tf.set_auto_speed=500;tf.text_auto=9\u0022  graphi\u2026",
+          "[\u8DF3\u8F6C] target=*auto_speed_change"
+        ]
+      },
+      {
+        "id": "ctl-144",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:139",
+          "[\u6807\u7B7E] [button name=\u0022unread_off\u0022 fix=\u0022true\u0022 target=\u0022*skip_off\u0022 graphic=\u0022config/c_btn.png\u0022 width=125 height=35  x=300 y=420]",
+          "[\u8DF3\u8F6C] target=*skip_off"
+        ]
+      },
+      {
+        "id": "ctl-145",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:141",
+          "[\u6807\u7B7E] [button name=\u0022unread_on\u0022 fix=\u0022true\u0022 target=\u0022*skip_on\u0022 graphic=\u0022config/c_btn.png\u0022 width=125 height=35 x=435 y=420]",
+          "[\u8DF3\u8F6C] target=*skip_on"
+        ]
+      },
+      {
+        "id": "ctl-146",
+        "ownerType": "resources/app/data/scenario/config1.ks",
+        "member": "[cm]",
+        "kind": "choice",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.55,
+        "suggestedAction": "review",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/config1.ks:180",
+          "[\u6807\u7B7E] [cm]"
+        ]
+      },
+      {
+        "id": "ctl-147",
+        "ownerType": "resources/app/data/scenario/oirann_scene.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u8C08\u8BBA\u65E5\u5E38\u751F\u6D3B",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/oirann_scene.ks:589",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022oirann_scene.ks\u0022  size=\u002227\u0022  text=\u0022\u8C08\u8BBA\u65E5\u5E38\u751F\u6D3B\u0022  x=\u0022555\u0022  y=\u0022270\u0022  width=\u0022900\u0022  height=\u0022\u0022  _cl\u2026",
+          "[\u8DF3\u8F6C] storage=oirann_scene.ks#*choice_01_1"
+        ]
+      },
+      {
+        "id": "ctl-148",
+        "ownerType": "resources/app/data/scenario/oirann_scene.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u8C08\u8BBA\u8BD7\u8BCD\u6B4C\u8D4B",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/oirann_scene.ks:590",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022oirann_scene.ks\u0022  size=\u002227\u0022  text=\u0022\u8C08\u8BBA\u8BD7\u8BCD\u6B4C\u8D4B\u0022  x=\u0022555\u0022  y=\u0022370\u0022  width=\u0022900\u0022  target=\u0022*choic\u2026",
+          "[\u8DF3\u8F6C] storage=oirann_scene.ks#*choice_01_2"
+        ]
+      },
+      {
+        "id": "ctl-149",
+        "ownerType": "resources/app/data/scenario/oirann_scene.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u8C08\u8BBA\u8272\u8272\u7684\u4E8B",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/oirann_scene.ks:591",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022oirann_scene.ks\u0022  size=\u002227\u0022  text=\u0022\u8C08\u8BBA\u8272\u8272\u7684\u4E8B\u0022  x=\u0022555\u0022  y=\u0022470\u0022  width=\u0022900\u0022  target=\u0022*choic\u2026",
+          "[\u8DF3\u8F6C] storage=oirann_scene.ks#*choice_01_3"
+        ]
+      },
+      {
+        "id": "ctl-150",
+        "ownerType": "resources/app/data/scenario/oirann_scene.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u56DE\u5BB6",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/oirann_scene.ks:1038",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022Map_02.ks\u0022  size=\u002227\u0022  text=\u0022\u56DE\u5BB6\u0022  x=\u0022551\u0022  y=\u0022435\u0022  width=\u0022900\u0022  height=\u0022\u0022  _clickable_im\u2026",
+          "[\u8DF3\u8F6C] storage=Map_02.ks#*home2"
+        ]
+      },
+      {
+        "id": "ctl-151",
+        "ownerType": "resources/app/data/scenario/scene1.ks",
+        "member": "[cm]",
+        "kind": "choice",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.55,
+        "suggestedAction": "review",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/scene1.ks:3",
+          "[\u6807\u7B7E] [cm  ]"
+        ]
+      },
+      {
+        "id": "ctl-152",
+        "ownerType": "resources/app/data/scenario/scene1.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u56DE\u5BB6",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/scene1.ks:120",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022home_scene.ks\u0022  size=\u002227\u0022  text=\u0022\u56DE\u5BB6\u0022  x=\u0022555\u0022  y=\u0022270\u0022  width=\u0022900\u0022  height=\u0022\u0022  _clickabl\u2026",
+          "[\u8DF3\u8F6C] storage=home_scene.ks#*home1"
+        ]
+      },
+      {
+        "id": "ctl-153",
+        "ownerType": "resources/app/data/scenario/scene1.ks",
+        "member": "[glink]",
+        "kind": "link",
+        "labelField": "\u65B0\u559C\u697C",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.85,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/scene1.ks:121",
+          "[\u6807\u7B7E] [glink  color=\u0022ts23\u0022  storage=\u0022oirann_scene.ks\u0022  size=\u002227\u0022  text=\u0022\u65B0\u559C\u697C\u0022  x=\u0022555\u0022  y=\u0022370\u0022  width=\u0022900\u0022  target=\u0022*oirann_0\u2026",
+          "[\u8DF3\u8F6C] storage=oirann_scene.ks#*oirann_01"
+        ]
+      },
+      {
+        "id": "ctl-154",
+        "ownerType": "resources/app/data/scenario/system/builder.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/system/builder.ks:138",
+          "[\u6807\u7B7E] [button name=\u0022_tb_system\u0022 graphic=\u0026mp.graphic x=\u0026mp.x y=\u0026mp.y width=\u0026mp.width height=\u0026mp.height storage=\u0022system/master_c\u2026",
+          "[\u8DF3\u8F6C] storage=system/master_cg.ks#\u0026mp.target"
+        ]
+      },
+      {
+        "id": "ctl-155",
+        "ownerType": "resources/app/data/scenario/system/builder.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/system/builder.ks:171",
+          "[\u6807\u7B7E] [button name=\u0022_tb_system\u0022 graphic=\u0026mp.graphic x=\u0026mp.x y=\u0026mp.y width=\u0026mp.width height=\u0026mp.height storage=\u0026mp.storage targ\u2026",
+          "[\u8DF3\u8F6C] storage=\u0026mp.storage#\u0026mp.target"
+        ]
+      },
+      {
+        "id": "ctl-156",
+        "ownerType": "resources/app/data/scenario/system/builder.ks",
+        "member": "[cm]",
+        "kind": "choice",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.55,
+        "suggestedAction": "review",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/system/builder.ks:196",
+          "[\u6807\u7B7E] [cm]"
+        ]
+      },
+      {
+        "id": "ctl-157",
+        "ownerType": "resources/app/data/scenario/system/builder.ks",
+        "member": "[cm]",
+        "kind": "choice",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.55,
+        "suggestedAction": "review",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/system/builder.ks:206",
+          "[\u6807\u7B7E] [cm]"
+        ]
+      },
+      {
+        "id": "ctl-158",
+        "ownerType": "resources/app/data/scenario/system/master_cg.ks",
+        "member": "[cm]",
+        "kind": "choice",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.55,
+        "suggestedAction": "review",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/system/master_cg.ks:2",
+          "[\u6807\u7B7E] [cm]"
+        ]
+      },
+      {
+        "id": "ctl-159",
+        "ownerType": "resources/app/data/scenario/system/master_cg.ks",
+        "member": "[cm]",
+        "kind": "choice",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.55,
+        "suggestedAction": "review",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/system/master_cg.ks:7",
+          "[\u6807\u7B7E] [cm]"
+        ]
+      },
+      {
+        "id": "ctl-160",
+        "ownerType": "resources/app/data/scenario/system/master_cg.ks",
+        "member": "[cm]",
+        "kind": "choice",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.55,
+        "suggestedAction": "review",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/system/master_cg.ks:12",
+          "[\u6807\u7B7E] [cm]"
+        ]
+      },
+      {
+        "id": "ctl-161",
+        "ownerType": "resources/app/data/scenario/system/master_cg.ks",
+        "member": "[cm]",
+        "kind": "choice",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.55,
+        "suggestedAction": "review",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/system/master_cg.ks:17",
+          "[\u6807\u7B7E] [cm]"
+        ]
+      },
+      {
+        "id": "ctl-162",
+        "ownerType": "resources/app/data/scenario/system/master_cg.ks",
+        "member": "[cm]",
+        "kind": "choice",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.55,
+        "suggestedAction": "review",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/system/master_cg.ks:22",
+          "[\u6807\u7B7E] [cm]"
+        ]
+      },
+      {
+        "id": "ctl-163",
+        "ownerType": "resources/app/data/scenario/system/master_cg.ks",
+        "member": "[cm]",
+        "kind": "choice",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.55,
+        "suggestedAction": "review",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/system/master_cg.ks:27",
+          "[\u6807\u7B7E] [cm]"
+        ]
+      },
+      {
+        "id": "ctl-164",
+        "ownerType": "resources/app/data/scenario/system/master_cg.ks",
+        "member": "[cm]",
+        "kind": "choice",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.55,
+        "suggestedAction": "review",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/system/master_cg.ks:32",
+          "[\u6807\u7B7E] [cm]"
+        ]
+      },
+      {
+        "id": "ctl-165",
+        "ownerType": "resources/app/data/scenario/system/master_cg.ks",
+        "member": "[cm]",
+        "kind": "choice",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.55,
+        "suggestedAction": "review",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/system/master_cg.ks:37",
+          "[\u6807\u7B7E] [cm]"
+        ]
+      },
+      {
+        "id": "ctl-166",
+        "ownerType": "resources/app/data/scenario/system/master_cg.ks",
+        "member": "[cm]",
+        "kind": "choice",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.55,
+        "suggestedAction": "review",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/system/master_cg.ks:42",
+          "[\u6807\u7B7E] [cm]"
+        ]
+      },
+      {
+        "id": "ctl-167",
+        "ownerType": "resources/app/data/scenario/system/tyrano.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "x=\u0026mp.x y=\u0026mp.y width=\u0026mp.width height=\u0026mp.height preexp=\u0022mp.graphic\u0022 exp=\u0022tf.selected_cg_image = preexp\u0022 storage=\u0022cg.ks\u0022 target=\u0022*clickcg\u0022 folder=\u0022bgimage\u0022 ]",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/system/tyrano.ks:118",
+          "[\u6807\u7B7E] [button graphic=\u0026mp.tmp_graphic[0]"
+        ]
+      },
+      {
+        "id": "ctl-168",
+        "ownerType": "resources/app/data/scenario/system/tyrano.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/system/tyrano.ks:120",
+          "[\u6807\u7B7E] [button graphic=\u0026mp.no_graphic x=\u0026mp.x y=\u0026mp.y width=\u0026mp.width height=\u0026mp.height storage=\u0022cg.ks\u0022 target=\u0022*no_image\u0022 fold\u2026",
+          "[\u8DF3\u8F6C] storage=cg.ks#*no_image"
+        ]
+      },
+      {
+        "id": "ctl-169",
+        "ownerType": "resources/app/data/scenario/system/tyrano.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelField": "\u0022 exp=\u0022tf.selected_replay_obj = preexp\u0022 storage=\u0022replay.ks\u0022 target=\u0022*clickcg\u0022 folder=\u0022bgimage\u0022 ]",
+        "labelSource": "ks-tag",
+        "handlers": [],
+        "confidence": 0.8,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/system/tyrano.ks:151",
+          "[\u6807\u7B7E] [button graphic=\u0026mp.graphic x=\u0026mp.x y=\u0026mp.y width=\u0026mp.width height=\u0026mp.height preexp=\u0022sf.replay_view[mp.name]"
+        ]
+      },
+      {
+        "id": "ctl-170",
+        "ownerType": "resources/app/data/scenario/system/tyrano.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/system/tyrano.ks:153",
+          "[\u6807\u7B7E] [button graphic=\u0026mp.no_graphic x=\u0026mp.x y=\u0026mp.y width=\u0026mp.width height=\u0026mp.height storage=\u0022replay.ks\u0022 target=\u0022*no_image\u0022 \u2026",
+          "[\u8DF3\u8F6C] storage=replay.ks#*no_image"
+        ]
+      },
+      {
+        "id": "ctl-171",
+        "ownerType": "resources/app/data/scenario/title_screen.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/title_screen.ks:25",
+          "[\u6807\u7B7E] [button  storage=\u0022title_screen.ks\u0022  target=\u0022*start\u0022  graphic=\u0022\u5F00\u59CB\u6E38\u620F_A.png\u0022  clickimg=\u0022\u5F00\u59CB\u6E38\u620F_B.png\u0022  enterimg=\u0022\u5F00\u59CB\u6E38\u620F_B.png\u0022 \u2026",
+          "[\u8DF3\u8F6C] storage=title_screen.ks#*start"
+        ]
+      },
+      {
+        "id": "ctl-172",
+        "ownerType": "resources/app/data/scenario/title_screen.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/title_screen.ks:26",
+          "[\u6807\u7B7E] [button  storage=\u0022title_screen.ks\u0022  target=\u0022*load\u0022  graphic=\u0022\u7EE7\u7EED\u6E38\u620F_A.png\u0022  clickimg=\u0022\u7EE7\u7EED\u6E38\u620F_B.png\u0022  enterimg=\u0022\u7EE7\u7EED\u6E38\u620F_B.png\u0022  \u2026",
+          "[\u8DF3\u8F6C] storage=title_screen.ks#*load"
+        ]
+      },
+      {
+        "id": "ctl-173",
+        "ownerType": "resources/app/data/scenario/title_screen.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/title_screen.ks:27",
+          "[\u6807\u7B7E] [button  storage=\u0022title_screen.ks\u0022  target=\u0022*cg\u0022  graphic=\u0022CG\u753B\u5ECA_A.png\u0022  clickimg=\u0022CG\u753B\u5ECA_B.png\u0022  enterimg=\u0022CG\u753B\u5ECA_B.png\u0022  wi\u2026",
+          "[\u8DF3\u8F6C] storage=title_screen.ks#*cg"
+        ]
+      },
+      {
+        "id": "ctl-174",
+        "ownerType": "resources/app/data/scenario/title_screen.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/title_screen.ks:28",
+          "[\u6807\u7B7E] [button  storage=\u0022title_screen.ks\u0022  target=\u0022*config\u0022  graphic=\u0022\u6E38\u620F\u8BBE\u7F6E_A.png\u0022  clickimg=\u0022\u6E38\u620F\u8BBE\u7F6E_B.png\u0022  enterimg=\u0022\u6E38\u620F\u8BBE\u7F6E_B.png\u0022\u2026",
+          "[\u8DF3\u8F6C] storage=title_screen.ks#*config"
+        ]
+      },
+      {
+        "id": "ctl-175",
+        "ownerType": "resources/app/data/scenario/title_screen.ks",
+        "member": "[button]",
+        "kind": "button",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.75,
+        "suggestedAction": "include",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/title_screen.ks:29",
+          "[\u6807\u7B7E] [button  storage=\u0022title_screen.ks\u0022  target=\u0022*exit\u0022  graphic=\u0022\u9000\u51FA\u6E38\u620F_A.png\u0022  clickimg=\u0022\u9000\u51FA\u6E38\u620F_B.png\u0022  enterimg=\u0022\u9000\u51FA\u6E38\u620F_B.png\u0022  \u2026",
+          "[\u8DF3\u8F6C] storage=title_screen.ks#*exit"
+        ]
+      },
+      {
+        "id": "ctl-176",
+        "ownerType": "resources/app/data/scenario/title_screen.ks",
+        "member": "[cm]",
+        "kind": "choice",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.55,
+        "suggestedAction": "review",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/title_screen.ks:35",
+          "[\u6807\u7B7E] [cm  ]"
+        ]
+      },
+      {
+        "id": "ctl-177",
+        "ownerType": "resources/app/data/scenario/title_screen.ks",
+        "member": "[cm]",
+        "kind": "choice",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.55,
+        "suggestedAction": "review",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/title_screen.ks:41",
+          "[\u6807\u7B7E] [cm  ]"
+        ]
+      },
+      {
+        "id": "ctl-178",
+        "ownerType": "resources/app/data/scenario/title_screen.ks",
+        "member": "[cm]",
+        "kind": "choice",
+        "labelSource": "none",
+        "handlers": [],
+        "confidence": 0.55,
+        "suggestedAction": "review",
+        "evidence": [
+          "[\u6587\u4EF6] resources/app/data/scenario/title_screen.ks:49",
+          "[\u6807\u7B7E] [cm  ]"
+        ]
+      }
+    ],
+    "bindings": [
+      {
+        "from": "ctl-001",
+        "to": "BChoice_0701.ks#*Bchoice_0701_1",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 BChoice_0701.ks#*Bchoice_0701_1\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-002",
+        "to": "BChoice_0701.ks#*Bchoice_0701_2",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 BChoice_0701.ks#*Bchoice_0701_2\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-003",
+        "to": "BChoice_0701.ks#*Bchoice_07HE",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 BChoice_0701.ks#*Bchoice_07HE\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-004",
+        "to": "BChoice_0701.ks#*Bchoice_07BE2",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 BChoice_0701.ks#*Bchoice_07BE2\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-005",
+        "to": "BChoice_0701.ks#*Bchoice_07BE3",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 BChoice_0701.ks#*Bchoice_07BE3\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-006",
+        "to": "BChoice_0703.ks#*BChoice_0703",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 BChoice_0703.ks#*BChoice_0703\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-007",
+        "to": "BE_B06.ks#*BE_B06",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 BE_B06.ks#*BE_B06\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-008",
+        "to": "BChoice_0703.ks#*Continue_01",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 BChoice_0703.ks#*Continue_01\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-009",
+        "to": "BE_B08.ks#*Continue_03",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 BE_B08.ks#*Continue_03\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-010",
+        "to": "BE_N03.ks#*BE_N03_C01",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 BE_N03.ks#*BE_N03_C01\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-011",
+        "to": "BE_N03.ks#*BE_N03_C02",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 BE_N03.ks#*BE_N03_C02\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-012",
+        "to": "BE_N03.ks#*BE_N03_C03",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 BE_N03.ks#*BE_N03_C03\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-013",
+        "to": "BChoice_07.ks#*Bchoice_07",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 BChoice_07.ks#*Bchoice_07\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-014",
+        "to": "NChoice_07.ks#*NChoice_07",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 NChoice_07.ks#*NChoice_07\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-015",
+        "to": "NE_G05.ks#*NE_G05_",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 NE_G05.ks#*NE_G05_\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-016",
+        "to": "HE_B07.ks#*continue_02",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 HE_B07.ks#*continue_02\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-017",
+        "to": "HE_B07.ks#*continue_02",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 HE_B07.ks#*continue_02\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-018",
+        "to": "HE_B07.ks#*continue_02",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 HE_B07.ks#*continue_02\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-019",
+        "to": "Map_02.ks#*choice_02_1",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 Map_02.ks#*choice_02_1\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-020",
+        "to": "Map_02.ks#*choice_02_2",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 Map_02.ks#*choice_02_2\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-021",
+        "to": "Map_03.ks#*choice_03_1",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 Map_03.ks#*choice_03_1\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-022",
+        "to": "Map_03.ks#*choice_03_2",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 Map_03.ks#*choice_03_2\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-023",
+        "to": "Map_03.ks#*choice_04_1",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 Map_03.ks#*choice_04_1\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-024",
+        "to": "Map_03.ks#*choice_04_2",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 Map_03.ks#*choice_04_2\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-025",
+        "to": "Map_03.ks#*choice_04_3",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 Map_03.ks#*choice_04_3\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-026",
+        "to": "Map_04.ks#*choice_05_1",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 Map_04.ks#*choice_05_1\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-027",
+        "to": "Map_04.ks#*choice_05_2",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 Map_04.ks#*choice_05_2\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-028",
+        "to": "Map_04.ks#*choice_05_3",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 Map_04.ks#*choice_05_3\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-029",
+        "to": "Map_05.ks#*map_05_1",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 Map_05.ks#*map_05_1\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-030",
+        "to": "Map_05.ks#*map_05_2",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 Map_05.ks#*map_05_2\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-031",
+        "to": "Map_05.ks#*map_05_3",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 Map_05.ks#*map_05_3\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-032",
+        "to": "BE_G01.ks#*BE_G01",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 BE_G01.ks#*BE_G01\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-033",
+        "to": "Choice_06.ks#*choice_06_continue",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 Choice_06.ks#*choice_06_continue\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-034",
+        "to": "BE_N02.ks#*BE_N02",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 BE_N02.ks#*BE_N02\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-035",
+        "to": "BE_N03.ks#*BE_N03",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 BE_N03.ks#*BE_N03\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-036",
+        "to": "NChoice_0702.ks#*NChoice_07_01",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 NChoice_0702.ks#*NChoice_07_01\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-037",
+        "to": "NChoice_0702.ks#*NChoice_07_02",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 NChoice_0702.ks#*NChoice_07_02\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-038",
+        "to": "HE_N04.ks#*HE_N04",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 HE_N04.ks#*HE_N04\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-039",
+        "to": "NChioce_0703.ks#*BE_NChoice01",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 NChioce_0703.ks#*BE_NChoice01\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-040",
+        "to": "home_scene.ks#*home1",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 home_scene.ks#*home1\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-041",
+        "to": "oirann_scene.ks#*oirann_01",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 oirann_scene.ks#*oirann_01\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-044",
+        "to": "*backtitle",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *backtitle\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-052",
+        "to": "*backtitle",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *backtitle\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-053",
+        "to": "*vol_bgm_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_bgm_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-054",
+        "to": "*vol_bgm_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_bgm_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-055",
+        "to": "*vol_bgm_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_bgm_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-056",
+        "to": "*vol_bgm_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_bgm_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-057",
+        "to": "*vol_bgm_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_bgm_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-058",
+        "to": "*vol_bgm_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_bgm_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-059",
+        "to": "*vol_bgm_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_bgm_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-060",
+        "to": "*vol_bgm_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_bgm_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-061",
+        "to": "*vol_bgm_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_bgm_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-062",
+        "to": "*vol_bgm_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_bgm_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-063",
+        "to": "*vol_bgm_mute",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_bgm_mute\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-064",
+        "to": "*vol_se_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_se_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-065",
+        "to": "*vol_se_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_se_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-066",
+        "to": "*vol_se_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_se_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-067",
+        "to": "*vol_se_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_se_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-068",
+        "to": "*vol_se_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_se_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-069",
+        "to": "*vol_se_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_se_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-070",
+        "to": "*vol_se_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_se_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-071",
+        "to": "*vol_se_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_se_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-072",
+        "to": "*vol_se_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_se_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-073",
+        "to": "*vol_se_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_se_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-074",
+        "to": "*vol_se_mute",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_se_mute\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-075",
+        "to": "*ch_speed_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *ch_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-076",
+        "to": "*ch_speed_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *ch_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-077",
+        "to": "*ch_speed_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *ch_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-078",
+        "to": "*ch_speed_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *ch_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-079",
+        "to": "*ch_speed_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *ch_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-080",
+        "to": "*ch_speed_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *ch_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-081",
+        "to": "*ch_speed_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *ch_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-082",
+        "to": "*ch_speed_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *ch_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-083",
+        "to": "*ch_speed_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *ch_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-084",
+        "to": "*ch_speed_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *ch_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-085",
+        "to": "*auto_speed_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *auto_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-086",
+        "to": "*auto_speed_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *auto_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-087",
+        "to": "*auto_speed_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *auto_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-088",
+        "to": "*auto_speed_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *auto_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-089",
+        "to": "*auto_speed_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *auto_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-090",
+        "to": "*auto_speed_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *auto_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-091",
+        "to": "*auto_speed_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *auto_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-092",
+        "to": "*auto_speed_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *auto_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-093",
+        "to": "*auto_speed_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *auto_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-094",
+        "to": "*auto_speed_change",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *auto_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-095",
+        "to": "*skip_off",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *skip_off\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-096",
+        "to": "*skip_on",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *skip_on\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-097",
+        "to": "*screen_full",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *screen_full\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-098",
+        "to": "*screen_window",
+        "kind": "jump",
+        "confidence": 0.8,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *screen_window\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-101",
+        "to": "*backtitle",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *backtitle\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-102",
+        "to": "*vol_bgm_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_bgm_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-103",
+        "to": "*vol_bgm_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_bgm_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-104",
+        "to": "*vol_bgm_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_bgm_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-105",
+        "to": "*vol_bgm_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_bgm_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-106",
+        "to": "*vol_bgm_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_bgm_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-107",
+        "to": "*vol_bgm_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_bgm_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-108",
+        "to": "*vol_bgm_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_bgm_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-109",
+        "to": "*vol_bgm_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_bgm_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-110",
+        "to": "*vol_bgm_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_bgm_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-111",
+        "to": "*vol_bgm_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_bgm_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-112",
+        "to": "*vol_bgm_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_bgm_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-113",
+        "to": "*vol_se_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_se_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-114",
+        "to": "*vol_se_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_se_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-115",
+        "to": "*vol_se_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_se_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-116",
+        "to": "*vol_se_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_se_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-117",
+        "to": "*vol_se_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_se_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-118",
+        "to": "*vol_se_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_se_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-119",
+        "to": "*vol_se_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_se_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-120",
+        "to": "*vol_se_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_se_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-121",
+        "to": "*vol_se_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_se_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-122",
+        "to": "*vol_se_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_se_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-123",
+        "to": "*vol_se_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *vol_se_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-124",
+        "to": "*ch_speed_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *ch_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-125",
+        "to": "*ch_speed_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *ch_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-126",
+        "to": "*ch_speed_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *ch_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-127",
+        "to": "*ch_speed_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *ch_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-128",
+        "to": "*ch_speed_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *ch_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-129",
+        "to": "*ch_speed_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *ch_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-130",
+        "to": "*ch_speed_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *ch_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-131",
+        "to": "*ch_speed_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *ch_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-132",
+        "to": "*ch_speed_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *ch_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-133",
+        "to": "*ch_speed_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *ch_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-134",
+        "to": "*auto_speed_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *auto_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-135",
+        "to": "*auto_speed_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *auto_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-136",
+        "to": "*auto_speed_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *auto_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-137",
+        "to": "*auto_speed_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *auto_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-138",
+        "to": "*auto_speed_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *auto_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-139",
+        "to": "*auto_speed_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *auto_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-140",
+        "to": "*auto_speed_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *auto_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-141",
+        "to": "*auto_speed_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *auto_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-142",
+        "to": "*auto_speed_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *auto_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-143",
+        "to": "*auto_speed_change",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *auto_speed_change\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-144",
+        "to": "*skip_off",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *skip_off\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-145",
+        "to": "*skip_on",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 *skip_on\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-147",
+        "to": "oirann_scene.ks#*choice_01_1",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 oirann_scene.ks#*choice_01_1\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-148",
+        "to": "oirann_scene.ks#*choice_01_2",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 oirann_scene.ks#*choice_01_2\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-149",
+        "to": "oirann_scene.ks#*choice_01_3",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 oirann_scene.ks#*choice_01_3\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-150",
+        "to": "Map_02.ks#*home2",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 Map_02.ks#*home2\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-152",
+        "to": "home_scene.ks#*home1",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 home_scene.ks#*home1\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-153",
+        "to": "oirann_scene.ks#*oirann_01",
+        "kind": "jump",
+        "confidence": 0.85,
+        "note": "[glink] \u2192 \u8DF3\u8F6C\u76EE\u6807 oirann_scene.ks#*oirann_01\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-154",
+        "to": "system/master_cg.ks#\u0026mp.target",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 system/master_cg.ks#\u0026mp.target\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-155",
+        "to": "\u0026mp.storage#\u0026mp.target",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 \u0026mp.storage#\u0026mp.target\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-168",
+        "to": "cg.ks#*no_image",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 cg.ks#*no_image\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-170",
+        "to": "replay.ks#*no_image",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 replay.ks#*no_image\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-171",
+        "to": "title_screen.ks#*start",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 title_screen.ks#*start\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-172",
+        "to": "title_screen.ks#*load",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 title_screen.ks#*load\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-173",
+        "to": "title_screen.ks#*cg",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 title_screen.ks#*cg\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-174",
+        "to": "title_screen.ks#*config",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 title_screen.ks#*config\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      },
+      {
+        "from": "ctl-175",
+        "to": "title_screen.ks#*exit",
+        "kind": "jump",
+        "confidence": 0.75,
+        "note": "[button] \u2192 \u8DF3\u8F6C\u76EE\u6807 title_screen.ks#*exit\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\u53C2\u6570\uFF09"
+      }
+    ],
+    "navigation": [
+      {
+        "controlId": "ctl-001",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u5357\u590F\u7684\u623F\u95F4\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-002",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u767D\u7684\u623F\u95F4\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-003",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u5173\u4E8E\u559C\u6B22\u7684\u4EBA\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-004",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u5173\u4E8E\u767D\u7684\u8FC7\u53BB\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-005",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u5173\u4E8E\u672A\u6765\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-006",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u4E0D\u63A5\u53D7\u63D0\u8BAE\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-007",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u63A5\u53D7\u63D0\u8BAE\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-008",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u53BB\u89C1\u767D\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-009",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u62C6\u5F00\u4FE1\u4EF6\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-010",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u770B\u4E66\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-011",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u542C\u4E0B\u4EBA\u4EEC\u804A\u5929\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-012",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u4EC0\u4E48\u4E5F\u4E0D\u505A\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-013",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u62DC\u6258\u767D\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-014",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u62DC\u6258\u5357\u590F\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-015",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u56DE\u5BB6\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-016",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u7838\u5F00\u95E8\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-017",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u7838\u5F00\u95E8\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-018",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u7838\u5F00\u95E8\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-019",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u53EB\u4F4F\u5357\u590F\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-020",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u4EC0\u4E48\u4E5F\u4E0D\u505A\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-021",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u6536\u4E0B\u8FD9\u7B14\u94B1\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-022",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u4E0D\u6536\u8FD9\u7B14\u94B1\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-023",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u7ED9\u4ED6\u770B\u5929\u6587\u955C\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-024",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u804A\u6700\u8FD1\u7684\u7535\u5F71\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-025",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u804A\u804A\u7406\u60F3\u578B\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-026",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u63D0\u53CA\u94C3\u6728\u592A\u90CE\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-027",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u63D0\u53CA\u5C0F\u5DDD\u77B3\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-028",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u63D0\u53CA\u5931\u8E2A\u4E8B\u4EF6\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-029",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u5357\u590F\u7684\u623F\u95F4\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-030",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u767D\u7684\u623F\u95F4\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-031",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u56DE\u5BB6\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-032",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u542C\u5357\u590F\u7684\u8BDD\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-033",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u548C\u5357\u590F\u4E00\u8D77\u627E\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-034",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u5165\u4F0D\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-035",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u5165\u8D58\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-036",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u6C89\u9ED8\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-037",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u56DE\u5E94\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-038",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u7B54\u5E94\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-039",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u4E0D\u79BB\u5F00\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-040",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u56DE\u5BB6\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-041",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u65B0\u559C\u697C\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-147",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u8C08\u8BBA\u65E5\u5E38\u751F\u6D3B\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-148",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u8C08\u8BBA\u8BD7\u8BCD\u6B4C\u8D4B\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-149",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u8C08\u8BBA\u8272\u8272\u7684\u4E8B\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-150",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u56DE\u5BB6\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-152",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u56DE\u5BB6\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-153",
+        "suggest": "include",
+        "confidence": 0.85,
+        "reason": "link \u63A7\u4EF6\uFF1A\u65B0\u559C\u697C\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-045",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022 enterimg=\u0022\u0026tf.btn_next_img\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-046",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022 enterimg=\u0022\u0026tf.btn_prev_img\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-047",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022 enterimg=\u0022\u0026tf.btn_next_img\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-048",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022 enterimg=\u0022\u0026tf.btn_prev_img\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-053",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-054",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-055",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-056",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-057",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-058",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-059",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-060",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-061",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-062",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022 y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-063",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022]\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-064",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-065",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-066",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-067",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-068",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-069",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-070",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-071",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-072",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-073",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022 y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-074",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022]\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-075",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-076",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-077",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-078",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-079",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-080",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-081",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-082",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-083",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-084",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022 y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-085",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-086",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-087",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-088",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-089",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-090",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-091",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-092",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-093",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022  y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-094",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022 y=\u0022\u0026tf.gauge_posy\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-095",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022 y=\u0022\u0026tf.skip_posy\u0022]\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-096",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022 y=\u0022\u0026tf.skip_posy\u0022]\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-097",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022 y=\u0022\u0026tf.screen_posy\u0022]\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-098",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022 y=\u0022\u0026tf.screen_posy\u0022]\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-167",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1Ax=\u0026mp.x y=\u0026mp.y width=\u0026mp.width height=\u0026mp.height preexp=\u0022mp.graphic\u0022 exp=\u0022tf.selected_cg_image = preexp\u0022 storage=\u0022cg.ks\u0022 target=\u0022*clickcg\u0022 folder=\u0022bgimage\u0022 ]\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-169",
+        "suggest": "include",
+        "confidence": 0.8,
+        "reason": "button \u63A7\u4EF6\uFF1A\u0022 exp=\u0022tf.selected_replay_obj = preexp\u0022 storage=\u0022replay.ks\u0022 target=\u0022*clickcg\u0022 folder=\u0022bgimage\u0022 ]\uFF08\u9759\u6001\u89E3\u6790 .ks \u6807\u7B7E\uFF09"
+      },
+      {
+        "controlId": "ctl-044",
+        "suggest": "include",
+        "confidence": 0.75,
+        "reason": "button \u63A7\u4EF6\u65E0\u6587\u672C\u6807\u7B7E\uFF08[button]\uFF0C\u6807\u7B7E\u53EF\u80FD\u6765\u81EA\u56FE\u7247/\u53D8\u91CF\uFF09\uFF0C\u9700\u4EBA\u5DE5\u8865\u6807\u7B7E\u8BC4\u4F30"
+      }
+    ],
+    "notes": [
+      "\u5BFC\u822A\u5019\u9009\u622A\u65AD\u4E3A\u524D 100 \u6761\uFF08\u6309\u7F6E\u4FE1\u5EA6\u6392\u5E8F\uFF09\u3002",
+      "\u9759\u6001\u542F\u53D1\u5F0F\uFF1A\u53EA\u626B .ks \u6807\u7B7E\u4E0E\u53C2\u6570\uFF1B\u52A8\u6001\u6587\u5B57\uFF08\u53D8\u91CF\u3001[if] \u5206\u652F\u3001[eval] \u751F\u6210\u94FE\u63A5\uFF09\u4E0D\u5C55\u5F00\uFF0C\u6807\u7B7E\u53EF\u80FD\u6765\u81EA\u8FD0\u884C\u65F6\u53D8\u91CF\uFF0C\u9700\u4EBA\u5DE5\u590D\u6838\u3002",
+      "\u63A7\u4EF6 Kind=choice \u76EE\u524D\u628A [cm] \u6309\u4EFB\u52A1\u5B9A\u4E49\u5F52\u4E3A\u9009\u9879\uFF0C\u4F46\u771F\u5B9E\u6837\u672C\u91CC [cm] \u5E38\u662F\u201C\u70B9\u51FB\u7B49\u5F85/\u7FFB\u9875\u201D\u6807\u8BB0\uFF08\u4E0D\u662F\u9009\u9879\uFF09\uFF0C\u56E0\u6B64 [cm] \u4EC5\u7ED9 review \u5EFA\u8BAE\uFF0C\u4E0D\u76F4\u63A5\u7EB3\u5165\u5BFC\u822A\u3002",
+      "\u672C\u62A5\u544A\u53EA\u7ED9\u5019\u9009\u4E0E\u7F6E\u4FE1\u5EA6\uFF0C\u4E0D\u4FEE\u6539\u6E38\u620F\uFF1B\u5BFC\u822A\u662F\u5426\u771F\u7684\u53EF\u8BFB\u9700\u751F\u6210\u8865\u4E01\u540E\u771F\u673A\u9A8C\u8BC1\u3002"
+    ]
+  },
+  "keyboard": {
+    "bindings": [
+      {
+        "key": "Enter",
+        "action": "next",
+        "source": "keyconfig",
+        "evidencePath": "resources/app/data/system/KeyConfig.js",
+        "confidence": 0.8,
+        "note": "KeyConfig \u952E\u4F4D\u6620\u5C04\uFF1AkeyCode 13 \u2192 \u0027next\u0027\uFF08Tyrano \u8BED\u4E49\u52A8\u4F5C\uFF09"
+      },
+      {
+        "key": "Ctrl",
+        "action": "skip",
+        "source": "keyconfig",
+        "evidencePath": "resources/app/data/system/KeyConfig.js",
+        "confidence": 0.8,
+        "note": "KeyConfig \u952E\u4F4D\u6620\u5C04\uFF1AkeyCode 17 \u2192 \u0027skip\u0027\uFF08Tyrano \u8BED\u4E49\u52A8\u4F5C\uFF09"
+      },
+      {
+        "key": "Space",
+        "action": "hidemessage",
+        "source": "keyconfig",
+        "evidencePath": "resources/app/data/system/KeyConfig.js",
+        "confidence": 0.8,
+        "note": "KeyConfig \u952E\u4F4D\u6620\u5C04\uFF1AkeyCode 32 \u2192 \u0027hidemessage\u0027\uFF08Tyrano \u8BED\u4E49\u52A8\u4F5C\uFF09"
+      },
+      {
+        "key": "Meta",
+        "action": "skip",
+        "source": "keyconfig",
+        "evidencePath": "resources/app/data/system/KeyConfig.js",
+        "confidence": 0.8,
+        "note": "KeyConfig \u952E\u4F4D\u6620\u5C04\uFF1AkeyCode 91 \u2192 \u0027skip\u0027\uFF08Tyrano \u8BED\u4E49\u52A8\u4F5C\uFF09"
+      }
+    ],
+    "occupiedKeys": [
+      "Ctrl",
+      "Enter",
+      "Meta",
+      "Space"
+    ],
+    "engineDefaults": [
+      "\u65B9\u5411\u952E \u2191\u2193\u2190\u2192\uFF08\u9009\u9879/\u83DC\u5355\u5BFC\u822A\uFF1BTyranoScript \u9ED8\u8BA4\uFF09",
+      "Enter\uFF08\u7EE7\u7EED/\u786E\u8BA4\uFF1BTyranoScript \u9ED8\u8BA4\uFF09",
+      "Space\uFF08\u9690\u85CF\u6D88\u606F\u6846/\u7EE7\u7EED\uFF1BTyranoScript \u9ED8\u8BA4\uFF09",
+      "Ctrl\uFF08\u6309\u4F4F\u8DF3\u8FC7\uFF1BTyranoScript \u9ED8\u8BA4\uFF09",
+      "Esc\uFF08\u53D6\u6D88/\u6253\u5F00\u83DC\u5355\uFF1BTyranoScript \u9ED8\u8BA4\uFF09",
+      "PageUp / PageDown\uFF08\u5386\u53F2/\u7FFB\u9875\uFF1BTyranoScript \u9ED8\u8BA4\uFF09"
+    ],
+    "unscannable": [],
+    "keyboardOnlyEvidence": false,
+    "notes": [
+      "resources/app/data/system/KeyConfig.js \u8FD8\u5B9A\u4E49\u4E86\u9F20\u6807\u6620\u5C04\uFF08right\u2192hidemessage\u3001center\u2192menu\u3001wheel_up\u2192backlog\u3001wheel_down\u2192next\uFF09\uFF1B\u672C\u62A5\u544A\u53EA\u7EDF\u8BA1\u952E\u76D8\u5360\u7528\u3002",
+      "EngineDefaults \u662F TyranoScript \u5F15\u64CE\u9ED8\u8BA4\u952E\u4F4D\uFF08\u53EF\u88AB KeyConfig.tjs / KeyConfig.js \u8986\u76D6\uFF09\uFF1B\u5177\u4F53\u4EE5 Bindings \u7684 keyconfig \u6761\u76EE\u4E3A\u51C6\u3002",
+      "\u626B\u63CF\u4E86 68 \u4E2A .ks\uFF0C\u6CA1\u6709\u53D1\u73B0 [key] \u6807\u7B7E\uFF08\u591A\u6570 Tyrano \u6E38\u620F\u4E0D\u5199\u8BE5\u6807\u7B7E\uFF0C\u952E\u4F4D\u6765\u81EA KeyConfig\uFF09\u3002",
+      "\u9759\u6001\u53EA\u8BFB Tyrano \u811A\u672C\uFF1A\u52A0\u5BC6/\u6253\u5305\u8D44\u6E90\u3001\u8FD0\u884C\u65F6\u6539\u952E\u3001\u9F20\u6807/\u624B\u52BF\u6620\u5C04\u3001\u624B\u67C4\u4E0E\u8F93\u5165\u6CD5\u5C42\u4E0D\u5728\u952E\u76D8\u7EDF\u8BA1\u5185\uFF0C\u9700\u771F\u673A\u786E\u8BA4\u3002",
+      "KeyConfig.js \u7684 mouse/gesture \u6BB5\u662F\u9F20\u6807/\u89E6\u5C4F\u6620\u5C04\uFF0C\u4E0D\u662F\u952E\u76D8\u5360\u7528\uFF1B\u4EC5\u5F53\u5B58\u5728\u65F6\u8BB0\u5165 Notes \u4F9B\u53C2\u8003\u3002",
+      "KeyboardOnlyEvidence=false\uFF1A\u6CA1\u6709\u627E\u5230\u201C\u4EC5\u952E\u76D8\u53EF\u5B8C\u6210\u5168\u90E8\u64CD\u4F5C\u201D\u7684\u660E\u786E\u8BC1\u636E\uFF0C\u4E0D\u5BA3\u79F0\u952E\u76D8\u53EF\u73A9\u3002"
+    ]
+  },
+  "risks": [
+    {
+      "id": "R-TS-01",
+      "severity": "high",
+      "description": "\u6E38\u620F\u76EE\u5F55\u91CC\u6CA1\u6709 index.html\uFF1A\u6CE8\u5165\u811A\u672C\u6CA1\u6709\u843D\u70B9\uFF0Cinstall \u4F1A\u62D2\u7EDD\u6267\u884C\u3002",
+      "mitigation": "\u786E\u8BA4 --game \u6307\u5411 TyranoScript \u6E38\u620F\u6839\u76EE\u5F55\uFF08index.html \u4E0E data/ \u540C\u7EA7\uFF09\u3002"
+    },
+    {
+      "id": "R-TS-02",
+      "severity": "medium",
+      "description": "\u6E38\u620F\u53EF\u80FD\u5E26\u5176\u5B83\u8865\u4E01\u6216\u52A0\u5BC6\u63D2\u4EF6\uFF0C\u6539\u5199 index.html \u524D\u9700\u8981\u4EBA\u5DE5\u786E\u8BA4\uFF08install \u4F1A\u5148\u5907\u4EFD\u539F\u6587\u4EF6\uFF09\u3002",
+      "mitigation": "install \u540E\u7528 forge verify --rollback \u9A8C\u8BC1\u53EF\u56DE\u6EDA\uFF1B\u51B2\u7A81\u65F6\u52A0 --force \u524D\u5148\u770B\u5907\u4EFD\u3002"
+    },
+    {
+      "id": "R-TS-03",
+      "severity": "medium",
+      "description": "\u771F\u673A\u6717\u8BFB\u672A\u9A8C\u8BC1\uFF1ATyranoScript \u6CA1\u6709\u672C\u673A\u6837\u672C\uFF0C\u94A9\u5B50\u4E0E aria-live \u64AD\u62A5\u53EA\u5728\u5408\u6210\u5939\u5177\u4E0A\u9A8C\u8BC1\u3002",
+      "mitigation": "\u5728\u76EE\u6807\u6E38\u620F\u4E0A\u542F\u52A8\u5E76\u751F\u6210 gala11y-speech.log\uFF1B\u7528 forge verify --speech-log \u6838\u5BF9\u3002"
+    }
+  ],
+  "unverified": [
+    "\u672A\u542F\u52A8\u6E38\u620F\uFF1A\u94A9\u5B50\u662F\u5426\u6302\u4E0A\u3001\u5C4F\u5E55\u9605\u8BFB\u5668\u662F\u5426\u8BFB\u51FA aria-live \u5185\u5BB9\u672A\u9A8C\u8BC1\uFF08\u9700\u771F\u673A \u002B gala11y-speech.log\uFF09\u3002",
+    "TyranoScript \u6CA1\u6709\u9759\u6001\u7248\u672C\u6587\u4EF6\uFF1Aengine.version=null\uFF08\u4E0D\u7F16\u9020\uFF09\u3002",
+    "\u7F3A\u5C11 index.html\uFF1A\u6CE8\u5165\u65B9\u6848\u9700\u4EBA\u5DE5\u786E\u8BA4\u540E\u624D\u53EF\u80FD\u5B89\u88C5\u3002"
+  ]
+}

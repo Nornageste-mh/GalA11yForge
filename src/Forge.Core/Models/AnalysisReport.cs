@@ -19,8 +19,12 @@ public sealed class AnalysisReport
     /// </summary>
     public ControlSurfaceReport ControlSurface { get; set; } = new();
 
+    /// <summary>静态分析得到的键盘占用面（跨引擎；无法静态读取的来源进 Unscannable）。</summary>
+    public KeyboardSurfaceReport Keyboard { get; set; } = new();
+
     public List<RiskItem> Risks { get; set; } = new();
 
     /// <summary>未验证项：没有实测证据、不能当作已通过的结论。</summary>
     public List<string> Unverified { get; set; } = new();
 }
+

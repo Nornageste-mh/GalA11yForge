@@ -70,7 +70,7 @@ public sealed class A11yBriefWriterTests
         var markdown = A11yBriefWriter.BuildMarkdown(report);
 
         Assert.Contains("没有达到阈值的文本候选", markdown, StringComparison.Ordinal);
-        Assert.Contains("没有识别到 Unity UI 控件", markdown, StringComparison.Ordinal);
+        Assert.Contains("本次静态规则没有识别到控件", markdown, StringComparison.Ordinal);
         Assert.DoesNotContain("mainHook", markdown, StringComparison.Ordinal);
     }
 
@@ -108,4 +108,53 @@ public sealed class A11yBriefWriterTests
             }
         }
     }
+    [Fact]
+    public void BuildMarkdown_ContainsKeyboardOccupancyDefaultsAndUnscannable()
+    {
+        var report = SampleReport();
+        report.Keyboard.Bindings.Add(new KeyboardBinding
+        {
+            Key = "F5",
+            Action = "rewind",
+            Source = "rpy-key",
+            EvidencePath = "game/screens.rpy",
+            Confidence = 0.8,
+            Note = "游戏自定义",
+        });
+        report.Keyboard.EngineDefaults.AddRange(new[] { "Enter", "Escape", "UpArrow", "DownArrow" });
+        report.Keyboard.Unscannable.Add(new KeyboardUnscannable
+        {
+            Source = "IL2CPP 方法体",
+            Reason = "dump.cs 只有签名，没有 IL",
+            SuggestedAction = "runtime-probe",
+        });
+        report.Keyboard.RebuildOccupiedKeys();
+
+        var markdown = A11yBriefWriter.BuildMarkdown(report);
+
+        Assert.Contains("## 2.5 键盘占用", markdown, StringComparison.Ordinal);
+        Assert.Contains("F5", markdown, StringComparison.Ordinal);
+        Assert.Contains("game/screens.rpy", markdown, StringComparison.Ordinal);
+        Assert.Contains("引擎默认键", markdown, StringComparison.Ordinal);
+        Assert.Contains("IL2CPP 方法体", markdown, StringComparison.Ordinal);
+        Assert.Contains("runtime-probe", markdown, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void BuildJson_IncludesKeyboardCountsAndReport()
+    {
+        var report = SampleReport();
+        report.Keyboard.Bindings.Add(new KeyboardBinding { Key = "Tab", Action = "menu", Source = "js-keymap", Confidence = 0.85 });
+        report.Keyboard.EngineDefaults.Add("Enter");
+        report.Keyboard.RebuildOccupiedKeys();
+
+        using var document = JsonDocument.Parse(A11yBriefWriter.BuildJson(report));
+        var root = document.RootElement;
+
+        Assert.Equal(1, root.GetProperty("summary").GetProperty("keyboardBindings").GetInt32());
+        Assert.Equal(1, root.GetProperty("summary").GetProperty("occupiedKeys").GetInt32());
+        Assert.Equal("Tab", root.GetProperty("keyboard").GetProperty("occupiedKeys")[0].GetString());
+        Assert.Equal(1, root.GetProperty("keyboard").GetProperty("bindings").GetArrayLength());
+    }
 }
+

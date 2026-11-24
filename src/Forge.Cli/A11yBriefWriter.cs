@@ -52,6 +52,9 @@ public static class A11yBriefWriter
                 review = analysis.ControlSurface.Navigation.Count(n => n.Suggest == "review"),
                 record = analysis.ControlSurface.Navigation.Count(n => n.Suggest == "record"),
                 bindings = analysis.ControlSurface.Bindings.Count,
+                keyboardBindings = analysis.Keyboard.Bindings.Count,
+                occupiedKeys = analysis.Keyboard.OccupiedKeys.Count,
+                keyboardUnscannable = analysis.Keyboard.Unscannable.Count,
             },
             textCandidates = analysis.Candidates.Select(candidate => new
             {
@@ -66,6 +69,7 @@ public static class A11yBriefWriter
                 note = ExplainCandidate(candidate),
             }),
             controlSurface = analysis.ControlSurface,
+            keyboard = analysis.Keyboard,
             nextSteps = BuildNextSteps(analysis),
         };
 
@@ -95,6 +99,7 @@ public static class A11yBriefWriter
         builder.AppendLine();
         builder.AppendLine($"- 正文候选：{analysis.Candidates.Count} 个（高 {high} / 中 {medium} / 低 {low}）。");
         builder.AppendLine($"- 控件面：{surface.Controls.Count} 个控件、{surface.Bindings.Count} 条绑定；导航建议 include {include} / review {review}。");
+        builder.AppendLine($"- 键盘占用：{analysis.Keyboard.Bindings.Count} 条绑定 / {analysis.Keyboard.OccupiedKeys.Count} 个键；静态不可读 {analysis.Keyboard.Unscannable.Count} 处（需要运行期探测）。");
         builder.AppendLine($"- 首选正文入口：{DescribeTopEntry(analysis)}。");
         builder.AppendLine($"- 先做：{DescribeFirstAction(analysis)}");
         foreach (var step in BuildNextSteps(analysis))
@@ -106,6 +111,7 @@ public static class A11yBriefWriter
 
         AppendTextSection(builder, analysis);
         AppendControlSection(builder, analysis);
+        AppendKeyboardSection(builder, analysis);
         AppendNavigationSection(builder, analysis);
         AppendNextStepsSection(builder, analysis);
         AppendBoundarySection(builder, analysis);
@@ -157,7 +163,7 @@ public static class A11yBriefWriter
         builder.AppendLine();
         if (surface.Controls.Count == 0)
         {
-            builder.AppendLine("没有识别到 Unity UI 控件字段。可能该游戏用自定义输入/原生 GUI/IMGUI，或 UI 在加密程序集里；");
+            builder.AppendLine("本次静态规则没有识别到控件。可能是自定义输入/原生 GUI/IMGUI、控件由脚本动态生成，或 UI 在加密程序集里；");
             builder.AppendLine("这不能证明游戏没有按钮，只说明本规则没找到。");
             builder.AppendLine();
             return;
@@ -205,6 +211,63 @@ public static class A11yBriefWriter
         }
     }
 
+    private static void AppendKeyboardSection(StringBuilder builder, AnalysisReport analysis)
+    {
+        var keyboard = analysis.Keyboard;
+        builder.AppendLine("## 2.5 键盘占用：游戏已经绑定了哪些键");
+        builder.AppendLine();
+        if (keyboard.Bindings.Count == 0)
+        {
+            builder.AppendLine("没有从静态来源读到键盘绑定。可能是引擎默认键位、输入层在原生 exe/加密脚本里，或游戏只用鼠标/手柄；");
+            builder.AppendLine("这不能证明游戏没有键盘操作，只说明本规则没找到；热键选择请按 EngineDefaults 避让，并在真机确认。");
+            builder.AppendLine();
+        }
+        else
+        {
+            builder.AppendLine("| 键 | 动作 | 来源 | 证据 | 置信度 | 说明 |");
+            builder.AppendLine("|---|---|---|---|---|---|");
+            foreach (var binding in keyboard.Bindings.Take(40))
+            {
+                builder.AppendLine(
+                    $"| {binding.Key} | {binding.Action} | {binding.Source} | " +
+                    $"{(binding.EvidencePath is null ? "（无）" : Truncate(binding.EvidencePath, 60))} | " +
+                    $"{binding.Confidence:F2} | {binding.Note} |");
+            }
+
+            builder.AppendLine();
+            builder.AppendLine("占用键：" + string.Join("、", keyboard.OccupiedKeys.Take(80)));
+            builder.AppendLine();
+        }
+
+        if (keyboard.EngineDefaults.Count > 0)
+        {
+            builder.AppendLine("引擎默认键（可被游戏覆盖，选热键时也建议避开）：" + string.Join("、", keyboard.EngineDefaults));
+            builder.AppendLine();
+        }
+
+        if (keyboard.Unscannable.Count > 0)
+        {
+            builder.AppendLine("### 2.5.1 静态不可读（需运行期探测或人工确认）");
+            builder.AppendLine();
+            foreach (var item in keyboard.Unscannable)
+            {
+                builder.AppendLine($"- {item.Source}：{item.Reason}；建议：{item.SuggestedAction}");
+            }
+
+            builder.AppendLine();
+        }
+
+        if (keyboard.Notes.Count > 0)
+        {
+            builder.AppendLine("边界：");
+            foreach (var note in keyboard.Notes)
+            {
+                builder.AppendLine("- " + note);
+            }
+
+            builder.AppendLine();
+        }
+    }
     private static void AppendNavigationSection(StringBuilder builder, AnalysisReport analysis)
     {
         var surface = analysis.ControlSurface;
@@ -495,3 +558,4 @@ public static class A11yBriefWriter
     private static string EscapeJson(string value)
         => value.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal);
 }
+

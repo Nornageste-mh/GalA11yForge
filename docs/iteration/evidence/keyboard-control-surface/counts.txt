@@ -1,0 +1,8 @@
+# keyboard/control surface real-sample counts (round15, 2026-11-25, read-only)
+
+sample,engine,keyboard_bindings,occupied_keys,engine_defaults,unscannable,controls,control_bindings,navigation_include
+ddlc,renpy 6.99.12.4.2187,0,0,10,1,26,44,26
+tyrano,tyranoscript 5.00,4,4 (Ctrl/Enter/Meta/Space),6,0,178,149,100
+unity,unity_mono 6000.0.49f1,1,1 (Escape),0,1,24,84,15
+
+full test: 1481/1481 pass

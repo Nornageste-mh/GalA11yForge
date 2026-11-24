@@ -16,6 +16,9 @@ internal sealed class UnityMonoScanner
     public const int MaxMethodsPerAssembly = 250_000;
     public const int MaxInstructionsPerMethod = 100_000;
 
+    /// <summary>每个程序集最多记录多少条 IL 键盘常量，防止海量日志/热键发现页爆炸。</summary>
+    public const int MaxIlKeyHitsPerAssembly = 200;
+
     public ForgeResult<UnityMonoScanOutcome> Scan(
         UnityMonoGameLayout layout,
         string language,
@@ -459,6 +462,9 @@ internal sealed class UnityMonoScanner
                     continue;
                 }
 
+                // 键盘常量证据与文本管线无关：抓到就记，失败也不影响主扫描。
+                CaptureIlKeyHit(scan, method, instruction, callee);
+
                 var isSink = IsTextSink(callee);
                 var isTypewriter = IsTypewriterSink(callee);
                 if (!isSink && !isTypewriter)
@@ -671,6 +677,114 @@ internal sealed class UnityMonoScanner
 
         builder.Append(')');
         return builder.ToString();
+    }
+
+    /// <summary>
+    /// 记录 <c>UnityEngine.Input.GetKey/GetKeyDown/GetKeyUp(KeyCode.X)</c> 里写死的 KeyCode 常量。
+    /// 只认“前一条指令是 <c>ldc.i4</c> 常量”的静态形态；字符串重载 / 变量传参不猜。
+    /// 这是低置信度辅助证据，任何解析异常都直接跳过，不能影响文本管线扫描。
+    /// </summary>
+    private static void CaptureIlKeyHit(
+        UnityMonoAssemblyScan scan,
+        MethodDefinition method,
+        Instruction instruction,
+        MethodReference callee)
+    {
+        try
+        {
+            if (scan.IlKeyHits.Count >= MaxIlKeyHitsPerAssembly)
+            {
+                return;
+            }
+
+            if (!string.Equals(callee.DeclaringType?.FullName, "UnityEngine.Input", StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            var api = callee.Name;
+            if (api is not ("GetKey" or "GetKeyDown" or "GetKeyUp"))
+            {
+                return;
+            }
+
+            var previous = instruction.Previous;
+            while (previous is not null && previous.OpCode.Code == Code.Nop)
+            {
+                previous = previous.Previous;
+            }
+
+            if (previous is null || !TryReadInt32Constant(previous, out var rawKeyCode))
+            {
+                return;
+            }
+
+            var key = UnityKeyNames.TryDescribeKeyCode(rawKeyCode);
+            if (key is null)
+            {
+                return;
+            }
+
+            scan.IlKeyHits.Add(new UnityMonoIlKeyHit
+            {
+                Key = key,
+                RawKeyCode = rawKeyCode,
+                Api = api,
+                Caller = method.FullName,
+                TypeFullName = method.DeclaringType.FullName,
+                Offset = instruction.Offset,
+            });
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException or ArgumentException)
+        {
+            // 可选证据：个别畸形引用解析失败时放弃这一条，不阻断整次扫描。
+        }
+    }
+
+    private static bool TryReadInt32Constant(Instruction instruction, out int value)
+    {
+        switch (instruction.OpCode.Code)
+        {
+            case Code.Ldc_I4_M1:
+                value = -1;
+                return true;
+            case Code.Ldc_I4_0:
+                value = 0;
+                return true;
+            case Code.Ldc_I4_1:
+                value = 1;
+                return true;
+            case Code.Ldc_I4_2:
+                value = 2;
+                return true;
+            case Code.Ldc_I4_3:
+                value = 3;
+                return true;
+            case Code.Ldc_I4_4:
+                value = 4;
+                return true;
+            case Code.Ldc_I4_5:
+                value = 5;
+                return true;
+            case Code.Ldc_I4_6:
+                value = 6;
+                return true;
+            case Code.Ldc_I4_7:
+                value = 7;
+                return true;
+            case Code.Ldc_I4_8:
+                value = 8;
+                return true;
+            case Code.Ldc_I4_S:
+                value = unchecked((sbyte)instruction.Operand!);
+                return true;
+            case Code.Ldc_I4:
+                value = (int)instruction.Operand!;
+                return true;
+            default:
+                value = 0;
+                return false;
+        }
     }
 
     private static bool IsTextSink(MethodReference method)

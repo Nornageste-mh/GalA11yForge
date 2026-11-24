@@ -3,6 +3,8 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using GalA11yForge.Build;
+using GalA11yForge.Cli.ControlScan;
+using GalA11yForge.Cli.KeyboardScan;
 using GalA11yForge.Core;
 using GalA11yForge.Core.Abstractions;
 using GalA11yForge.Core.Models;
@@ -93,6 +95,11 @@ internal sealed class RpgMakerAdapter : IEngineAnalyzer, IPlanner, ICodeGenerato
         var coreVersion = ReadCoreVersion(corePath);
         var (gameTitle, hasEncryptionKey) = ReadSystemInfo(systemPath);
 
+        // 键盘面与控件面：静态只读 JS 源码（rpg_core 的 Input.keyMapper + 插件 keydown/addCommand），
+        // 读不到或解析不了时在报告里写 Unscannable，不猜键位/不漏报边界。
+        var keyboardSurface = RpgMakerKeyboardScan.Scan(gameDirectory, isMz);
+        var controlSurface = RpgMakerControlScan.Scan(gameDirectory, isMz);
+
         var hooks = RpgMakerHookCatalog.ForFamily(family);
         var candidates = new List<TextCandidate>(hooks.Count);
         foreach (var hook in hooks)
@@ -172,6 +179,8 @@ internal sealed class RpgMakerAdapter : IEngineAnalyzer, IPlanner, ICodeGenerato
                 Evidence = new List<string>(detection.Evidence),
             },
             Candidates = candidates,
+            Keyboard = keyboardSurface,
+            ControlSurface = controlSurface,
             Coverage = new CoverageReport
             {
                 Covered = covered,
