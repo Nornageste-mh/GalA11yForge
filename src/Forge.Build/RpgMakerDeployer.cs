@@ -800,6 +800,210 @@ public sealed class RpgMakerDeployer
         return ForgeResult<RollbackReport>.Success(report);
     }
 
+    /// <summary>
+    /// R10-P1-01：账本缺失时扫描本工具在该游戏留下的痕迹（只读，不写盘）。
+    /// 返回存在的相对路径列表；空列表表示确实没有本工具残留。
+    /// </summary>
+    public static List<string> FindResiduals(string gameDirectory, string family)
+    {
+        var residuals = new List<string>();
+        if (string.IsNullOrWhiteSpace(gameDirectory) ||
+            !Directory.Exists(gameDirectory) ||
+            !TryNormalizeFamily(family, out var normalizedFamily))
+        {
+            return residuals;
+        }
+
+        var layout = RpgMakerLayout.For(normalizedFamily);
+        if (TryResolve(gameDirectory, layout.PluginRelativePath, out var pluginFull, out _) && File.Exists(pluginFull))
+        {
+            residuals.Add(layout.PluginRelativePath);
+        }
+
+        if (TryResolve(gameDirectory, layout.PluginsRelativePath, out var pluginsFull, out _) &&
+            File.Exists(pluginsFull) &&
+            ContainsRegistration(pluginsFull))
+        {
+            residuals.Add(layout.PluginsRelativePath);
+        }
+
+        var backupRelative = layout.PluginsRelativePath + BackupSuffix;
+        if (TryResolve(gameDirectory, backupRelative, out var backupFull, out _) && File.Exists(backupFull))
+        {
+            residuals.Add(backupRelative);
+        }
+
+        return residuals;
+    }
+
+    /// <summary>
+    /// R10-P1-01：账本缺失但检测到残留时，--force 的接管回滚。
+    /// 先用 .gala11y.bak 还原被改写的 plugins.js（覆盖前另存当前文件），再删除本工具新增的插件文件；
+    /// 缺少备份时明确拒绝，不做不可恢复的改写。
+    /// </summary>
+    public static ForgeResult<RollbackReport> TakeoverResiduals(GameContext context, string family, RollbackOptions? options = null)
+    {
+        options ??= new RollbackOptions();
+        if (context is null)
+        {
+            return Failure<RollbackReport>(ForgeErrorCodes.ArgumentInvalid, "缺少游戏上下文。");
+        }
+
+        string gameDirectory;
+        try
+        {
+            gameDirectory = EnsureGameDirectory(context.GameDirectory);
+        }
+        catch (ForgePathException ex)
+        {
+            return ForgeResult<RollbackReport>.Failure(ex.Error);
+        }
+
+        if (!TryNormalizeFamily(family, out var normalizedFamily))
+        {
+            return Failure<RollbackReport>(ForgeErrorCodes.ArtifactInvalid, $"账本缺失且无法识别 RPG Maker 家族：{family}。");
+        }
+
+        var layout = RpgMakerLayout.For(normalizedFamily);
+        var report = new RollbackReport
+        {
+            GameDirectory = gameDirectory,
+            WorkspaceRoot = context.WorkspaceRoot,
+            ManifestPath = DefaultManifestPath(gameDirectory),
+        };
+
+        if (!TryResolve(gameDirectory, layout.PluginsRelativePath, out var pluginsFull, out var pluginsError))
+        {
+            return Failure<RollbackReport>(pluginsError!);
+        }
+
+        if (!TryResolve(gameDirectory, layout.PluginRelativePath, out var pluginFull, out var pluginError))
+        {
+            return Failure<RollbackReport>(pluginError!);
+        }
+
+        var backupRelative = layout.PluginsRelativePath + BackupSuffix;
+        if (!TryResolve(gameDirectory, backupRelative, out var backupFull, out var backupError))
+        {
+            return Failure<RollbackReport>(backupError!);
+        }
+
+        var pluginsExist = File.Exists(pluginsFull);
+        var registration = pluginsExist && ContainsRegistration(pluginsFull);
+        var backupExists = File.Exists(backupFull);
+
+        if (registration)
+        {
+            if (!backupExists)
+            {
+                return Failure<RollbackReport>(
+                    ForgeErrorCodes.ArtifactInvalid,
+                    $"检测到 plugins.js 里的 {PluginName} 注册项，但缺少备份 {backupRelative}，无法自动、安全地还原。",
+                    "人工删掉 plugins.js 中 GalA11y_RPGMaker 的注册条目，或从你自己的备份恢复；确认后再运行 verify --rollback。");
+            }
+
+            // 先保存当前文件，避免 --force 覆盖后无法追溯/恢复用户改动。
+            var guardRelative = layout.PluginsRelativePath + ".gala11y.before-force.bak";
+            if (!TryResolve(gameDirectory, guardRelative, out var guardFull, out var guardError))
+            {
+                return Failure<RollbackReport>(guardError!);
+            }
+
+            try
+            {
+                File.Copy(pluginsFull, guardFull, overwrite: true);
+                File.Copy(backupFull, pluginsFull, overwrite: true);
+                report.RestoredFiles.Add(layout.PluginsRelativePath);
+            }
+            catch (Exception ex) when (IsIo(ex))
+            {
+                return Failure<RollbackReport>(ForgeErrorCodes.Io, $"接管还原 plugins.js 失败：{ex.Message}", "关闭游戏/编辑器后重试。");
+            }
+        }
+        else if (!pluginsExist && backupExists)
+        {
+            try
+            {
+                File.Copy(backupFull, pluginsFull, overwrite: false);
+                report.RestoredFiles.Add(layout.PluginsRelativePath);
+            }
+            catch (Exception ex) when (IsIo(ex))
+            {
+                return Failure<RollbackReport>(ForgeErrorCodes.Io, $"从残留备份恢复 plugins.js 失败：{ex.Message}");
+            }
+        }
+
+        if (File.Exists(pluginFull))
+        {
+            try
+            {
+                File.Delete(pluginFull);
+                report.DeletedFiles.Add(layout.PluginRelativePath);
+            }
+            catch (Exception ex) when (IsIo(ex))
+            {
+                return Failure<RollbackReport>(ForgeErrorCodes.Io, $"删除插件文件失败：{ex.Message}");
+            }
+        }
+
+        try
+        {
+            if (backupExists && (registration || report.RestoredFiles.Contains(layout.PluginsRelativePath)))
+            {
+                File.Delete(backupFull);
+                report.DeletedFiles.Add(backupRelative);
+            }
+            else if (backupExists)
+            {
+                // 仅剩备份且与当前 plugins.js 不同：可能是用户自己的备份，保留并说明。
+                var currentSha = File.Exists(pluginsFull) ? FileHashes.Sha256File(pluginsFull) : null;
+                if (currentSha is not null && FileHashes.MatchesFile(backupFull, currentSha))
+                {
+                    File.Delete(backupFull);
+                    report.DeletedFiles.Add(backupRelative);
+                }
+                else
+                {
+                    report.Warnings.Add($"保留 {backupRelative}：它与当前 plugins.js 不同，可能不是本工具生成的备份，请人工确认后再删除。");
+                }
+            }
+
+            var manifestDirectory = Path.Combine(gameDirectory, ManifestDirectoryName);
+            if (Directory.Exists(manifestDirectory) &&
+                !Directory.EnumerateFileSystemEntries(manifestDirectory).Any())
+            {
+                Directory.Delete(manifestDirectory);
+                report.CleanedDirectories.Add(ManifestDirectoryName);
+            }
+        }
+        catch (Exception ex) when (IsIo(ex))
+        {
+            report.Warnings.Add($"清理残留备份/目录失败：{ex.Message}");
+        }
+
+        report.Ok = true;
+        report.Warnings.Add(
+            $"账本缺失，--force 已按残留接管回滚：还原 {report.RestoredFiles.Count} 个文件、删除 {report.DeletedFiles.Count} 个本工具文件。"
+            + (registration
+                ? " 覆盖前的 plugins.js 已另存为 " + layout.PluginsRelativePath + ".gala11y.before-force.bak。"
+                : string.Empty));
+        return ForgeResult<RollbackReport>.Success(report);
+    }
+
+    private static bool ContainsRegistration(string pluginsFull)
+    {
+        try
+        {
+            var text = File.ReadAllText(pluginsFull, Encoding.UTF8);
+            return text.Contains("\"" + PluginName + "\"", StringComparison.Ordinal)
+                || text.Contains("'" + PluginName + "'", StringComparison.Ordinal)
+                || text.Contains(PluginName + ".js", StringComparison.Ordinal);
+        }
+        catch (Exception ex) when (IsIo(ex))
+        {
+            return false;
+        }
+    }
     private static ForgeError? RollbackPluginFile(
         string gameDirectory,
         string pluginFull,

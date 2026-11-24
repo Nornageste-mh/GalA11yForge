@@ -951,6 +951,177 @@ public static class TyranoDeployer
         => manifest.NewFiles?.FirstOrDefault(file =>
             string.Equals(file.RelativePath, relativePath, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>
+    /// R10-P1-01：账本缺失时扫描本工具在 TyranoScript 游戏里的残留（只读）。
+    /// 返回存在的相对路径列表；空列表表示确实没有本工具残留。
+    /// </summary>
+    public static List<string> FindResiduals(string gameDirectory)
+    {
+        var residuals = new List<string>();
+        if (string.IsNullOrWhiteSpace(gameDirectory) || !Directory.Exists(gameDirectory))
+        {
+            return residuals;
+        }
+
+        if (TryResolve(gameDirectory, IndexHtmlRelativePath, out var indexFull, out _) &&
+            File.Exists(indexFull) &&
+            ContainsInjection(indexFull))
+        {
+            residuals.Add(IndexHtmlRelativePath);
+        }
+
+        if (TryResolve(gameDirectory, PluginRelativePath, out var pluginFull, out _) && File.Exists(pluginFull))
+        {
+            residuals.Add(PluginRelativePath);
+        }
+
+        if (TryResolve(gameDirectory, BackupRelativePath, out var backupFull, out _) && File.Exists(backupFull))
+        {
+            residuals.Add(BackupRelativePath);
+        }
+
+        return residuals;
+    }
+
+    /// <summary>index.html 是否含本工具的注入标记（只读）。</summary>
+    public static bool ContainsInjection(string indexHtmlPath)
+    {
+        try
+        {
+            return InjectionMarkerRegex.IsMatch(File.ReadAllText(indexHtmlPath, Encoding.UTF8));
+        }
+        catch (Exception ex) when (IsIo(ex))
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// R10-P1-01：账本缺失但检测到残留时，--force 的接管回滚。
+    /// 先用 index.html.gala11y.bak 还原 index.html（覆盖前另存当前文件），再删除本工具新增的插件文件；
+    /// 缺少备份时明确拒绝，不做不可恢复的改写。
+    /// </summary>
+    public static ForgeResult<RollbackReport> TakeoverResiduals(GameContext context, RollbackOptions? options = null)
+    {
+        options ??= new RollbackOptions();
+        string gameDirectory;
+        try
+        {
+            gameDirectory = EnsureGameDirectory(context.GameDirectory);
+        }
+        catch (ForgePathException ex)
+        {
+            return Failure<RollbackReport>(ex.Error);
+        }
+
+        var report = new RollbackReport
+        {
+            GameDirectory = gameDirectory,
+            WorkspaceRoot = context.WorkspaceRoot,
+            ManifestPath = DefaultManifestPath(gameDirectory),
+        };
+
+        if (!TryResolve(gameDirectory, IndexHtmlRelativePath, out var indexFull, out var indexError))
+        {
+            return Failure<RollbackReport>(indexError!);
+        }
+
+        if (!TryResolve(gameDirectory, PluginRelativePath, out var pluginFull, out var pluginError))
+        {
+            return Failure<RollbackReport>(pluginError!);
+        }
+
+        if (!TryResolve(gameDirectory, BackupRelativePath, out var backupFull, out var backupError))
+        {
+            return Failure<RollbackReport>(backupError!);
+        }
+
+        var injection = File.Exists(indexFull) && ContainsInjection(indexFull);
+
+        if (injection)
+        {
+            if (!File.Exists(backupFull))
+            {
+                return Failure<RollbackReport>(
+                    ForgeErrorCodes.ArtifactInvalid,
+                    $"检测到 index.html 里的 GalA11y 注入，但缺少备份 {BackupRelativePath}，无法自动、安全地还原。",
+                    "人工删除 index.html 中的 GalA11y_Tyrano 脚本行，或从你自己的备份恢复；确认后再运行 verify --rollback。");
+            }
+
+            var guardFull = indexFull + ".gala11y.before-force.bak";
+            try
+            {
+                File.Copy(indexFull, guardFull, overwrite: true);
+                File.Copy(backupFull, indexFull, overwrite: true);
+                report.RestoredFiles.Add(IndexHtmlRelativePath);
+            }
+            catch (Exception ex) when (IsIo(ex))
+            {
+                return Failure<RollbackReport>(ForgeErrorCodes.Io, $"接管还原 index.html 失败：{ex.Message}", "关闭游戏/编辑器后重试。");
+            }
+        }
+        else if (!File.Exists(indexFull) && File.Exists(backupFull))
+        {
+            try
+            {
+                File.Copy(backupFull, indexFull, overwrite: false);
+                report.RestoredFiles.Add(IndexHtmlRelativePath);
+            }
+            catch (Exception ex) when (IsIo(ex))
+            {
+                return Failure<RollbackReport>(ForgeErrorCodes.Io, $"从残留备份恢复 index.html 失败：{ex.Message}");
+            }
+        }
+
+        if (File.Exists(pluginFull))
+        {
+            try
+            {
+                File.Delete(pluginFull);
+                report.DeletedFiles.Add(PluginRelativePath);
+            }
+            catch (Exception ex) when (IsIo(ex))
+            {
+                return Failure<RollbackReport>(ForgeErrorCodes.Io, $"删除插件文件失败：{ex.Message}");
+            }
+        }
+
+        try
+        {
+            if (File.Exists(backupFull) && (injection || report.RestoredFiles.Contains(IndexHtmlRelativePath)))
+            {
+                File.Delete(backupFull);
+                report.DeletedFiles.Add(BackupRelativePath);
+            }
+
+            var pluginDirectory = Path.GetDirectoryName(pluginFull);
+            if (pluginDirectory is not null &&
+                Directory.Exists(pluginDirectory) &&
+                !Directory.EnumerateFileSystemEntries(pluginDirectory).Any())
+            {
+                Directory.Delete(pluginDirectory);
+                report.CleanedDirectories.Add("data/others/gala11y");
+            }
+
+            var manifestDirectory = Path.Combine(gameDirectory, ManifestDirectoryName);
+            if (Directory.Exists(manifestDirectory) &&
+                !Directory.EnumerateFileSystemEntries(manifestDirectory).Any())
+            {
+                Directory.Delete(manifestDirectory);
+                report.CleanedDirectories.Add(ManifestDirectoryName);
+            }
+        }
+        catch (Exception ex) when (IsIo(ex))
+        {
+            report.Warnings.Add($"清理残留备份/目录失败：{ex.Message}");
+        }
+
+        report.Ok = true;
+        report.Warnings.Add(
+            $"账本缺失，--force 已按残留接管回滚：还原 {report.RestoredFiles.Count} 个文件、删除 {report.DeletedFiles.Count} 个本工具文件。"
+            + (injection ? " 覆盖前的 index.html 已另存为 index.html.gala11y.before-force.bak。" : string.Empty));
+        return ForgeResult<RollbackReport>.Success(report);
+    }
     private static bool TryFindInjectionPoint(string text, out int position)
     {
         position = text.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase);

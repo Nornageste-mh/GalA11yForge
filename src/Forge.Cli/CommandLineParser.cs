@@ -1,4 +1,5 @@
 using GalA11yForge.Core.Results;
+using System.Text.RegularExpressions;
 
 namespace GalA11yForge.Cli;
 
@@ -293,11 +294,12 @@ public static class CommandLineParser
                      ("--from", toolSourcePath),
                  })
         {
-            if (!string.IsNullOrEmpty(path) && path.Contains('%', StringComparison.Ordinal))
+            if (!string.IsNullOrEmpty(path)
+                && (path.Contains('%', StringComparison.Ordinal) || PowerShellEnvPattern.IsMatch(path)))
             {
                 return Error(
                     $"路径里的环境变量没有展开（{optionName} {path}）。",
-                    "环境变量不存在时 %VAR% 会原样保留；请检查变量名，或直接写绝对路径。");
+                    "环境变量不存在时 %VAR% 与 $env:VAR 都会原样保留；请检查变量名，或直接写绝对路径。");
             }
         }
 
@@ -357,7 +359,22 @@ public static class CommandLineParser
     /// 不会因为字面 % 被当成当前目录下的怪异名字。
     /// </summary>
     private static string? ExpandPath(string? value)
-        => string.IsNullOrWhiteSpace(value) ? value : Environment.ExpandEnvironmentVariables(value);
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return value;
+        }
+
+        var expanded = Environment.ExpandEnvironmentVariables(value);
+        return PowerShellEnvPattern.Replace(
+            expanded,
+            match => Environment.GetEnvironmentVariable(match.Groups[1].Value) ?? match.Value);
+    }
+
+    /// <summary>PowerShell 风格的 <c>$env:NAME</c> / <c>${env:NAME}</c>；未定义时原样保留，由调用方报参数错误。</summary>
+    private static readonly Regex PowerShellEnvPattern = new(
+        @"\$\{?env:([A-Za-z_][A-Za-z0-9_]*)\}?",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     private static CliParseResult Error(string message, string suggestion)
         => new() { Error = ForgeError.Create(ForgeErrorCodes.ArgumentInvalid, message, suggestion) };

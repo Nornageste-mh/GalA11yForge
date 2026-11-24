@@ -23,6 +23,41 @@ public sealed class CommandLineParserTests
     }
 
     [Fact]
+    public void ExpandsPowerShellStyleEnvironmentVariablesInPathOptions()
+    {
+        const string name = "GALA11Y_PS_TEST_VAR";
+        var previous = Environment.GetEnvironmentVariable(name);
+        var temp = Path.Combine(Path.GetTempPath(), "gala11y-ps");
+        Environment.SetEnvironmentVariable(name, temp);
+        try
+        {
+            var game = CommandLineParser.Parse(["plan", "--game", @"$env:GALA11Y_PS_TEST_VAR\game-dir"]);
+            Assert.Null(game.Error);
+            Assert.Equal(Path.Combine(temp, "game-dir"), game.Options!.GamePath);
+
+            // 花括号写法也要认：${env:NAME}
+            var workspace = CommandLineParser.Parse(["plan", "--workspace", @"${env:GALA11Y_PS_TEST_VAR}\ws"]);
+            Assert.Null(workspace.Error);
+            Assert.Equal(Path.Combine(temp, "ws"), workspace.Options!.WorkspacePath);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(name, previous);
+        }
+    }
+
+    [Fact]
+    public void UndefinedPowerShellStyleEnvironmentVariableInPath_ReturnsArgumentError()
+    {
+        var parsed = CommandLineParser.Parse(["plan", "--workspace", @"$env:GALA11Y_UNDEFINED_PS_VAR\ws"]);
+
+        Assert.NotNull(parsed.Error);
+        Assert.Equal("E_ARG_INVALID", parsed.Error!.Code);
+        Assert.Contains("环境变量没有展开", parsed.Error.Message);
+        Assert.Contains("$env:VAR", parsed.Error.Suggestion);
+    }
+
+    [Fact]
     public void ParsesReuseFlagOnBuild()
     {
         var parsed = CommandLineParser.Parse(["build", "--game", @"C:\games\demo", "--reuse"]);

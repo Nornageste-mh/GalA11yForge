@@ -138,11 +138,33 @@ if (-not $SkipTests) {
 
 # ---------------------------------------------------------------------------
 Write-Step '4' '发布 CLI + 复制 Framework/BepInEx...'
+# README 与 tools\ 清单不是构建产物：README 由发版流程维护、tools\ 由 tools-manifest.json 手工放进包。
+# 覆盖旧发布目录前先备份、建好新目录后自动恢复，避免重跑 release.ps1 把这两样静默清掉。
+$preservedNames = @()
+$preserveRoot = $null
 if (Test-Path $outRoot) {
     if (-not $AllowOverwrite) { throw "$outRoot 已存在；确认要覆盖请加 -AllowOverwrite。" }
+    $preserveRoot = Join-Path $env:TEMP ("gala11yforge-preserve-" + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $preserveRoot -Force | Out-Null
+    foreach ($name in @('README.md', 'tools')) {
+        $candidate = Join-Path $outRoot $name
+        if (Test-Path -LiteralPath $candidate) {
+            Copy-Item -LiteralPath $candidate -Destination $preserveRoot -Recurse -Force
+            $preservedNames += $name
+        }
+    }
     Remove-Item -LiteralPath $outRoot -Recurse -Force
 }
 New-Item -ItemType Directory -Path $outRoot -Force | Out-Null
+if ($preservedNames.Count -gt 0) {
+    foreach ($name in $preservedNames) {
+        Copy-Item -LiteralPath (Join-Path $preserveRoot $name) -Destination $outRoot -Recurse -Force
+    }
+    Write-Host "  已从旧发布目录恢复：$($preservedNames -join '、')（避免重打包丢 README/tools 清单）"
+}
+if ($null -ne $preserveRoot) {
+    Remove-Item -LiteralPath $preserveRoot -Recurse -Force -ErrorAction SilentlyContinue
+}
 
 $appDir = Join-Path $outRoot 'app'
 New-Item -ItemType Directory -Path $appDir -Force | Out-Null
@@ -356,8 +378,8 @@ Write-Host ''
 Write-Host "完成：$outRoot" -ForegroundColor Green
 Write-Host "产物：$zipName（整包，含 app/、gui/、Framework/、SHA256SUMS*.txt）"
 Write-Host "下一步（手动）："
-Write-Host "  1. 写 releases/v$short/README.md（包内文件、快速开始、本版要点、合规、已知限制）；"
-Write-Host "     若 README 在打包后才写，请重跑本脚本（-AllowOverwrite）或手动更新 zip。"
+Write-Host "  1. releases/v$short/README.md 已在重跑时自动保留；如要更新内容，改完用 tools\repack 或重跑本脚本（-AllowOverwrite）。"
+Write-Host "     tools\tools-manifest.json 同样会被自动保留，不需要每次手工复制。"
 Write-Host "  2. 更新 docs/20 发布说明、docs/12/19 测试数、docs/18 使用指南"
 Write-Host "  3. 用真实游戏跑一次发布版 detect/analyze（确认 Fingerprints 在包内可用）"
 if ($NotifyTo) {

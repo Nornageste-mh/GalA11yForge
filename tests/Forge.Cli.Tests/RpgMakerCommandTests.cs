@@ -344,4 +344,52 @@ public sealed class RpgMakerCommandTests : IDisposable
         Assert.True(json.RootElement.GetProperty("data").GetProperty("failed").GetInt32() >= 1);
         Assert.DoesNotContain("尚未安装", stderr);
     }
+
+    [Fact]
+    public async Task Verify_RollbackAfterLedgerDeleted_ReportsResidualsInsteadOfClean()
+    {
+        // round10 P1 回归：删掉账本但补丁还在时，不能把“有残留”误报成“已是干净状态”。
+        var game = CreateMvGame();
+        var pluginsJsPath = Path.Combine(game, "www", "js", "plugins.js");
+        var originalPluginsJs = File.ReadAllText(pluginsJsPath);
+        var pluginPath = Path.Combine(game, "www", "js", "plugins", "GalA11y_RPGMaker.js");
+        var (installExit, _, _, installError) = await RunAsync("install", "--game", game, "--workspace", Workspace, "--json");
+        Assert.True(installExit == ExitCodes.Success, $"install 失败：{installError}");
+        Assert.True(File.Exists(pluginPath), "安装后缺少插件文件，夹具不成立。");
+
+        File.Delete(Path.Combine(game, ".gala11y", "install-manifest.json"));
+
+        // 普通 verify：残留存在但没有账本，必须报 E_ARTIFACT_INVALID 并列出残留，不能报“尚未安装”。
+        var (verifyExit, verifyJson, _, verifyError) = await RunAsync("verify", "--game", game, "--workspace", Workspace, "--json");
+        Assert.Equal(ExitCodes.PartialSuccess, verifyExit);
+        Assert.Equal("E_ARTIFACT_INVALID", verifyJson!.RootElement.GetProperty("code").GetString());
+        Assert.Contains("残留", verifyError + verifyJson.RootElement.GetProperty("message").GetString());
+
+        // 不带 --force 的回滚：必须拒绝并说明残留，而不是假称已干净。
+        var (blockedExit, blockedJson, _, blockedError) = await RunAsync("verify", "--game", game, "--workspace", Workspace, "--rollback", "--json");
+        Assert.Equal(ExitCodes.PartialSuccess, blockedExit);
+        Assert.Equal("E_ARTIFACT_INVALID", blockedJson!.RootElement.GetProperty("code").GetString());
+        var blockedMessage = (blockedJson.RootElement.GetProperty("message").GetString() ?? string.Empty) + blockedError;
+        Assert.Contains("补丁残留", blockedMessage);
+        Assert.DoesNotContain("已是干净状态", blockedMessage);
+        Assert.True(File.Exists(pluginPath));
+        Assert.Contains("GalA11y_RPGMaker", File.ReadAllText(pluginsJsPath));
+
+        // --force 按残留接管：备份当前 plugins.js、用安装前备份还原注册文件、删除插件与备份。
+        var (forceExit, forceJson, _, forceError) = await RunAsync(
+            "verify", "--game", game, "--workspace", Workspace, "--rollback", "--force", "--json");
+        Assert.True(forceExit == ExitCodes.Success, $"接管回滚失败：{forceExit}；{forceError}");
+        var forceData = Data(forceJson);
+        Assert.True(forceData.GetProperty("residualTakeover").GetBoolean());
+        Assert.False(forceData.GetProperty("alreadyClean").GetBoolean());
+        Assert.Equal(originalPluginsJs, File.ReadAllText(pluginsJsPath));
+        Assert.False(File.Exists(pluginPath));
+        Assert.False(File.Exists(pluginsJsPath + ".gala11y.bak"));
+
+        // 接管后再回滚一次：已无残留，按“已是干净状态”退出 0（幂等）。
+        var (cleanExit, cleanJson, _, cleanError) = await RunAsync(
+            "verify", "--game", game, "--workspace", Workspace, "--rollback", "--json");
+        Assert.True(cleanExit == ExitCodes.Success, $"二次回滚退出码 {cleanExit}；stderr={cleanError}");
+        Assert.True(Data(cleanJson).GetProperty("alreadyClean").GetBoolean());
+    }
 }

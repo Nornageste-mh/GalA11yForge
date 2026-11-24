@@ -215,6 +215,11 @@ public sealed class TyranoCommandTests : IDisposable
         var plugin = Path.Combine(game, "data", "others", "gala11y", "GalA11y_Tyrano.js");
         Assert.True(File.Exists(plugin), "注入插件没有复制进游戏目录。");
 
+        // 完成消息要同时报“新增文件”和“改写文件”（index.html 被注入属于改写，不是新增）。
+        var message = json!.RootElement.GetProperty("message").GetString() ?? string.Empty;
+        Assert.Contains("1 个新增文件", message, StringComparison.Ordinal);
+        Assert.Contains("1 个改写文件", message, StringComparison.Ordinal);
+
         // 只新增本工具文件：既有 data/others 内容应保持不变。
         Assert.Equal("keep me" + Environment.NewLine, File.ReadAllText(Path.Combine(game, "data", "others", "keep.txt")));
     }
@@ -367,6 +372,54 @@ public sealed class TyranoCommandTests : IDisposable
         var message = json!.RootElement.GetProperty("message").GetString() ?? string.Empty;
         Assert.Contains("已是干净状态", message, StringComparison.Ordinal);
         Assert.True(Data(json).GetProperty("alreadyClean").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Verify_RollbackAfterLedgerDeleted_ReportsResidualsInsteadOfClean()
+    {
+        // round10 P1 回归：账本被删但 index.html 注入/插件/备份仍在，回滚必须报残留，不能假称已干净。
+        var game = CreateTyranoGame();
+        var index = Path.Combine(game, "index.html");
+        var originalIndex = File.ReadAllText(index);
+        var plugin = Path.Combine(game, "data", "others", "gala11y", "GalA11y_Tyrano.js");
+        var (installExit, _, _, installError) = await RunAsync("install", "--game", game, "--workspace", Workspace, "--json");
+        Assert.True(installExit == ExitCodes.Success, $"install 失败：{installError}");
+        Assert.True(File.Exists(plugin), "安装后缺少插件文件，夹具不成立。");
+
+        File.Delete(Path.Combine(game, ".gala11y", "install-manifest.json"));
+
+        // 普通 verify：残留存在但没有账本，必须报 E_ARTIFACT_INVALID 并列出残留，不能报“尚未安装”。
+        var (verifyExit, verifyJson, _, verifyError) = await RunAsync("verify", "--game", game, "--workspace", Workspace, "--json");
+        Assert.Equal(ExitCodes.PartialSuccess, verifyExit);
+        Assert.Equal("E_ARTIFACT_INVALID", verifyJson!.RootElement.GetProperty("code").GetString());
+        Assert.Contains("残留", verifyError + verifyJson.RootElement.GetProperty("message").GetString());
+
+        // 不带 --force 的回滚：必须拒绝并说明残留，而不是假称已干净。
+        var (blockedExit, blockedJson, _, blockedError) = await RunAsync("verify", "--game", game, "--workspace", Workspace, "--rollback", "--json");
+        Assert.Equal(ExitCodes.PartialSuccess, blockedExit);
+        Assert.Equal("E_ARTIFACT_INVALID", blockedJson!.RootElement.GetProperty("code").GetString());
+        var blockedMessage = (blockedJson.RootElement.GetProperty("message").GetString() ?? string.Empty) + blockedError;
+        Assert.Contains("补丁残留", blockedMessage);
+        Assert.DoesNotContain("已是干净状态", blockedMessage);
+        Assert.True(File.Exists(plugin));
+        Assert.NotEqual(originalIndex, File.ReadAllText(index));
+
+        // --force 按残留接管：备份当前 index.html、用安装前备份还原、删除插件与备份。
+        var (forceExit, forceJson, _, forceError) = await RunAsync(
+            "verify", "--game", game, "--workspace", Workspace, "--rollback", "--force", "--json");
+        Assert.True(forceExit == ExitCodes.Success, $"接管回滚失败：{forceExit}；{forceError}");
+        var forceData = Data(forceJson);
+        Assert.True(forceData.GetProperty("residualTakeover").GetBoolean());
+        Assert.False(forceData.GetProperty("alreadyClean").GetBoolean());
+        Assert.Equal(originalIndex, File.ReadAllText(index));
+        Assert.False(File.Exists(plugin));
+        Assert.False(File.Exists(index + ".gala11y.bak"));
+
+        // 接管后再回滚一次：已无残留，按“已是干净状态”退出 0（幂等）。
+        var (cleanExit, cleanJson, _, cleanError) = await RunAsync(
+            "verify", "--game", game, "--workspace", Workspace, "--rollback", "--json");
+        Assert.True(cleanExit == ExitCodes.Success, $"二次回滚退出码 {cleanExit}；stderr={cleanError}");
+        Assert.True(Data(cleanJson).GetProperty("alreadyClean").GetBoolean());
     }
 
     [Fact]

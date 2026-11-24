@@ -1424,6 +1424,39 @@ internal static class PipelineCommands
                     new Dictionary<string, string>(StringComparer.Ordinal) { ["manifestPath"] = manifestPath }));
             }
 
+            if (manifest is null)
+            {
+                var family = RpgMakerFamily(resolved);
+                var residuals = RpgMakerDeployer.FindResiduals(resolved.GameDirectory, family);
+                if (residuals.Count > 0)
+                {
+                    if (!options.Force)
+                    {
+                        throw new CliFailure(ForgeError.Create(
+                            ForgeErrorCodes.ArtifactInvalid,
+                            $"检测到 RPG Maker 补丁残留，但缺少 .gala11y/install-manifest.json 账本，无法确认安装前状态：{string.Join("、", residuals)}",
+                            "如需自动接管，运行 forge verify --rollback --force：会用 plugins.js.gala11y.bak 还原注册文件（覆盖前另存当前 plugins.js），并删除本工具新增的插件文件；也可手动用备份还原后删掉插件文件。",
+                            new Dictionary<string, string>(StringComparer.Ordinal)
+                            {
+                                ["manifestPath"] = manifestPath,
+                                ["residuals"] = string.Join(",", residuals),
+                            }));
+                    }
+
+                    var takeover = RpgMakerDeployer.TakeoverResiduals(
+                        resolved.Context,
+                        family,
+                        new RollbackOptions { Force = true });
+                    if (!takeover.Ok || takeover.Value is null)
+                    {
+                        throw new CliFailure(takeover.Error ?? ForgeError.Create(ForgeErrorCodes.Internal, "残留接管失败但没有错误信息。", null));
+                    }
+
+                    WriteStage(resolved, PipelineStage.Verify, "rollback.json", takeover.Value, options.DryRun);
+                    return await WriteRpgMakerResidualRollbackAsync(
+                        resolved, options, commandText, manifestPath, takeover.Value, stdout, stderr, cancellationToken).ConfigureAwait(false);
+                }
+            }
             return await RunRpgMakerRollbackAsync(resolved, options, commandText, manifestPath, manifest, stdout, stderr, cancellationToken).ConfigureAwait(false);
         }
 
@@ -1437,6 +1470,22 @@ internal static class PipelineCommands
                 new Dictionary<string, string>(StringComparer.Ordinal) { ["manifestPath"] = manifestPath }));
         }
 
+        if (manifest is null)
+        {
+            var residuals = RpgMakerDeployer.FindResiduals(resolved.GameDirectory, RpgMakerFamily(resolved));
+            if (residuals.Count > 0)
+            {
+                throw new CliFailure(ForgeError.Create(
+                    ForgeErrorCodes.ArtifactInvalid,
+                    $"检测到 RPG Maker 补丁残留，但缺少 .gala11y/install-manifest.json 账本，无法验收：{string.Join("、", residuals)}",
+                    "先运行 forge verify --rollback --force 接管清理，或手动用 plugins.js.gala11y.bak 还原 plugins.js 并删除 GalA11y_RPGMaker.js；然后重新 install，再用 forge diagnose 复查。",
+                    new Dictionary<string, string>(StringComparer.Ordinal)
+                    {
+                        ["manifestPath"] = manifestPath,
+                        ["residuals"] = string.Join(",", residuals),
+                    }));
+            }
+        }
         if (!IsRpgMakerInstalled(resolved, manifest))
         {
             // 与其它引擎一致：没安装不是“通过”，也不是“跳过”，必须以非 0 退出。
@@ -1504,6 +1553,69 @@ internal static class PipelineCommands
     /// 或账本已标记为已回滚时，不报 E_ARG_INVALID，而是写一份「已是干净状态」的报告并 exit 0。
     /// 只有账本存在且损坏时才报错（见 RunRpgMakerVerifyAsync 的前置判断）。
     /// </summary>
+    private static async Task<int> WriteRpgMakerResidualRollbackAsync(
+        Resolved resolved,
+        CliOptions options,
+        string commandText,
+        string manifestPath,
+        RollbackReport rollbackReport,
+        TextWriter stdout,
+        TextWriter stderr,
+        CancellationToken cancellationToken)
+    {
+        var report = new VerifyReport
+        {
+            GeneratedAt = DateTimeOffset.Now.ToString("O", CultureInfo.InvariantCulture),
+            Slug = resolved.Slug,
+            GamePath = resolved.GameDirectory,
+            ManifestPath = manifestPath,
+            Mode = VerifyMode.Rollback,
+        };
+        var ok = rollbackReport.Ok && rollbackReport.HashMismatches.Count == 0 && rollbackReport.Errors.Count == 0;
+        report.Checks.Add(new VerifyCheck
+        {
+            Id = "r-rm-rollback",
+            Name = "RPG Maker 回滚",
+            Priority = VerifyPriority.P0,
+            Status = ok ? VerifyCheckStatus.Pass : VerifyCheckStatus.Fail,
+            Detail = $"账本缺失，--force 按残留接管：还原 {rollbackReport.RestoredFiles.Count} / 删除 {rollbackReport.DeletedFiles.Count} / "
+                + $"清理目录 {rollbackReport.CleanedDirectories.Count} / 哈希不一致 {rollbackReport.HashMismatches.Count}",
+            Evidence = rollbackReport.Warnings.Take(5).ToList(),
+        });
+        report.Checks.Add(new VerifyCheck
+        {
+            Id = RpgMakerSpeechChecks.CheckId,
+            Name = RpgMakerSpeechChecks.CheckName,
+            Priority = VerifyPriority.P1,
+            Status = VerifyCheckStatus.Skip,
+            Detail = "回滚后不再验证朗读。",
+        });
+        report.Unverified.Add("回滚后不再验证朗读（插件已移除）。");
+        report.Overall = VerifyReport.ComputeOverall(report.Checks);
+
+        var write = await new VerifyReportWriter(resolved.GameDirectory)
+            .WriteAsync(report, resolved.Workspace.StageDirectory(resolved.Slug, PipelineStage.Verify), cancellationToken)
+            .ConfigureAwait(false);
+        if (!write.Ok || write.Value is null)
+        {
+            throw new CliFailure(write.Error ?? ForgeError.Create(ForgeErrorCodes.Io, "回滚报告写入失败。", null));
+        }
+
+        var message = $"RPG Maker 账本缺失，已按残留文件接管回滚（--force）：还原 {rollbackReport.RestoredFiles.Count} / "
+            + $"删除 {rollbackReport.DeletedFiles.Count} / 清理目录 {rollbackReport.CleanedDirectories.Count}。";
+        await stdout.WriteLineAsync($"[完成] {message}").ConfigureAwait(false);
+
+        var extra = new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["manifestPath"] = manifestPath,
+            ["alreadyClean"] = false,
+            ["residualTakeover"] = true,
+            ["restoredFiles"] = rollbackReport.RestoredFiles.Count,
+            ["deletedFiles"] = rollbackReport.DeletedFiles.Count,
+        };
+        return await WriteRpgMakerVerifyOutcomeAsync(
+            resolved, options, commandText, report, write.Value, null, extra, stdout, stderr, cancellationToken, message).ConfigureAwait(false);
+    }
     private static async Task<int> RunRpgMakerAlreadyCleanAsync(
         Resolved resolved,
         CliOptions options,
@@ -2047,7 +2159,7 @@ internal static class PipelineCommands
             + "gala11y-speech.log；没有日志时朗读只能标未验证）。").ConfigureAwait(false);
         return await WriteSuccessAsync(
             commandText,
-            $"安装完成：{outcome.Manifest.NewFiles.Count} 个新增文件，清单在 {outcome.ManifestPath}。",
+            $"安装完成：{outcome.Manifest.NewFiles.Count} 个新增文件、{((!string.IsNullOrEmpty(outcome.Manifest.IndexHtmlShaBefore) && !string.IsNullOrEmpty(outcome.Manifest.IndexHtmlShaAfter) && !string.Equals(outcome.Manifest.IndexHtmlShaBefore, outcome.Manifest.IndexHtmlShaAfter, StringComparison.OrdinalIgnoreCase)) ? 1 : 0)} 个改写文件，清单在 {outcome.ManifestPath}。",
             data,
             stdout,
             stderr,
@@ -2077,9 +2189,56 @@ internal static class PipelineCommands
                     new Dictionary<string, string>(StringComparer.Ordinal) { ["manifestPath"] = manifestPath }));
             }
 
+            if (manifest is null)
+            {
+                var residuals = TyranoDeployer.FindResiduals(resolved.GameDirectory);
+                if (residuals.Count > 0)
+                {
+                    if (!options.Force)
+                    {
+                        throw new CliFailure(ForgeError.Create(
+                            ForgeErrorCodes.ArtifactInvalid,
+                            $"检测到 TyranoScript 补丁残留，但缺少 .gala11y/install-manifest.json 账本，无法确认安装前状态：{string.Join("、", residuals)}",
+                            "如需自动接管，运行 forge verify --rollback --force：会用 index.html.gala11y.bak 还原 index.html（覆盖前另存当前文件），并删除本工具新增的插件文件；也可手动用备份还原后删掉插件文件。",
+                            new Dictionary<string, string>(StringComparer.Ordinal)
+                            {
+                                ["manifestPath"] = manifestPath,
+                                ["residuals"] = string.Join(",", residuals),
+                            }));
+                    }
+
+                    var takeover = TyranoDeployer.TakeoverResiduals(
+                        resolved.Context,
+                        new RollbackOptions { Force = true });
+                    if (!takeover.Ok || takeover.Value is null)
+                    {
+                        throw new CliFailure(takeover.Error ?? ForgeError.Create(ForgeErrorCodes.Internal, "残留接管失败但没有错误信息。", null));
+                    }
+
+                    WriteStage(resolved, PipelineStage.Verify, "rollback.json", takeover.Value, options.DryRun);
+                    return await WriteTyranoResidualRollbackAsync(
+                        resolved, options, commandText, manifestPath, takeover.Value, stdout, stderr, cancellationToken).ConfigureAwait(false);
+                }
+            }
             return await RunTyranoRollbackAsync(resolved, options, commandText, manifestPath, manifest, stdout, stderr, cancellationToken).ConfigureAwait(false);
         }
 
+        if (manifest is null)
+        {
+            var residuals = TyranoDeployer.FindResiduals(resolved.GameDirectory);
+            if (residuals.Count > 0)
+            {
+                throw new CliFailure(ForgeError.Create(
+                    ForgeErrorCodes.ArtifactInvalid,
+                    $"检测到 TyranoScript 补丁残留，但缺少 .gala11y/install-manifest.json 账本，无法验收：{string.Join("、", residuals)}",
+                    "先运行 forge verify --rollback --force 接管清理，或手动用 index.html.gala11y.bak 还原 index.html 并删除 GalA11y_Tyrano.js；然后重新 install，再用 forge diagnose 复查。",
+                    new Dictionary<string, string>(StringComparer.Ordinal)
+                    {
+                        ["manifestPath"] = manifestPath,
+                        ["residuals"] = string.Join(",", residuals),
+                    }));
+            }
+        }
         if (!IsTyranoInstalled(resolved, manifest))
         {
             var notInstalled = new Dictionary<string, object?>(StringComparer.Ordinal)
@@ -2243,6 +2402,69 @@ internal static class PipelineCommands
     /// 与 RPG Maker 对齐：账本不存在（从未安装/已回滚）或已标记回滚时，二次回滚必须幂等 exit 0。
     /// 只有账本存在且损坏时才报错（见 RunTyranoVerifyAsync 的前置判断）。
     /// </summary>
+    private static async Task<int> WriteTyranoResidualRollbackAsync(
+        Resolved resolved,
+        CliOptions options,
+        string commandText,
+        string manifestPath,
+        RollbackReport rollbackReport,
+        TextWriter stdout,
+        TextWriter stderr,
+        CancellationToken cancellationToken)
+    {
+        var report = new VerifyReport
+        {
+            GeneratedAt = DateTimeOffset.Now.ToString("O", CultureInfo.InvariantCulture),
+            Slug = resolved.Slug,
+            GamePath = resolved.GameDirectory,
+            ManifestPath = manifestPath,
+            Mode = VerifyMode.Rollback,
+        };
+        var ok = rollbackReport.Ok && rollbackReport.HashMismatches.Count == 0 && rollbackReport.Errors.Count == 0;
+        report.Checks.Add(new VerifyCheck
+        {
+            Id = "r-ts-rollback",
+            Name = "TyranoScript 回滚",
+            Priority = VerifyPriority.P0,
+            Status = ok ? VerifyCheckStatus.Pass : VerifyCheckStatus.Fail,
+            Detail = $"账本缺失，--force 按残留接管：还原 {rollbackReport.RestoredFiles.Count} / 删除 {rollbackReport.DeletedFiles.Count} / "
+                + $"清理目录 {rollbackReport.CleanedDirectories.Count} / 哈希不一致 {rollbackReport.HashMismatches.Count}",
+            Evidence = rollbackReport.Warnings.Take(5).ToList(),
+        });
+        report.Checks.Add(new VerifyCheck
+        {
+            Id = TyranoSpeechChecks.CheckSpeechId,
+            Name = "TyranoScript 朗读日志",
+            Priority = VerifyPriority.P1,
+            Status = VerifyCheckStatus.Skip,
+            Detail = "回滚后不再验证朗读。",
+        });
+        report.Unverified.Add("回滚后不再验证朗读（注入已移除）。");
+        report.Overall = VerifyReport.ComputeOverall(report.Checks);
+
+        var write = await new VerifyReportWriter(resolved.GameDirectory)
+            .WriteAsync(report, resolved.Workspace.StageDirectory(resolved.Slug, PipelineStage.Verify), cancellationToken)
+            .ConfigureAwait(false);
+        if (!write.Ok || write.Value is null)
+        {
+            throw new CliFailure(write.Error ?? ForgeError.Create(ForgeErrorCodes.Io, "回滚报告写入失败。", null));
+        }
+
+        var message = $"TyranoScript 账本缺失，已按残留文件接管回滚（--force）：还原 {rollbackReport.RestoredFiles.Count} / "
+            + $"删除 {rollbackReport.DeletedFiles.Count} / 清理目录 {rollbackReport.CleanedDirectories.Count}。";
+        await stdout.WriteLineAsync($"[完成] {message}").ConfigureAwait(false);
+
+        var extra = new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["manifestPath"] = manifestPath,
+            ["alreadyClean"] = false,
+            ["residualTakeover"] = true,
+            ["restoredFiles"] = rollbackReport.RestoredFiles.Count,
+            ["deletedFiles"] = rollbackReport.DeletedFiles.Count,
+        };
+        return await WriteTyranoVerifyOutcomeAsync(
+            resolved, options, commandText, report, write.Value, null, extra, stdout, stderr, cancellationToken, message).ConfigureAwait(false);
+    }
     private static async Task<int> RunTyranoAlreadyCleanAsync(
         Resolved resolved,
         CliOptions options,

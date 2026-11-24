@@ -21,7 +21,7 @@ public sealed partial class MainForm
     {
         // 状态行 + LiveSetting 会自动念；测试注入 RecordingNarrationSink 时能断言这句话。
         _narration.Announce(NarrationMessages.Ready(
-            File.Exists(_forgeExeBox.Text.Trim()),
+            File.Exists(EnvironmentPathExpansion.Expand(_forgeExeBox.Text) ?? string.Empty),
             SnapshotInputs().HasGamePath,
             _startup.Problems));
     }
@@ -51,7 +51,7 @@ public sealed partial class MainForm
 
     private void ResolveForgeExecutable()
     {
-        var current = _forgeExeBox.Text.Trim();
+        var current = EnvironmentPathExpansion.Expand(_forgeExeBox.Text)?.Trim() ?? string.Empty;
         if (current.Length > 0 && File.Exists(current))
         {
             return;
@@ -73,25 +73,25 @@ public sealed partial class MainForm
 
     private GuiInputs SnapshotInputs()
         => GuiInputs.Create(
-            _gamePathBox.Text,
-            _workspaceBox.Text,
-            _bepInExBox.Text,
-            _forgeExeBox.Text,
+            EnvironmentPathExpansion.Expand(_gamePathBox.Text),
+            EnvironmentPathExpansion.Expand(_workspaceBox.Text),
+            EnvironmentPathExpansion.Expand(_bepInExBox.Text),
+            EnvironmentPathExpansion.Expand(_forgeExeBox.Text),
             _dryRunCheck.Checked,
             _busy,
             _running,
             path => !string.IsNullOrWhiteSpace(path) && Directory.Exists(path),
             path => !string.IsNullOrWhiteSpace(path) && File.Exists(path),
-            _speechLogBox.Text,
+            EnvironmentPathExpansion.Expand(_speechLogBox.Text),
             _advancedCheck.Checked,
-            _ghidraExeBox.Text,
-            _advancedCheck.Checked ? TryGetFileSize(_ghidraExeBox.Text) : null,
+            EnvironmentPathExpansion.Expand(_ghidraExeBox.Text),
+            _advancedCheck.Checked ? TryGetFileSize(EnvironmentPathExpansion.Expand(_ghidraExeBox.Text)) : null,
             _forceCheck.Checked);
 
     /// <summary>把「工作区」输入框变成可传给播报逻辑的路径；留空返回 null（CLI 会用默认工作区）。</summary>
     private string? WorkspacePathOrNull()
     {
-        var path = _workspaceBox.Text.Trim();
+        var path = EnvironmentPathExpansion.Expand(_workspaceBox.Text)?.Trim() ?? string.Empty;
         return path.Length == 0 ? null : path;
     }
 
@@ -143,7 +143,7 @@ public sealed partial class MainForm
             ShowNewFolderButton = allowCreate,
         };
 
-        var current = target.Text.Trim();
+        var current = EnvironmentPathExpansion.Expand(target.Text)?.Trim() ?? string.Empty;
         if (current.Length > 0 && Directory.Exists(current))
         {
             dialog.SelectedPath = current;
@@ -166,7 +166,7 @@ public sealed partial class MainForm
             Multiselect = false,
         };
 
-        var current = target.Text.Trim();
+        var current = EnvironmentPathExpansion.Expand(target.Text)?.Trim() ?? string.Empty;
         if (current.Length > 0)
         {
             var directory = Path.GetDirectoryName(current);

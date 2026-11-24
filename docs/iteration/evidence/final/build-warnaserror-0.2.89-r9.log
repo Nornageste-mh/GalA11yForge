@@ -1,0 +1,31 @@
+  正在确定要还原的项目…
+  所有项目均是最新的，无法还原。
+  Forge.Gui.Core -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Gui.Core\bin\Release\net8.0\Forge.Gui.Core.dll
+  Forge.Gui -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Gui\bin\Release\net8.0-windows\Forge.Gui.dll
+  Forge.Gui.Tests -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\tests\Forge.Gui.Tests\bin\Release\net8.0-windows\Forge.Gui.Tests.dll
+  Forge.Core -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Core\bin\Release\net8.0\Forge.Core.dll
+  Forge.Verify -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Verify\bin\Release\net8.0\Forge.Verify.dll
+  Forge.Analyzers.Ghidra -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Analyzers.Ghidra\bin\Release\net8.0\Forge.Analyzers.Ghidra.dll
+  Forge.Generators -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Generators\bin\Debug\net8.0\Forge.Generators.dll
+  Forge.Detection -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Detection\bin\Release\net8.0\Forge.Detection.dll
+  Forge.Adapters.Il2Cpp -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Adapters.Il2Cpp\bin\Release\net8.0\Forge.Adapters.Il2Cpp.dll
+  Forge.Detection.Tests -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\tests\Forge.Detection.Tests\bin\Release\net8.0\Forge.Detection.Tests.dll
+  Forge.Adapters.Renpy -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Adapters.Renpy\bin\Debug\net8.0\Forge.Adapters.Renpy.dll
+  Forge.Build -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Build\bin\Debug\net8.0\Forge.Build.dll
+  Forge.Analyzers.Ghidra.Tests -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\tests\Forge.Analyzers.Ghidra.Tests\bin\Release\net8.0\Forge.Analyzers.Ghidra.Tests.dll
+  Forge.Verify.Tests -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\tests\Forge.Verify.Tests\bin\Release\net8.0\Forge.Verify.Tests.dll
+  Forge.Adapters.UnityMono -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Adapters.UnityMono\bin\Debug\net8.0\Forge.Adapters.UnityMono.dll
+  Forge.Build.Tests -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\tests\Forge.Build.Tests\bin\Release\net8.0\Forge.Build.Tests.dll
+  Forge.Generators.Tests -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\tests\Forge.Generators.Tests\bin\Release\net8.0\Forge.Generators.Tests.dll
+  Forge.Adapters.Renpy.Tests -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\tests\Forge.Adapters.Renpy.Tests\bin\Release\net8.0\Forge.Adapters.Renpy.Tests.dll
+  Forge.Adapters.Il2Cpp.Tests -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\tests\Forge.Adapters.Il2Cpp.Tests\bin\Release\net8.0\Forge.Adapters.Il2Cpp.Tests.dll
+  Forge.Cli -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\src\Forge.Cli\bin\Release\net8.0\forge.dll
+  Forge.Core.Tests -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\tests\Forge.Core.Tests\bin\Release\net8.0\Forge.Core.Tests.dll
+  Forge.Cli.Tests -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\tests\Forge.Cli.Tests\bin\Release\net8.0\Forge.Cli.Tests.dll
+  Forge.Adapters.UnityMono.Tests -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\tests\Forge.Adapters.UnityMono.Tests\bin\Release\net8.0\Forge.Adapters.UnityMono.Tests.dll
+
+已成功生成。
+    0 个警告
+    0 个错误
+
+已用时间 00:00:06.36
