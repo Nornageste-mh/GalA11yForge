@@ -1,0 +1,11 @@
+0.2.89 round12 最终包冒烟（本机，2026-11-24）
+包：GalA11yForge-v0.2.89-win-x64.zip  129,978,488B  SHA256=1A160F35C2C30E551F04794F60AB406FCFB86E6308498DC2C2491E286E92BC1A
+包内 app/forge.exe SHA256=8D46D320BA687CDA69E12933F3F2B7451D35CAA6C194FECD29A625B119EA7436；README 387 行；tools/tools-manifest.json 在包内。
+解压到 %TEMP%\ga-final-smoke\pkg 后执行：
+1) TyranoScript 合成夹具：detect/analyze/plan/generate/install 全 exit0；
+   运行生成工程 ws\games\tyranogame\03-generate\uninstall.ps1 -Game <副本> -ForgeExe <包>\app\forge.exe：exit0，
+   输出 [OK] index.html restored / backup removed / plugin folder removed / install ledger removed；
+   随后 forge verify --rollback：exit0（already clean，2 项检查，跳过 1、未验证 1）。
+2) RPG Maker MV 合成夹具：analyze/plan/generate/install 全 exit0；已安装后 build --reuse：exit0（P1-2 修复验证）；
+   verify --rollback：exit0，回滚后 plugins.js 不含 GalA11y 注册项。
+结论：PASS（P1-1 Tyrano 生成卸载脚本、P1-2 已安装 --reuse 均按最终包实测通过）。
