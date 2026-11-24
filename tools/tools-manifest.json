@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-11-23",
+  "updated": "2026-11-24",
   "description": "GalA11y Forge 受管工具清单（唯一事实来源）。bundled=随发布包分发只校验；auto-download=用户显式 forge tools install 才下载；discover-only=只发现本机安装，不下载不代装。修改 sha256/sizeBytes 必须与资产同步。",
   "tools": [
     {
@@ -138,6 +138,60 @@
       "versionLinePrefix": "JAVA_VERSION=",
       "installHint": "winget install EclipseAdoptium.Temurin.21.JDK",
       "notes": "只发现、不代装；JAVA_HOME / 注册表 JavaHome / 常见目录 / PATH 四条路都试。"
+    },
+    {
+      "id": "il2cppdumper",
+      "displayName": "Il2CppDumper",
+      "kind": "auto-download",
+      "version": "6.7.46",
+      "purpose": "从 IL2CPP 游戏的 GameAssembly.dll + global-metadata.dat 自动生成 dump.cs（analyze 自动 dump 的后备路径）",
+      "license": "MIT",
+      "source": "https://github.com/Perfare/Il2CppDumper/releases/tag/v6.7.46",
+      "downloadUrl": "https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-net6-win-v6.7.46.zip",
+      "sizeBytes": 788161,
+      "sha256": "d1117d66b9f8a130fd4933ae99f8eb9a0ecbbdb79d1fc494eb738ad910ff765a",
+      "hashKind": "file",
+      "marker": "Il2CppDumper.exe",
+      "archive": "zip",
+      "stripSingleRoot": false,
+      "environmentVariables": [],
+      "registryKeys": [],
+      "probeDirectories": [
+        "%ProgramFiles%\\Il2CppDumper*",
+        "%USERPROFILE%\\Il2CppDumper*",
+        "D:\\Il2CppDumper*"
+      ],
+      "executables": [
+        "Il2CppDumper.exe"
+      ],
+      "installHint": "forge tools install il2cppdumper --yes（或手动解压到 <工作区>\\tools\\re\\il2cppdumper）",
+      "notes": "GitHub 资产 Il2CppDumper-net6-win-v6.7.46.zip（2024-07-06 发布，zip 为扁平结构，stripSingleRoot 必须 false）；sha256 于 2026-11-24 实际下载核验。该版本是 .NET 6 单文件打包（依赖 .NET 6 运行时），forge 启动时会自动设 DOTNET_ROLL_FORWARD=LatestMajor。诊断：forge tools selfcheck il2cppdumper --json。"
+    },
+    {
+      "id": "melonloader",
+      "displayName": "MelonLoader",
+      "kind": "auto-download",
+      "version": "0.7.3",
+      "purpose": "Unity 游戏通用 mod 加载器（IL2CPP interop / a11y 插件挂载的备选方案）",
+      "license": "Apache-2.0",
+      "source": "https://github.com/LavaGang/MelonLoader/releases/tag/v0.7.3",
+      "downloadUrl": "https://github.com/LavaGang/MelonLoader/releases/download/v0.7.3/MelonLoader.x64.zip",
+      "sizeBytes": 20155622,
+      "sha256": "5b2b2f3d1cd42b59ec886c5bdc2663edae87a0097a4f4a8f58c0965a99dda416",
+      "hashKind": "file",
+      "marker": "MelonLoader/net6/MelonLoader.dll",
+      "archive": "zip",
+      "stripSingleRoot": false,
+      "environmentVariables": [],
+      "registryKeys": [],
+      "probeDirectories": [
+        "%ProgramFiles%\\MelonLoader*",
+        "%USERPROFILE%\\MelonLoader*",
+        "D:\\MelonLoader*"
+      ],
+      "executables": [],
+      "installHint": "forge tools install melonloader --yes（或手动解压到 <工作区>\\tools\\re\\melonloader）",
+      "notes": "GitHub 资产 MelonLoader.x64.zip（v0.7.3，2026-05-14 发布）；sha256 取自 GitHub Release asset digest（离线未重复下载 20MB 资产核验）。zip 解压后是 MelonLoader/ 目录（含 net6/ 与 net35/），当前 forge tools install 只负责下载/校验/缓存，复制进游戏目录由后续流程负责；需要 .NET 6 运行时。"
     }
   ]
 }

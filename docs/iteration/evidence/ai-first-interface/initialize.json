@@ -1,0 +1,18 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "protocolVersion": "2025-06-18",
+    "capabilities": {
+      "tools": {
+        "listChanged": false
+      }
+    },
+    "serverInfo": {
+      "name": "gala11y-forge",
+      "title": "GalA11yForge 本地无障碍补丁工具",
+      "version": "0.2.89.0"
+    },
+    "instructions": "GalA11yForge 本地游戏无障碍补丁工具。默认生成会把正文朗读接在置信度最高的补丁点；要改成别的点（例如置信度第二），先用 forge_candidates 看候选，再用 forge_override 改写 games/<slug>/tuning.json（mainHook/addHooks/dropPoints 都能改，完全自由），然后 forge_plan 重新出方案。所有工具同步执行，长流程可用 forge_run 链式执行；workspace/game 必须传绝对路径，工作区默认 %LOCALAPPDATA%\\GalA11yForge。"
+  }
+}

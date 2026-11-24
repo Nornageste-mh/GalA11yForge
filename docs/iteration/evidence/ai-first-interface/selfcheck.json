@@ -1,0 +1,233 @@
+{
+  "ok": true,
+  "tool": "forge_tools_selfcheck",
+  "command": "tools",
+  "exitCode": 0,
+  "durationMs": 289,
+  "argv": [
+    "tools",
+    "selfcheck",
+    "il2cppdumper",
+    "--json",
+    "--workspace",
+    "C:\\Users\\user\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\tmp\\real-machine\\ws-meikong"
+  ],
+  "data": {
+    "manifest": "C:\\Users\\user\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\tools\\tools-manifest.json",
+    "cacheRoot": "C:\\Users\\user\\AppData\\Local\\GalA11yForge\\cache\\tools",
+    "workspace": "C:\\Users\\user\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\tmp\\real-machine\\ws-meikong",
+    "toolId": "il2cppdumper",
+    "total": 1,
+    "passed": 14,
+    "warnings": 2,
+    "errors": 0,
+    "checks": [
+      {
+        "toolId": "il2cppdumper",
+        "id": "found",
+        "title": "工具发现",
+        "ok": true,
+        "severity": "info",
+        "message": "已发现 Il2CppDumper：C:\\Users\\user\\Il2CppDumper-3.2.1-win-x64（来源：常见目录 C:\\Users\\user\\Il2CppDumper*）。",
+        "suggestion": null,
+        "details": {
+          "kind": "auto-download",
+          "status": "已就绪",
+          "source": "常见目录 C:\\Users\\user\\Il2CppDumper*"
+        }
+      },
+      {
+        "toolId": "il2cppdumper",
+        "id": "path",
+        "title": "路径",
+        "ok": true,
+        "severity": "info",
+        "message": "路径存在：C:\\Users\\user\\Il2CppDumper-3.2.1-win-x64（目录）。",
+        "suggestion": null,
+        "details": {
+          "path": "C:\\Users\\user\\Il2CppDumper-3.2.1-win-x64",
+          "type": "directory"
+        }
+      },
+      {
+        "toolId": "il2cppdumper",
+        "id": "path-characters",
+        "title": "路径字符",
+        "ok": true,
+        "severity": "info",
+        "message": "路径只含 ASCII 字符且不含空格。",
+        "suggestion": null,
+        "details": null
+      },
+      {
+        "toolId": "il2cppdumper",
+        "id": "path-length",
+        "title": "路径长度",
+        "ok": true,
+        "severity": "info",
+        "message": "路径长度 40 字符，未超过 240。",
+        "suggestion": null,
+        "details": null
+      },
+      {
+        "toolId": "il2cppdumper",
+        "id": "version",
+        "title": "版本",
+        "ok": false,
+        "severity": "warning",
+        "message": "版本 3.2.1.0 与清单期望 6.7.46 不一致。",
+        "suggestion": "重新安装清单对应版本（forge tools install il2cppdumper --force），或把清单 version 改成实际版本。",
+        "details": {
+          "expected": "6.7.46",
+          "actual": "3.2.1.0"
+        }
+      },
+      {
+        "toolId": "il2cppdumper",
+        "id": "hash",
+        "title": "哈希校验",
+        "ok": false,
+        "severity": "warning",
+        "message": "清单声明 hashKind=file，但发现的是目录，无法按文件校验。",
+        "suggestion": "把清单 hashKind 改成 tree（目录树哈希），或改为指向单个文件。",
+        "details": null
+      },
+      {
+        "toolId": "il2cppdumper",
+        "id": "writable",
+        "title": "写入权限",
+        "ok": true,
+        "severity": "info",
+        "message": "目录可写。",
+        "suggestion": null,
+        "details": {
+          "path": "C:\\Users\\user\\Il2CppDumper-3.2.1-win-x64"
+        }
+      },
+      {
+        "toolId": "il2cppdumper",
+        "id": "executable",
+        "title": "可执行启动",
+        "ok": true,
+        "severity": "info",
+        "message": "Il2CppDumper.exe 能启动，--version 退出码 -2147450730（许多工具的 --version 本就不返回 0；不作为失败）：You must install or update .NET to run this application.",
+        "suggestion": "输出提示缺少 .NET 运行时：安装 .NET 6/8 运行时，或确认 forge 运行时会设 DOTNET_ROLL_FORWARD=LatestMajor。",
+        "details": {
+          "executable": "C:\\Users\\user\\Il2CppDumper-3.2.1-win-x64\\Il2CppDumper.exe",
+          "argument": "--version",
+          "exitCode": "-2147450730",
+          "elapsedMs": "67",
+          "output": "You must install or update .NET to run this application."
+        }
+      },
+      {
+        "toolId": "il2cppdumper",
+        "id": "dotnet-runtime",
+        "title": "dotnet 运行时",
+        "ok": true,
+        "severity": "info",
+        "message": "dotnet 运行时正常（D:\\dotnet\\dotnet.exe；Microsoft.NETCore.App 主版本：8）。",
+        "suggestion": null,
+        "details": {
+          "dotnet": "D:\\dotnet\\dotnet.exe",
+          "runtimeMajors": "8"
+        }
+      },
+      {
+        "toolId": "il2cppdumper",
+        "id": "dotnet-roll-forward",
+        "title": "运行时前滚",
+        "ok": true,
+        "severity": "info",
+        "message": "未设置 DOTNET_ROLL_FORWARD；forge 启动 Il2CppDumper 时会临时设为 LatestMajor（只影响子进程），手动运行则需要自己设。",
+        "suggestion": null,
+        "details": null
+      },
+      {
+        "toolId": "il2cppdumper",
+        "id": "il2cpp-format",
+        "title": "程序格式",
+        "ok": true,
+        "severity": "info",
+        "message": "已判定：单文件打包（single-file bundle）：依赖已内置，仍需要 .NET 运行时（6.7.46 目标 .NET 6）。",
+        "suggestion": null,
+        "details": {
+          "executable": "C:\\Users\\user\\Il2CppDumper-3.2.1-win-x64\\Il2CppDumper.exe",
+          "validPe": "true",
+          "managed": "false",
+          "netHost": "true",
+          "singleFile": "true"
+        }
+      },
+      {
+        "toolId": "il2cppdumper",
+        "id": "il2cpp-rename",
+        "title": "文件身份",
+        "ok": true,
+        "severity": "info",
+        "message": "文件名/版本信息正常（Il2CppDumper.exe，Il2CppDumper）。",
+        "suggestion": null,
+        "details": {
+          "file": "C:\\Users\\user\\Il2CppDumper-3.2.1-win-x64\\Il2CppDumper.exe",
+          "fileName": "Il2CppDumper.exe",
+          "expectedFileName": "Il2CppDumper.exe",
+          "productName": "Il2CppDumper"
+        }
+      },
+      {
+        "toolId": "il2cppdumper",
+        "id": "il2cpp-game-inputs",
+        "title": "游戏输入文件",
+        "ok": true,
+        "severity": "info",
+        "message": "没有提供可用的游戏目录（--game），跳过 GameAssembly.dll / global-metadata.dat 探测。",
+        "suggestion": null,
+        "details": null
+      },
+      {
+        "toolId": "il2cppdumper",
+        "id": "il2cpp-metadata",
+        "title": "metadata 头部",
+        "ok": true,
+        "severity": "info",
+        "message": "没有可用游戏目录，跳过 global-metadata.dat 头部校验。",
+        "suggestion": null,
+        "details": null
+      },
+      {
+        "toolId": "il2cppdumper",
+        "id": "il2cpp-output-writable",
+        "title": "输出目录",
+        "ok": true,
+        "severity": "info",
+        "message": "没有指定 dump 输出目录，跳过写入探测（运行时默认写到 <工作区>\\games\\<slug>\\il2cpp-dump）。",
+        "suggestion": null,
+        "details": null
+      },
+      {
+        "toolId": "il2cppdumper",
+        "id": "il2cpp-dump-artifact",
+        "title": "dump 产物",
+        "ok": true,
+        "severity": "info",
+        "message": "输出目录还不存在，暂无 dump.cs 可检查（首次运行会生成）。",
+        "suggestion": null,
+        "details": null
+      }
+    ],
+    "reports": [
+      {
+        "toolId": "il2cppdumper",
+        "displayName": "Il2CppDumper",
+        "kind": "auto-download",
+        "found": true,
+        "path": "C:\\Users\\user\\Il2CppDumper-3.2.1-win-x64",
+        "version": "3.2.1.0",
+        "passed": 14,
+        "warnings": 2,
+        "errors": 0,
+        "ok": true
+      }
+    ]
+  }
+}

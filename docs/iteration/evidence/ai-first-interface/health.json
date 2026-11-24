@@ -1,0 +1,22 @@
+{
+  "ok": true,
+  "product": "GalA11y Demo",
+  "version": "0.2.89.0",
+  "server": "gala11y-forge",
+  "title": "GalA11yForge 本地无障碍补丁工具",
+  "transport": "http",
+  "endpoint": "http://127.0.0.1:30705/mcp",
+  "health": "http://127.0.0.1:30705/health",
+  "workspace": "C:\\Users\\user\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\tmp\\real-machine\\ws-meikong",
+  "game": null,
+  "protocol": "2025-06-18",
+  "protocols": [
+    "2025-03-26",
+    "2025-06-18"
+  ],
+  "tools": 18,
+  "authRequired": false,
+  "initialized": false,
+  "activeCalls": 0,
+  "uptimeSeconds": 3
+}

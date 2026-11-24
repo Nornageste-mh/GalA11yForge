@@ -255,6 +255,132 @@ public sealed class ToolsCommandTests : IDisposable
         Assert.Contains("随包工具", document.RootElement.GetProperty("message").GetString());
     }
 
+    [Fact]
+    public async Task Doctor_IncludesToolSelfCheckSection()
+    {
+        var manifest = WriteManifest(AutoJson("alpha", Sha("alpha"), 1234));
+
+        var result = await RunAsync(
+            "doctor", "--json",
+            "--manifest", manifest,
+            "--cache-root", Path.Combine(_root, "cache"),
+            "--workspace", Path.Combine(_root, "ws"));
+
+        using var document = JsonDocument.Parse(result.Stdout);
+        var check = document.RootElement.GetProperty("data").GetProperty("checks")
+            .EnumerateArray()
+            .Single(item => item.GetProperty("name").GetString() == "工具自检");
+        Assert.True(check.GetProperty("optional").GetBoolean());
+        Assert.False(check.GetProperty("passed").GetBoolean());
+        Assert.Contains("selfcheck", check.GetProperty("detail").GetString());
+    }
+
+    [Fact]
+    public async Task ToolsSelfcheck_Json_ReturnsStructuredChecks()
+    {
+        var manifest = WriteManifest(
+            """{"id":"alpha","displayName":"Alpha","kind":"discover-only","version":"1.0.0","purpose":"测试用","license":"MIT","installHint":"install alpha","marker":"Alpha.exe","executables":["Alpha.exe"]}""");
+        var toolDirectory = Path.Combine(_root, "tool-alpha");
+        Directory.CreateDirectory(toolDirectory);
+        File.WriteAllBytes(Path.Combine(toolDirectory, "Alpha.exe"), [0x4D, 0x5A, 0x00, 0x00]);
+
+        var result = await RunAsync(
+            "tools", "selfcheck", "--json",
+            "--manifest", manifest,
+            "--cache-root", Path.Combine(_root, "cache"),
+            "--workspace", Path.Combine(_root, "ws"),
+            "--option", "tool.alpha.path=" + toolDirectory);
+
+        Assert.Equal(0, result.ExitCode);
+        using var document = JsonDocument.Parse(result.Stdout);
+        var root = document.RootElement;
+        Assert.True(root.GetProperty("ok").GetBoolean());
+        Assert.Equal("tools", root.GetProperty("command").GetString());
+        Assert.Equal("selfcheck", root.GetProperty("subcommand").GetString());
+        var data = root.GetProperty("data");
+        Assert.Equal(1, data.GetProperty("total").GetInt32());
+        var firstReport = data.GetProperty("reports")[0];
+        Assert.Equal("alpha", firstReport.GetProperty("toolId").GetString());
+        Assert.True(firstReport.GetProperty("found").GetBoolean());
+        Assert.True(firstReport.GetProperty("ok").GetBoolean(), data.GetProperty("checks").GetRawText());
+        var checks = data.GetProperty("checks").EnumerateArray().ToArray();
+        Assert.NotEmpty(checks);
+        Assert.Contains(checks, item => item.GetProperty("id").GetString() == "found");
+        foreach (var check in checks)
+        {
+            Assert.False(string.IsNullOrWhiteSpace(check.GetProperty("toolId").GetString()));
+            Assert.False(string.IsNullOrWhiteSpace(check.GetProperty("id").GetString()));
+            Assert.False(string.IsNullOrWhiteSpace(check.GetProperty("title").GetString()));
+            Assert.False(string.IsNullOrWhiteSpace(check.GetProperty("message").GetString()));
+            Assert.Contains(check.GetProperty("severity").GetString(), new[] { "info", "warning", "error" });
+        }
+    }
+
+    [Fact]
+    public async Task ToolsSelfcheck_UnknownId_ReturnsManifestError()
+    {
+        var manifest = WriteManifest(AutoJson("alpha", Sha("alpha"), 1234));
+
+        var result = await RunAsync(
+            "tools", "selfcheck", "nope", "--json",
+            "--manifest", manifest,
+            "--cache-root", Path.Combine(_root, "cache"),
+            "--workspace", Path.Combine(_root, "ws"));
+
+        Assert.Equal(2, result.ExitCode);
+        using var document = JsonDocument.Parse(result.Stdout);
+        Assert.False(document.RootElement.GetProperty("ok").GetBoolean());
+        Assert.Equal("E_TOOL_MANIFEST", document.RootElement.GetProperty("code").GetString());
+        Assert.Contains("没有 id 为 nope 的工具", document.RootElement.GetProperty("message").GetString());
+        Assert.Contains("forge tools list", document.RootElement.GetProperty("suggestion").GetString());
+    }
+
+    [Fact]
+    public async Task ToolsSelfcheck_MissingAutoDownloadTool_ReturnsDependencyMissing()
+    {
+        var manifest = WriteManifest(AutoJson("alpha", Sha("alpha"), 1234));
+
+        var result = await RunAsync(
+            "tools", "selfcheck", "--json",
+            "--manifest", manifest,
+            "--cache-root", Path.Combine(_root, "cache"),
+            "--workspace", Path.Combine(_root, "ws"));
+
+        Assert.Equal(3, result.ExitCode);
+        using var document = JsonDocument.Parse(result.Stdout);
+        Assert.False(document.RootElement.GetProperty("ok").GetBoolean());
+        var data = document.RootElement.GetProperty("data");
+        Assert.True(data.GetProperty("errors").GetInt32() >= 1);
+        Assert.Contains(
+            data.GetProperty("checks").EnumerateArray(),
+            item => item.GetProperty("severity").GetString() == "error");
+    }
+
+    [Fact]
+    public async Task ToolsInstallFailure_IncludesSelfCheckDetails()
+    {
+        var zip = CreateZip("alpha.zip", ("alpha/bin/alpha.exe", "fake"));
+        var correct = ToolHashing.ComputeFileSha256(zip);
+        var manifest = WriteManifest(
+            AutoJson("alpha", zip, marker: "bin/alpha.exe").Replace(correct, Sha("wrong"), StringComparison.Ordinal));
+
+        var result = await RunAsync(
+            "tools", "install", "alpha", "--json",
+            "--from", zip,
+            "--manifest", manifest,
+            "--cache-root", Path.Combine(_root, "cache"),
+            "--workspace", Path.Combine(_root, "ws"));
+
+        Assert.Equal(3, result.ExitCode);
+        using var document = JsonDocument.Parse(result.Stdout);
+        var root = document.RootElement;
+        Assert.False(root.GetProperty("ok").GetBoolean());
+        var details = root.GetProperty("details");
+        Assert.False(string.IsNullOrWhiteSpace(details.GetProperty("selfCheck").GetString()));
+        Assert.Contains("forge tools selfcheck alpha", details.GetProperty("selfCheckCommand").GetString());
+        Assert.Contains("forge tools selfcheck alpha", root.GetProperty("suggestion").GetString());
+    }
+
     private async Task<(int ExitCode, string Stdout, string Stderr)> RunAsync(params string[] args)
     {
         var stdout = new StringWriter();

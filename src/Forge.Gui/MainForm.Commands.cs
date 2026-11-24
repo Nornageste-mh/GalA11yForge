@@ -24,6 +24,22 @@ public sealed partial class MainForm
             File.Exists(EnvironmentPathExpansion.Expand(_forgeExeBox.Text) ?? string.Empty),
             SnapshotInputs().HasGamePath,
             _startup.Problems));
+
+        // 工具与 AI 接口页：静默刷新工具清单、静默检查一次 MCP 健康状态（若服务已在别处运行，直接显示已连接）。
+        _ = RefreshToolsOnShownAsync();
+        BeginInitialMcpHealthCheck();
+    }
+
+    private async Task RefreshToolsOnShownAsync()
+    {
+        try
+        {
+            await RefreshToolsAsync(announce: false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // 启动时静默失败：用户切到工具页点「刷新」会看到具体原因。
+        }
     }
 
     private void ApplyStartupOptions()

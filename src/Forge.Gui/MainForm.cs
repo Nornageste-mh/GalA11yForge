@@ -111,6 +111,63 @@ public sealed partial class MainForm : Form
         {
             _browseButtons[i].Name = browseNames[i];
         }
+
+        AssignToolsAutomationIds();
+        AssignMcpAutomationIds();
+    }
+
+    /// <summary>
+    /// 主界面两页：主流程（输入/操作/结果）与工具与 AI 接口（工具表格 + MCP 服务）。
+    /// 状态区（提示行/状态行/进度条）留在页签外面，切页时播报仍然可见。
+    /// </summary>
+    private TabControl BuildMainTabs()
+    {
+        var tabs = new TabControl
+        {
+            Name = "MainTabs",
+            Dock = DockStyle.Fill,
+            TabIndex = 0,
+            AccessibleName = "功能页",
+            AccessibleDescription = "用 Ctrl+Tab 或方向键在两页之间切换：主流程执行命令，工具与 AI 接口管理工具并启动 MCP 服务。",
+        };
+        tabs.TabPages.Add(BuildMainTabPage());
+        tabs.TabPages.Add(BuildToolsTabPage());
+        return tabs;
+    }
+
+    private TabPage BuildMainTabPage()
+    {
+        var page = new TabPage
+        {
+            Name = "MainTab",
+            Text = "主流程",
+            UseVisualStyleBackColor = true,
+            TabIndex = 0,
+            AccessibleName = "主流程页",
+            AccessibleDescription = "填路径、执行命令、查看结果。Alt+数字跳到输入框，Alt+字母执行对应命令。",
+        };
+
+        var table = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 3,
+            TabIndex = 0,
+            Padding = new Padding(4, 6, 4, 4),
+            AccessibleName = "主流程布局",
+        };
+        table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        table.RowStyles.Add(new RowStyle(SizeType.Absolute, 332F));
+        // 0.2.87：操作区三行按钮（含「复用构建」「诊断/修复简报」），留 150 像素。
+        table.RowStyles.Add(new RowStyle(SizeType.Absolute, 150F));
+        table.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+
+        table.Controls.Add(BuildInputGroup(), 0, 0);
+        table.Controls.Add(BuildActionGroup(), 0, 1);
+        table.Controls.Add(BuildResultGroup(), 0, 2);
+
+        page.Controls.Add(table);
+        return page;
     }
 
     private void BuildUi()
@@ -121,8 +178,10 @@ public sealed partial class MainForm : Form
             "Gal 无障碍辅助 Demo 快速生成工具主界面。先填游戏目录（Alt+1），再按按钮或 Alt+字母执行；结果在下方只读文本区。这是 Vibe Coding 产物，代码不保证稳定和可用。";
         StartPosition = FormStartPosition.CenterScreen;
         AutoScaleMode = AutoScaleMode.Font;
-        MinimumSize = new Size(1000, 760);
-        Size = new Size(1060, 800);
+        // 0.2.90：窗口从单页变成「主流程 / 工具与 AI 接口」两页，高度相应加大，
+        // 保证两页各区的可用高度不输原来；状态区留在页签外面，任何时候都能读到播报。
+        MinimumSize = new Size(1000, 840);
+        Size = new Size(1080, 900);
         KeyPreview = true;
         DoubleBuffered = true;
 
@@ -130,22 +189,17 @@ public sealed partial class MainForm : Form
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 4,
+            RowCount = 2,
             TabIndex = 0,
             Padding = new Padding(10, 8, 10, 10),
             AccessibleName = "主布局",
         };
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 332F));
-        // 0.2.87：操作区从两行按钮变成三行（新增「复用构建」「诊断/修复简报」），留 150 像素。
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 150F));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 66F));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 66F));
 
-        root.Controls.Add(BuildInputGroup(), 0, 0);
-        root.Controls.Add(BuildActionGroup(), 0, 1);
-        root.Controls.Add(BuildStatusArea(), 0, 2);
-        root.Controls.Add(BuildResultGroup(), 0, 3);
+        root.Controls.Add(BuildMainTabs(), 0, 0);
+        root.Controls.Add(BuildStatusArea(), 0, 1);
 
         Controls.Add(root);
 
@@ -596,6 +650,7 @@ public sealed partial class MainForm : Form
                 // 释放失败无关紧要
             }
 
+            ShutdownMcp();
             return;
         }
 
@@ -613,5 +668,6 @@ public sealed partial class MainForm : Form
         }
 
         RequestStop();
+        ShutdownMcp();
     }
 }

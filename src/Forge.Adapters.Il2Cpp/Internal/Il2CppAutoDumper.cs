@@ -70,7 +70,8 @@ internal static class Il2CppAutoDumper
         var dumper = ResolveDumper(context, options);
         if (!dumper.Ok)
         {
-            return Il2CppDumpAttempt.Failure(dumper.Error!);
+            // 没找到 dumper 是最常见的“跑了但没生成”：附一次只读自检，告诉他路径/运行时到底哪不对。
+            return Il2CppDumpAttempt.Failure(WithSelfCheck(context, outputDirectory, null, dumper.Error!));
         }
 
         var dumperPath = dumper.Value!;
@@ -102,10 +103,14 @@ internal static class Il2CppAutoDumper
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
             return Il2CppDumpAttempt.Failure(
-                ForgeError.Create(
-                    ForgeErrorCodes.Partial,
-                    "Il2CppDumper 启动失败：" + ex.Message + "。",
-                    "检查该文件是否完整、是否被杀毒软件拦截，或换 --option il2cpp.dumperPath=<exe>。"));
+                WithSelfCheck(
+                    context,
+                    outputDirectory,
+                    dumperPath,
+                    ForgeError.Create(
+                        ForgeErrorCodes.Partial,
+                        "Il2CppDumper 启动失败：" + ex.Message + "。",
+                        "检查该文件是否完整、是否被杀毒软件拦截，或换 --option il2cpp.dumperPath=<exe>。")));
         }
 
         stopwatch.Stop();
@@ -113,17 +118,21 @@ internal static class Il2CppAutoDumper
         if (dumpPath is null)
         {
             return Il2CppDumpAttempt.Failure(
-                ForgeError.Create(
-                    ForgeErrorCodes.Partial,
-                    "Il2CppDumper 运行了，但没有产出可用的 dump.cs。",
-                    "看下方日志尾部与退出码；多数情况是游戏版本/metadata 不受该 dumper 支持，换 dumper 版本或人工生成 dump.cs 后用 --option il2cpp.dumpPath 指定。",
-                    new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-                    {
-                        ["dumper"] = dumperPath,
-                        ["output"] = outputDirectory,
-                        ["exitCode"] = exitCode.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                        ["logTail"] = Tail(log.ToString(), 1200),
-                    }),
+                WithSelfCheck(
+                    context,
+                    outputDirectory,
+                    dumperPath,
+                    ForgeError.Create(
+                        ForgeErrorCodes.Partial,
+                        "Il2CppDumper 运行了，但没有产出可用的 dump.cs。",
+                        "看下方日志尾部与退出码；多数情况是游戏版本/metadata 不受该 dumper 支持，换 dumper 版本或人工生成 dump.cs 后用 --option il2cpp.dumpPath 指定。",
+                        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                        {
+                            ["dumper"] = dumperPath,
+                            ["output"] = outputDirectory,
+                            ["exitCode"] = exitCode.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                            ["logTail"] = Tail(log.ToString(), 1200),
+                        })),
                 "产物缺失");
         }
 
@@ -131,16 +140,20 @@ internal static class Il2CppAutoDumper
         if (size < MinDumpBytes)
         {
             return Il2CppDumpAttempt.Failure(
-                ForgeError.Create(
-                    ForgeErrorCodes.Partial,
-                    "dump.cs 太小（" + size + " 字节），不像完整产物。",
-                    "确认 Il2CppDumper 与游戏版本匹配；必要时人工跑一次看日志。",
-                    new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-                    {
-                        ["dumper"] = dumperPath,
-                        ["dump"] = dumpPath,
-                        ["exitCode"] = exitCode.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    }),
+                WithSelfCheck(
+                    context,
+                    outputDirectory,
+                    dumperPath,
+                    ForgeError.Create(
+                        ForgeErrorCodes.Partial,
+                        "dump.cs 太小（" + size + " 字节），不像完整产物。",
+                        "确认 Il2CppDumper 与游戏版本匹配；必要时人工跑一次看日志。",
+                        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                        {
+                            ["dumper"] = dumperPath,
+                            ["dump"] = dumpPath,
+                            ["exitCode"] = exitCode.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                        })),
                 "产物过小");
         }
 
@@ -148,6 +161,82 @@ internal static class Il2CppAutoDumper
                    + "MB，" + stopwatch.Elapsed.TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)
                    + "s，dumper 退出码 " + exitCode + "；该版本退出码不可靠，以产物为准）";
         return Il2CppDumpAttempt.Success(dumpPath, note);
+    }
+
+    private const string SelfCheckHint = "运行 forge tools selfcheck il2cppdumper 查看自检详情。";
+
+    private const string SelfCheckCommand = "forge tools selfcheck il2cppdumper --json";
+
+    /// <summary>
+    /// 在保留原始错误码/消息/既有 Details 的前提下，附加一次只读自检的结论与建议。
+    /// 自检只回答“为什么不工作”（路径、版本、.NET 运行时、输入文件、可写性），不改环境、不写游戏目录。
+    /// </summary>
+    private static ForgeError WithSelfCheck(
+        GameContext context,
+        string outputDirectory,
+        string? dumperPath,
+        ForgeError error)
+    {
+        var details = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (error.Details is not null)
+        {
+            foreach (var (key, value) in error.Details)
+            {
+                details[key] = value;
+            }
+        }
+
+        foreach (var (key, value) in BuildSelfCheckDetails(context, outputDirectory, dumperPath))
+        {
+            details[key] = value;
+        }
+
+        details["selfCheckCommand"] = SelfCheckCommand;
+        var suggestion = string.IsNullOrWhiteSpace(error.Suggestion)
+            ? SelfCheckHint
+            : error.Suggestion + " " + SelfCheckHint;
+        return ForgeError.Create(error.Code, error.Message, suggestion, details);
+    }
+
+    /// <summary>
+    /// 失败时跑一次自检并把结构化结论转成 Details 键；自检本身绝不抛异常，
+    /// 清单不可用（例如测试环境找不到 tools-manifest.json）时退化为一条提示。
+    /// </summary>
+    private static IReadOnlyDictionary<string, string> BuildSelfCheckDetails(
+        GameContext context,
+        string outputDirectory,
+        string? dumperPath)
+    {
+        try
+        {
+            var explicitPaths = dumperPath is null
+                ? null
+                : new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
+                {
+                    [ToolResolver.ExplicitPathKey(ToolSelfCheck.Il2CppDumperId)] = dumperPath,
+                };
+            var options = new ToolSelfCheckOptions
+            {
+                WorkspaceRoot = context.WorkspaceRoot,
+                GamePath = context.GameDirectory,
+                OutputDirectory = outputDirectory,
+                ExplicitPaths = explicitPaths,
+            };
+            var report = ToolSelfCheck.TryCheckStandalone(ToolSelfCheck.Il2CppDumperId, options);
+            if (report is not null)
+            {
+                return report.ToDetails();
+            }
+        }
+        catch (Exception)
+        {
+            // 自检是诊断辅助，任何失败都不能掩盖原始错误。
+        }
+
+        return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["selfCheck"] = "未能执行自检（工具清单不可用或读取失败）。",
+        };
     }
 
     /// <summary>把“自动 dump 也失败”收敛成一条用户看得懂的错误，保留原始失败原因。</summary>
@@ -165,6 +254,15 @@ internal static class Il2CppAutoDumper
         if (attempt.Error is not null)
         {
             details["dumpError"] = attempt.Error.Message;
+            // 自动 dump 失败时那次只读自检的结论要保留到最终错误里，
+            // 否则用户只看到“没生成”，又要自己再排查一遍。
+            if (attempt.Error.Details is not null)
+            {
+                foreach (var (key, value) in attempt.Error.Details)
+                {
+                    details[key] = value;
+                }
+            }
         }
 
         if (layout.Notes.Count > 0)
@@ -172,12 +270,19 @@ internal static class Il2CppAutoDumper
             details["layout"] = string.Join("；", layout.Notes);
         }
 
+        var suggestion =
+            "三条路任选：① 安装 BepInEx 6.0.0-be.788 并启动一次，生成 BepInEx/interop（实测约 229 秒）；" +
+            "② 用 Il2CppDumper 生成 dump.cs，再 --option il2cpp.dumpPath=<dump.cs 路径>；" +
+            "③ 给 --option il2cpp.dumperPath=<Il2CppDumper.exe>，或在工作区 tools/re/il2cppdumper 放工具后重试。";
+        if (details.ContainsKey("selfCheck"))
+        {
+            suggestion += " 自检详情：运行 forge tools selfcheck il2cppdumper --json。";
+        }
+
         return ForgeError.Create(
             ForgeErrorCodes.DependencyMissing,
             "没有可用的静态输入，自动 dump 也没成功。",
-            "三条路任选：① 安装 BepInEx 6.0.0-be.788 并启动一次，生成 BepInEx/interop（实测约 229 秒）；" +
-            "② 用 Il2CppDumper 生成 dump.cs，再 --option il2cpp.dumpPath=<dump.cs 路径>；" +
-            "③ 给 --option il2cpp.dumperPath=<Il2CppDumper.exe>，或在工作区 tools/re/il2cppdumper 放工具后重试。",
+            suggestion,
             details);
     }
 

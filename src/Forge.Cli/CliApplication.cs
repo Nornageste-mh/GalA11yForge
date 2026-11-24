@@ -1,6 +1,7 @@
 using System.Text.Json;
 using GalA11yForge.Analyzers.Ghidra;
 using GalA11yForge.Build;
+using GalA11yForge.Cli.Mcp;
 using GalA11yForge.Core;
 using GalA11yForge.Core.Adapters;
 using GalA11yForge.Core.Results;
@@ -164,10 +165,25 @@ public static class CliApplication
             return ExitCodes.ArgumentError;
         }
 
+        if (options.Command != CliCommand.Serve && (options.ServePort is not null || options.ServeToken is not null))
+        {
+            WriteError(
+                ForgeError.Create(
+                    ForgeErrorCodes.ArgumentInvalid,
+                    "--port 与 --token 只能和 serve 一起用。",
+                    "例如：forge serve --port 30705 --workspace <工作区目录>。"),
+                stdout,
+                stderr,
+                options.Json,
+                CommandText(options.Command));
+            return ExitCodes.ArgumentError;
+        }
+
         try
         {
             return options.Command switch
             {
+                CliCommand.Serve => await McpServerCommand.RunAsync(options, stdout, stderr, cancellationToken).ConfigureAwait(false),
                 CliCommand.Doctor => await RunDoctorAsync(options, stdout, stderr, cancellationToken).ConfigureAwait(false),
                 CliCommand.Diagnose => await DiagnoseCommand.RunAsync(options, stdout, stderr, cancellationToken).ConfigureAwait(false),
                 CliCommand.Tools => await (string.IsNullOrWhiteSpace(options.Subcommand)
@@ -680,6 +696,10 @@ public static class CliApplication
             bepInExArchive,
             bepInEx6Archive));
 
+        // 「工具自检」段：doctor 里做一次快速自检（不启动可执行文件、不算大文件哈希），
+        // 把路径/版本/运行时/IL2CPP 输入的异常提前暴露出来；完整自检用 forge tools selfcheck。
+        report.Checks.Add(ToolsCommand.BuildSelfCheckDoctorCheck(options, workspace.RootPath));
+
         report.Ok = report.Checks.All(c => c.Passed || c.Optional);
         var data = new Dictionary<string, object?>
         {
@@ -1000,6 +1020,7 @@ public static class CliApplication
         writer.WriteLine("  doctor   检查运行时、工作区、适配器注册表与语音后端");
         writer.WriteLine("  diagnose 生成修复简报（reports/<slug>/repair-brief.json + REPAIR.md）；有 P0 时退出码 5");
         writer.WriteLine("  tools    管理随包/可下载工具：list 看清单与就绪状态；install <id> 校验随包工具（--yes 才联网、--from 可离线）；prune 清理缓存（默认只报告，--apply 才删，同内容哈希只存一份）；裸 forge tools 仍做旧 RE 工具检查");
+        writer.WriteLine("  serve    启动本机 MCP 服务器：默认 http://127.0.0.1:30705/mcp（GET /health 健康检查；只监听 loopback，可用 --token 加 Bearer 鉴权）");
         writer.WriteLine("  version  打印版本；加 --json 输出纯 JSON（ok/product/productName/version/chineseName）");
         writer.WriteLine();
         writer.WriteLine("选项：");
@@ -1025,6 +1046,8 @@ public static class CliApplication
         writer.WriteLine("  --from <zip|url>    tools install 用：离线包或直链来源（默认只校验随包资产，不联网）");
         writer.WriteLine("  --yes               tools install 用：允许联网下载（不加时宁可报错也不偷偷联网）");
         writer.WriteLine("  --apply             tools prune 用：真正删除可清理版本（不加时只报告）");
+        writer.WriteLine("  --port <端口>       serve 用：监听端口（默认 30705；只绑定 127.0.0.1，不对外网开放）");
+        writer.WriteLine("  --token <令牌>      serve 用：启用 Bearer 鉴权（请求需带 Authorization: Bearer <令牌>）");
         writer.WriteLine("  --dry-run           只做检查，不写盘（未实现命令仍返回未实现）");
         writer.WriteLine("  --verbose           输出更多诊断");
         writer.WriteLine("  --advanced          允许调用 Ghidra 等高级后端");

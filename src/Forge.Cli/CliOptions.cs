@@ -58,6 +58,7 @@ public enum CliCommand
     Doctor,
     Diagnose,
     Tools,
+    Serve,
     Help,
     Version,
 }
@@ -137,6 +138,12 @@ public sealed class CliOptions
 
     /// <summary>--apply：prune 真正删除（默认只报告，不删）。</summary>
     public bool Apply { get; init; }
+
+    /// <summary>serve 监听端口（默认 30705）；只监听 127.0.0.1，不对外网开放。</summary>
+    public int? ServePort { get; init; }
+
+    /// <summary>serve 的 Bearer 令牌；为空时不鉴权（仅本机使用）。</summary>
+    public string? ServeToken { get; init; }
 }
 
 public sealed class CliParseResult

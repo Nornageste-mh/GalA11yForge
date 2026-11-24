@@ -12,7 +12,7 @@ namespace Forge.Gui.Tests;
 /// </summary>
 public sealed class MainFormA11yTests
 {
-    private const int InteractiveControlCount = 31; // 7 输入框（6 个路径 + 结果区）+ 3 复选 + 20 按钮 + 1 执行记录
+    private const int InteractiveControlCount = 42; // 10 输入框（6 路径 + 结果区 + 工具输出/工具详情/MCP 配置）+ 3 复选 + 28 按钮 + 1 执行记录
 
     [Fact]
     public void StatusLabel_IsAssertiveLiveRegion()
@@ -58,6 +58,49 @@ public sealed class MainFormA11yTests
             Assert.Contains("ButtonBuildReuse", names);
             Assert.Contains("ButtonDiagnose", names);
             Assert.Contains("ButtonOneClick", names);
+
+            // 0.2.90 新增的「工具与 AI 接口」页控件：名字同样要稳定，UIA 脚本和验收清单都按这些名字找。
+            Assert.Contains("ToolsOutputBox", names);
+            Assert.Contains("ToolDetailBox", names);
+            Assert.Contains("McpConfigBox", names);
+            Assert.Contains("ButtonToolsRefresh", names);
+            Assert.Contains("ButtonToolsInstall", names);
+            Assert.Contains("ButtonToolsPrune", names);
+            Assert.Contains("ButtonToolsSelfcheck", names);
+            Assert.Contains("ButtonMcpStart", names);
+            Assert.Contains("ButtonMcpStop", names);
+            Assert.Contains("ButtonMcpCheck", names);
+            Assert.Contains("ButtonMcpCopyConfig", names);
+        });
+    }
+
+    [Fact]
+    public void ToolsAndMcpTab_IsPresentAndNamesTheEndpoint()
+    {
+        RunSta(() =>
+        {
+            using var form = new MainForm(narrationSink: new RecordingNarrationSink());
+            var controls = Descendants(form).ToList();
+
+            var tabs = controls.OfType<TabControl>().Single(tab => tab.Name == "MainTabs");
+            Assert.Equal(2, tabs.TabPages.Count);
+            Assert.Equal("主流程", tabs.TabPages[0].Text);
+            Assert.Equal("工具与 AI 接口", tabs.TabPages[1].Text);
+            Assert.Equal("ToolsTab", tabs.TabPages[1].Name);
+
+            var toolList = controls.OfType<ListView>().Single(list => list.Name == "ToolList");
+            Assert.Equal(7, toolList.Columns.Count);
+            Assert.False(string.IsNullOrWhiteSpace(toolList.AccessibleDescription));
+
+            var endpoint = controls.OfType<Label>().Single(label => label.Name == "McpEndpointLabel");
+            Assert.Contains("127.0.0.1:30705/mcp", endpoint.Text);
+
+            var config = controls.OfType<TextBox>().Single(box => box.Name == "McpConfigBox");
+            Assert.Contains("mcpServers", config.Text);
+            Assert.Contains("gala11y-forge", config.Text);
+
+            var toolsStatus = controls.OfType<Label>().Single(label => label.Name == "ToolsStatusLabel");
+            Assert.False(string.IsNullOrWhiteSpace(toolsStatus.AccessibleDescription));
         });
     }
 

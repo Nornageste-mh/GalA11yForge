@@ -1,0 +1,38 @@
+{
+  "ok": true,
+  "tool": "forge_run",
+  "status": "completed",
+  "stopOnError": true,
+  "totalSteps": 2,
+  "executed": 2,
+  "durationMs": 1972,
+  "steps": [
+    {
+      "index": 0,
+      "tool": "forge_plan",
+      "ok": true,
+      "isError": false,
+      "durationMs": 943,
+      "exitCode": 0,
+      "message": "方案完成：6 个补丁点。",
+      "dataOmitted": true,
+      "dataChars": 8357
+    },
+    {
+      "index": 1,
+      "tool": "forge_generate",
+      "ok": true,
+      "isError": false,
+      "durationMs": 1028,
+      "exitCode": 0,
+      "message": "生成完成：26 个补丁文件 + generation.json（共 27 个文件）。",
+      "dataOmitted": true,
+      "dataChars": 3962
+    }
+  ],
+  "message": "全部步骤执行成功。",
+  "nextSteps": [
+    "核对各步 data；如果生成结果不符合预期，用 forge_override 改 tuning.json 后重跑 plan/generate。",
+    "需要逐候选确认时调用 forge_candidates。"
+  ]
+}

@@ -26,11 +26,12 @@ internal static class ToolsCommand
         {
             "list" => RunList(options, stdout, stderr),
             "install" => await RunInstallAsync(options, stdout, stderr, cancellationToken).ConfigureAwait(false),
+            "selfcheck" => RunSelfCheck(options, stdout, stderr),
             "prune" => RunPrune(options, stdout, stderr),
             _ => Fail(
                 "E_ARG_INVALID",
                 $"未知的 tools 子命令：{options.Subcommand}。",
-                "可用子命令：list、install <id>、prune。",
+                "可用子命令：list、install <id>、selfcheck [id]、prune。",
                 options.Json,
                 stdout,
                 stderr,
@@ -209,7 +210,15 @@ internal static class ToolsCommand
             var failureExitCode = ex.Code == ToolInstallException.DiscoverOnlyCode
                 ? ExitCodes.ArgumentError
                 : ExitCodes.DependencyMissing;
-            return Fail(ex.Code, ex.Message, ex.Suggestion, options.Json, stdout, stderr, failureExitCode);
+            var details = TryBuildInstallFailureSelfCheck(
+                options,
+                manifest,
+                workspaceRoot,
+                cacheRoot,
+                toolId!,
+                entry);
+            var suggestion = AppendSelfCheckHint(ex.Suggestion, toolId!);
+            return Fail(ex.Code, ex.Message, suggestion, options.Json, stdout, stderr, failureExitCode, details);
         }
 
         string? referencePath = null;
@@ -415,6 +424,307 @@ internal static class ToolsCommand
     }
 
     /// <summary>
+    /// <c>forge tools selfcheck [id]</c>：对已发现/缺失的工具做只读自检，回答“装了/跑了为什么没产出”。
+    /// 无 id 时检查清单里的全部工具；有 error 返回 3（依赖缺失），只有 warning/全部通过返回 0。
+    /// </summary>
+    private static int RunSelfCheck(CliOptions options, TextWriter stdout, TextWriter stderr)
+    {
+        ToolManifestDocument manifest;
+        try
+        {
+            manifest = LoadManifest(options);
+        }
+        catch (ToolManifestException ex)
+        {
+            return Fail(ToolManifestException.DefaultCode, ex.Message, ex.Suggestion, options.Json, stdout, stderr, ExitCodes.ArgumentError);
+        }
+
+        var cacheRoot = ResolveCacheRoot(options);
+        var workspaceRoot = ResolveWorkspace(options);
+        var context = BuildContext(options, manifest, workspaceRoot, cacheRoot);
+        var selfCheckOptions = new ToolSelfCheckOptions
+        {
+            WorkspaceRoot = workspaceRoot,
+            CacheRoot = cacheRoot,
+            GamePath = string.IsNullOrWhiteSpace(options.GamePath) ? null : options.GamePath,
+            OutputDirectory = string.IsNullOrWhiteSpace(options.OutputPath) ? null : options.OutputPath,
+            Environment = context.Environment,
+            PathDirectories = context.PathDirectories,
+            ExplicitPaths = context.ExplicitPaths,
+            ExtraCandidates = context.ExtraCandidates,
+        };
+
+        IReadOnlyList<ToolSelfCheckReport> reports;
+        var toolId = options.ToolId;
+        try
+        {
+            if (string.IsNullOrWhiteSpace(toolId))
+            {
+                reports = ToolSelfCheck.CheckAll(manifest, context, selfCheckOptions);
+            }
+            else
+            {
+                if (manifest.Find(toolId) is null)
+                {
+                    return Fail(
+                        ToolManifestException.DefaultCode,
+                        $"工具清单里没有 id 为 {toolId} 的工具。",
+                        "运行 forge tools list 查看可用 id。",
+                        options.Json,
+                        stdout,
+                        stderr,
+                        ExitCodes.ArgumentError);
+                }
+
+                reports = new[] { ToolSelfCheck.CheckTool(toolId, manifest, context, selfCheckOptions) };
+            }
+        }
+        catch (ToolManifestException ex)
+        {
+            return Fail(ToolManifestException.DefaultCode, ex.Message, ex.Suggestion, options.Json, stdout, stderr, ExitCodes.ArgumentError);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        {
+            return Fail(
+                "E_TOOL_SELFCHECK",
+                $"工具自检失败：{ex.Message}",
+                "检查 --manifest / --cache-root / --workspace 指向的路径是否可读。",
+                options.Json,
+                stdout,
+                stderr,
+                ExitCodes.InternalError);
+        }
+
+        var passed = reports.Sum(static report => report.PassedCount);
+        var warnings = reports.Sum(static report => report.WarningCount);
+        var errors = reports.Sum(static report => report.ErrorCount);
+        var checks = reports
+            .SelectMany(static report => report.Items.Select(item => new Dictionary<string, object?>
+            {
+                ["toolId"] = report.ToolId,
+                ["id"] = item.Id,
+                ["title"] = item.Title,
+                ["ok"] = item.Ok,
+                ["severity"] = SeverityKey(item.Severity),
+                ["message"] = item.Message,
+                ["suggestion"] = item.Suggestion,
+                ["details"] = item.Details,
+            }))
+            .ToArray();
+        var reportRows = reports.Select(static report => new Dictionary<string, object?>
+        {
+            ["toolId"] = report.ToolId,
+            ["displayName"] = report.DisplayName,
+            ["kind"] = report.Kind,
+            ["found"] = report.Found,
+            ["path"] = report.Path,
+            ["version"] = report.Version,
+            ["passed"] = report.PassedCount,
+            ["warnings"] = report.WarningCount,
+            ["errors"] = report.ErrorCount,
+            ["ok"] = report.Ok,
+        }).ToArray();
+        var data = new Dictionary<string, object?>
+        {
+            ["manifest"] = manifest.SourcePath,
+            ["cacheRoot"] = cacheRoot,
+            ["workspace"] = workspaceRoot,
+            ["toolId"] = string.IsNullOrWhiteSpace(toolId) ? null : toolId,
+            ["total"] = reports.Count,
+            ["passed"] = passed,
+            ["warnings"] = warnings,
+            ["errors"] = errors,
+            ["checks"] = checks,
+            ["reports"] = reportRows,
+        };
+
+        if (options.Json)
+        {
+            WriteJson(stdout, new Dictionary<string, object?>
+            {
+                ["ok"] = errors == 0,
+                ["command"] = CommandName,
+                ["subcommand"] = "selfcheck",
+                ["data"] = data,
+            });
+        }
+        else
+        {
+            stdout.WriteLine($"[自检] 清单：{manifest.SourcePath}");
+            stdout.WriteLine($"[自检] 缓存：{cacheRoot}");
+            stdout.WriteLine($"[自检] 工作区：{workspaceRoot}");
+            if (!string.IsNullOrWhiteSpace(options.GamePath))
+            {
+                stdout.WriteLine($"[自检] 游戏目录：{options.GamePath}");
+            }
+
+            foreach (var report in reports)
+            {
+                var state = report.Ok
+                    ? report.WarningCount == 0 ? "通过" : "有警告"
+                    : "未通过";
+                stdout.WriteLine($"  {report.ToolId}｜{state}｜{report.Summary}");
+                foreach (var item in report.Items.Where(static item => !item.Ok))
+                {
+                    stdout.WriteLine($"    [{item.SeverityText}] {item.Title}：{item.Message}");
+                    if (!string.IsNullOrWhiteSpace(item.Suggestion))
+                    {
+                        stdout.WriteLine($"      建议：{item.Suggestion}");
+                    }
+                }
+            }
+
+            stdout.WriteLine(errors > 0
+                ? $"[自检] 发现 {errors} 个错误；按上面的建议处理后重跑 forge tools selfcheck。"
+                : warnings > 0
+                    ? $"[自检] 没有错误，有 {warnings} 条警告；必要时按建议处理。"
+                    : "[自检] 全部通过。");
+        }
+
+        return errors > 0 ? ExitCodes.DependencyMissing : ExitCodes.Success;
+    }
+
+    /// <summary>install 失败时顺带做一次自检，把摘要写进错误 details（不给模型/用户留“只报错没线索”的坑）。</summary>
+    private static IReadOnlyDictionary<string, string>? TryBuildInstallFailureSelfCheck(
+        CliOptions options,
+        ToolManifestDocument manifest,
+        string workspaceRoot,
+        string cacheRoot,
+        string toolId,
+        ToolManifestEntry? entry)
+    {
+        if (entry is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            var context = BuildContext(options, manifest, workspaceRoot, cacheRoot);
+            var location = ToolResolver.Resolve(context, entry);
+            var report = ToolSelfCheck.Check(entry, location, new ToolSelfCheckOptions
+            {
+                WorkspaceRoot = workspaceRoot,
+                CacheRoot = cacheRoot,
+                GamePath = string.IsNullOrWhiteSpace(options.GamePath) ? null : options.GamePath,
+                OutputDirectory = string.IsNullOrWhiteSpace(options.OutputPath) ? null : options.OutputPath,
+                Environment = context.Environment,
+                PathDirectories = context.PathDirectories,
+                ExplicitPaths = context.ExplicitPaths,
+                ExtraCandidates = context.ExtraCandidates,
+                ProbeHash = false,
+                ProbeGameInputs = false,
+            });
+            var details = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (key, value) in report.ToDetails())
+            {
+                details[key] = value;
+            }
+
+            details["selfCheckCommand"] = $"forge tools selfcheck {toolId} --json";
+            return details;
+        }
+        catch (Exception ex) when (ex is IOException
+                                       or UnauthorizedAccessException
+                                       or InvalidOperationException
+                                       or ArgumentException
+                                       or ToolManifestException)
+        {
+            return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["selfCheck"] = $"自动自检未能完成：{ex.Message}；运行 forge tools selfcheck {toolId} --json 查看详情。",
+            };
+        }
+    }
+
+    private static string AppendSelfCheckHint(string? suggestion, string toolId)
+    {
+        var hint = $"运行 forge tools selfcheck {toolId} --json 查看自检详情。";
+        return string.IsNullOrWhiteSpace(suggestion) ? hint : suggestion.TrimEnd() + " " + hint;
+    }
+
+    private static string SeverityKey(ToolSelfCheckSeverity severity) => severity switch
+    {
+        ToolSelfCheckSeverity.Error => "error",
+        ToolSelfCheckSeverity.Warning => "warning",
+        _ => "info",
+    };
+
+    /// <summary>
+    /// doctor 的「工具自检」段：快速模式（不哈希、不启动进程、不扫游戏目录）汇总工具自检结果。
+    /// </summary>
+    internal static DoctorCheck BuildSelfCheckDoctorCheck(CliOptions options, string workspaceRoot)
+    {
+        ToolManifestDocument manifest;
+        try
+        {
+            manifest = LoadManifest(options);
+        }
+        catch (ToolManifestException ex)
+        {
+            return new DoctorCheck
+            {
+                Name = "工具自检",
+                Passed = false,
+                Optional = true,
+                Detail = $"工具清单不可用，无法自检：{ex.Message}",
+            };
+        }
+
+        IReadOnlyList<ToolSelfCheckReport> reports;
+        try
+        {
+            var cacheRoot = ResolveCacheRoot(options);
+            var context = BuildContext(options, manifest, workspaceRoot, cacheRoot);
+            reports = ToolSelfCheck.CheckAll(manifest, context, new ToolSelfCheckOptions
+            {
+                WorkspaceRoot = workspaceRoot,
+                CacheRoot = cacheRoot,
+                ProbeHash = false,
+                ProbeExecutable = false,
+                ProbeGameInputs = false,
+            });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        {
+            return new DoctorCheck
+            {
+                Name = "工具自检",
+                Passed = false,
+                Optional = true,
+                Detail = $"工具自检过程出错：{ex.Message}（不做任何自动修复）。",
+            };
+        }
+
+        var errors = reports.Sum(static report => report.ErrorCount);
+        var warnings = reports.Sum(static report => report.WarningCount);
+        if (errors > 0)
+        {
+            var failed = reports
+                .Where(static report => !report.Ok)
+                .Select(static report => report.DisplayName)
+                .ToArray();
+            return new DoctorCheck
+            {
+                Name = "工具自检",
+                Passed = false,
+                Optional = true,
+                Detail = $"发现 {errors} 个错误（{string.Join("、", failed)}）；运行 forge tools selfcheck --json 查看详情。",
+            };
+        }
+
+        return new DoctorCheck
+        {
+            Name = "工具自检",
+            Passed = true,
+            Optional = true,
+            Detail = warnings > 0
+                ? $"没有错误，有 {warnings} 条警告；运行 forge tools selfcheck --json 查看详情。"
+                : "全部通过。",
+        };
+    }
+
+    /// <summary>
     /// doctor 的「工具」段：一条检查列出清单里每个工具的就绪/缺失与可复制的安装命令。
     /// 只发现、不下载、不写盘；清单缺失也只是一条未检出（Optional），不挡其他检查。
     /// </summary>
@@ -536,6 +846,20 @@ internal static class ToolsCommand
             {
                 explicitPaths[key[5..^5]] = value;
             }
+            else if (key.StartsWith("re.", StringComparison.OrdinalIgnoreCase)
+                     && key.EndsWith(".path", StringComparison.OrdinalIgnoreCase)
+                     && key.Length > "re..path".Length)
+            {
+                // 兼容旧的 RE 工具惯例：--option re.il2cppdumper.path=<目录或 exe>。
+                explicitPaths[key[3..^5]] = value;
+            }
+
+            if (string.Equals(key, "il2cpp.dumperPath", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(key, "il2cpp.dumper", StringComparison.OrdinalIgnoreCase))
+            {
+                // Il2Cpp 分析实际使用的 --option il2cpp.dumperPath 直接指向 dumper exe。
+                explicitPaths["il2cppdumper"] = value;
+            }
         }
 
         var userConfig = ToolUserConfig.Load();
@@ -581,6 +905,8 @@ internal static class ToolsCommand
         Add("ghidra", ghidraHome);
         Add("bepinex5", bepInExArchive);
         Add("bepinex6", bepInEx6Archive);
+        AddReToolCandidates(candidates, manifest, workspaceRoot, "il2cppdumper");
+        AddReToolCandidates(candidates, manifest, workspaceRoot, "melonloader");
 
         if (manifest.Find("bepinex5") is not null && !candidates.ContainsKey("bepinex5"))
         {
@@ -603,6 +929,47 @@ internal static class ToolsCommand
         }
 
         return candidates;
+    }
+
+    /// <summary>
+    /// RE 类工具（il2cppdumper/melonloader 等）允许手动放在工作区/程序旁的 tools/re/&lt;id&gt;，
+    /// 这些相对位置不写进 probeDirectories（依赖进程 cwd），改由 ExtraCandidates 按绝对路径补上。
+    /// </summary>
+    private static void AddReToolCandidates(
+        Dictionary<string, IReadOnlyList<string>> candidates,
+        ToolManifestDocument manifest,
+        string workspaceRoot,
+        string id)
+    {
+        if (manifest.Find(id) is null || candidates.ContainsKey(id))
+        {
+            return;
+        }
+
+        var found = new List<string>();
+        foreach (var root in SearchRoots(workspaceRoot))
+        {
+            foreach (var relative in new[] { Path.Combine("tools", "re", id), Path.Combine("re", id), Path.Combine("tools", id) })
+            {
+                try
+                {
+                    var candidate = Path.GetFullPath(Path.Combine(root, relative));
+                    if (Directory.Exists(candidate))
+                    {
+                        found.Add(candidate);
+                    }
+                }
+                catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException)
+                {
+                    // 路径非法/无权限时跳过，探测本身不能把命令打挂。
+                }
+            }
+        }
+
+        if (found.Count > 0)
+        {
+            candidates[id] = found;
+        }
     }
 
     private static IReadOnlyList<string> SearchRoots(string workspaceRoot)
@@ -641,18 +1008,25 @@ internal static class ToolsCommand
         bool json,
         TextWriter stdout,
         TextWriter stderr,
-        int exitCode)
+        int exitCode,
+        IReadOnlyDictionary<string, string>? details = null)
     {
         if (json)
         {
-            WriteJson(stdout, new Dictionary<string, object?>
+            var payload = new Dictionary<string, object?>
             {
                 ["ok"] = false,
                 ["command"] = CommandName,
                 ["code"] = code,
                 ["message"] = message,
                 ["suggestion"] = suggestion,
-            });
+            };
+            if (details is { Count: > 0 })
+            {
+                payload["details"] = details;
+            }
+
+            WriteJson(stdout, payload);
             return exitCode;
         }
 
@@ -660,6 +1034,14 @@ internal static class ToolsCommand
         if (!string.IsNullOrWhiteSpace(suggestion))
         {
             stderr.WriteLine($"建议：{suggestion}");
+        }
+
+        if (details is { Count: > 0 })
+        {
+            foreach (var (key, value) in details)
+            {
+                stderr.WriteLine($"详情 {key}：{value}");
+            }
         }
 
         return exitCode;

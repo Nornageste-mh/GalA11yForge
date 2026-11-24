@@ -18,7 +18,7 @@ public sealed class ToolsManifestTests
         var document = ToolManifestLoader.Load(FindRepositoryManifest());
 
         Assert.Equal(ToolManifestLoader.SupportedSchemaVersion, document.SchemaVersion);
-        Assert.Equal(6, document.Tools.Count);
+        Assert.Equal(8, document.Tools.Count);
 
         var byId = document.Tools.ToDictionary(static tool => tool.Id, StringComparer.OrdinalIgnoreCase);
         Assert.Equal(ToolKind.Bundled, byId["bepinex5"].Kind);
@@ -27,11 +27,21 @@ public sealed class ToolsManifestTests
         Assert.Equal(ToolKind.AutoDownload, byId["ghidra"].Kind);
         Assert.Equal(ToolKind.DiscoverOnly, byId["dotnet"].Kind);
         Assert.Equal(ToolKind.DiscoverOnly, byId["jdk"].Kind);
+        Assert.Equal(ToolKind.AutoDownload, byId["il2cppdumper"].Kind);
+        Assert.Equal(ToolKind.AutoDownload, byId["melonloader"].Kind);
 
         Assert.Equal(ToolHashKind.Tree, byId["framework"].HashKind);
         Assert.Equal("5.4.23.5", byId["bepinex5"].Version);
         Assert.Equal("6.0.0-be.788", byId["bepinex6"].Version);
         Assert.Equal("12.2", byId["ghidra"].Version);
+        Assert.Equal("6.7.46", byId["il2cppdumper"].Version);
+        Assert.Equal("Il2CppDumper.exe", byId["il2cppdumper"].Marker);
+        Assert.False(byId["il2cppdumper"].StripSingleRoot);
+        Assert.Equal("d1117d66b9f8a130fd4933ae99f8eb9a0ecbbdb79d1fc494eb738ad910ff765a", byId["il2cppdumper"].Sha256);
+        Assert.Equal("0.7.3", byId["melonloader"].Version);
+        Assert.Equal("MelonLoader/net6/MelonLoader.dll", byId["melonloader"].Marker);
+        Assert.False(byId["melonloader"].StripSingleRoot);
+        Assert.Equal(20155622, byId["melonloader"].SizeBytes);
         Assert.False(string.IsNullOrWhiteSpace(byId["ghidra"].Source));
         Assert.False(string.IsNullOrWhiteSpace(byId["ghidra"].DownloadUrl));
         Assert.True(byId["ghidra"].SizeBytes > 0);

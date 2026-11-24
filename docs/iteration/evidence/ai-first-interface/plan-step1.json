@@ -1,0 +1,256 @@
+{
+  "ok": true,
+  "tool": "forge_plan",
+  "command": "plan",
+  "exitCode": 0,
+  "durationMs": 11506,
+  "argv": [
+    "plan",
+    "--json",
+    "--workspace",
+    "C:\\Users\\user\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\tmp\\real-machine\\ws-meikong",
+    "--game",
+    "C:\\Users\\user\\AppData\\Local\\Temp\\ga-targets\\meikong"
+  ],
+  "message": "方案完成：6 个补丁点。",
+  "data": {
+    "japaneseVoiceMissing": false,
+    "engine": "unity_mono",
+    "slug": "meikong",
+    "route": "automatic_with_confirmation",
+    "confidence": 0.9,
+    "patchPoints": [
+      {
+        "id": "hook-001",
+        "kind": "hook",
+        "target": "Assembly-CSharp.dll!/Ending2DialogueManager:DisplayNextDialogue",
+        "candidateId": "tc-001",
+        "confidence": 0.9,
+        "description": "读取 Ending2DialogueManager::DisplayNextDialogue：实例文本字段（dialogueText/characterNameText/psychoNameText/shoushuNameText/dialogueInfo）：方法没有 string 形参，生成器会按实例字段兜底朗读。完整签名（Cecil）：[Assembly-CSharp.dll] System.Void Ending2DialogueManager::DisplayNextDialogue()。依据：候选 tc-001 静态得分 100，high；不含台词原文。Hook 目标省略参数类型以兼容生成器白名单；生成器会把上面的形参类型交给运行期 MethodResolver 挑唯一重载（0.2.83）。 类型文本字段：dialogueText/characterNameText/psychoNameText/shoushuNameText/dialogueInfo。",
+        "isPrimary": false
+      },
+      {
+        "id": "hook-002",
+        "kind": "hook",
+        "target": "Assembly-CSharp.dll!/DialogueSceneManager:UpdateDialogueInfo",
+        "candidateId": "tc-002",
+        "confidence": 0.9,
+        "description": "读取 DialogueSceneManager::UpdateDialogueInfo：实例文本字段（dialogueText/characterNameText/psychoNameText/shoushuNameText/dialogueInfo）：方法没有 string 形参，生成器会按实例字段兜底朗读。完整签名（Cecil）：[Assembly-CSharp.dll] System.Void DialogueSceneManager::UpdateDialogueInfo()。依据：候选 tc-002 静态得分 100，high；不含台词原文。Hook 目标省略参数类型以兼容生成器白名单；生成器会把上面的形参类型交给运行期 MethodResolver 挑唯一重载（0.2.83）。 类型文本字段：dialogueText/characterNameText/psychoNameText/shoushuNameText/dialogueInfo。",
+        "isPrimary": false
+      },
+      {
+        "id": "hook-003",
+        "kind": "hook",
+        "target": "Assembly-CSharp.dll!/Ending2DialogueManager:UpdateDialogueInfo",
+        "candidateId": "tc-003",
+        "confidence": 0.9,
+        "description": "读取 Ending2DialogueManager::UpdateDialogueInfo：实例文本字段（dialogueText/characterNameText/psychoNameText/shoushuNameText/dialogueInfo）：方法没有 string 形参，生成器会按实例字段兜底朗读。完整签名（Cecil）：[Assembly-CSharp.dll] System.Void Ending2DialogueManager::UpdateDialogueInfo()。依据：候选 tc-003 静态得分 100，high；不含台词原文。Hook 目标省略参数类型以兼容生成器白名单；生成器会把上面的形参类型交给运行期 MethodResolver 挑唯一重载（0.2.83）。 类型文本字段：dialogueText/characterNameText/psychoNameText/shoushuNameText/dialogueInfo。",
+        "isPrimary": false
+      },
+      {
+        "id": "hook-004",
+        "kind": "hook",
+        "target": "Assembly-CSharp.dll!/PhoneDialogueManager:HandleChoiceMessages",
+        "candidateId": "tc-004",
+        "confidence": 0.9,
+        "description": "读取 PhoneDialogueManager::HandleChoiceMessages：实例文本字段（topName）：方法没有 string 形参，生成器会按实例字段兜底朗读。完整签名（Cecil）：[Assembly-CSharp.dll] System.Void PhoneDialogueManager::HandleChoiceMessages()。依据：候选 tc-004 静态得分 100，high；不含台词原文。Hook 目标省略参数类型以兼容生成器白名单；生成器会把上面的形参类型交给运行期 MethodResolver 挑唯一重载（0.2.83）。 类型文本字段：topName。",
+        "isPrimary": false
+      },
+      {
+        "id": "hook-005",
+        "kind": "hook",
+        "target": "Assembly-CSharp.dll!/DialogueSceneManager:DialogueButtonClicked",
+        "candidateId": "tc-005",
+        "confidence": 0.9,
+        "description": "读取 DialogueSceneManager::DialogueButtonClicked：实例文本字段（dialogueText/characterNameText/psychoNameText/shoushuNameText/dialogueInfo）：方法没有 string 形参，生成器会按实例字段兜底朗读。完整签名（Cecil）：[Assembly-CSharp.dll] System.Void DialogueSceneManager::DialogueButtonClicked()。依据：候选 tc-005 静态得分 95，high；不含台词原文。Hook 目标省略参数类型以兼容生成器白名单；生成器会把上面的形参类型交给运行期 MethodResolver 挑唯一重载（0.2.83）。 类型文本字段：dialogueText/characterNameText/psychoNameText/shoushuNameText/dialogueInfo。",
+        "isPrimary": false
+      },
+      {
+        "id": "hook-006",
+        "kind": "hook",
+        "target": "Assembly-CSharp.dll!/Ending2DialogueManager:DialogueButtonClicked",
+        "candidateId": "tc-006",
+        "confidence": 0.9,
+        "description": "读取 Ending2DialogueManager::DialogueButtonClicked：实例文本字段（dialogueText/characterNameText/psychoNameText/shoushuNameText/dialogueInfo）：方法没有 string 形参，生成器会按实例字段兜底朗读。完整签名（Cecil）：[Assembly-CSharp.dll] System.Void Ending2DialogueManager::DialogueButtonClicked()。依据：候选 tc-006 静态得分 95，high；不含台词原文。Hook 目标省略参数类型以兼容生成器白名单；生成器会把上面的形参类型交给运行期 MethodResolver 挑唯一重载（0.2.83）。 类型文本字段：dialogueText/characterNameText/psychoNameText/shoushuNameText/dialogueInfo。",
+        "isPrimary": false
+      }
+    ],
+    "artifacts": [
+      {
+        "name": "Plugin.cs",
+        "kind": "source",
+        "relativePath": "Plugin.cs",
+        "description": "插件入口：配置、语音桥初始化、钩子挂载、重读键"
+      },
+      {
+        "name": "Meikong.A11y.csproj",
+        "kind": "project",
+        "relativePath": "Meikong.A11y.csproj",
+        "description": "BepInEx5 / HarmonyX 工程（netstandard2.1）"
+      },
+      {
+        "name": "Hooks/Hook_hook_001.cs",
+        "kind": "source",
+        "relativePath": "Hooks/Hook_hook_001.cs",
+        "description": "Hook 骨架：Assembly-CSharp.dll!/Ending2DialogueManager:DisplayNextDialogue"
+      },
+      {
+        "name": "Hooks/Hook_hook_002.cs",
+        "kind": "source",
+        "relativePath": "Hooks/Hook_hook_002.cs",
+        "description": "Hook 骨架：Assembly-CSharp.dll!/DialogueSceneManager:UpdateDialogueInfo"
+      },
+      {
+        "name": "Hooks/Hook_hook_003.cs",
+        "kind": "source",
+        "relativePath": "Hooks/Hook_hook_003.cs",
+        "description": "Hook 骨架：Assembly-CSharp.dll!/Ending2DialogueManager:UpdateDialogueInfo"
+      },
+      {
+        "name": "Hooks/Hook_hook_004.cs",
+        "kind": "source",
+        "relativePath": "Hooks/Hook_hook_004.cs",
+        "description": "Hook 骨架：Assembly-CSharp.dll!/PhoneDialogueManager:HandleChoiceMessages"
+      },
+      {
+        "name": "Hooks/Hook_hook_005.cs",
+        "kind": "source",
+        "relativePath": "Hooks/Hook_hook_005.cs",
+        "description": "Hook 骨架：Assembly-CSharp.dll!/DialogueSceneManager:DialogueButtonClicked"
+      },
+      {
+        "name": "Hooks/Hook_hook_006.cs",
+        "kind": "source",
+        "relativePath": "Hooks/Hook_hook_006.cs",
+        "description": "Hook 骨架：Assembly-CSharp.dll!/Ending2DialogueManager:DialogueButtonClicked"
+      },
+      {
+        "name": "Platform/Speech.cs",
+        "kind": "source",
+        "relativePath": "Platform/Speech.cs",
+        "description": "内嵌语音桥：Speech"
+      },
+      {
+        "name": "Platform/A11yHost.cs",
+        "kind": "source",
+        "relativePath": "Platform/A11yHost.cs",
+        "description": "内嵌语音桥：A11yHost 契约层"
+      },
+      {
+        "name": "profile.json",
+        "kind": "config",
+        "relativePath": "profile.json",
+        "description": "生成结果清单：钩子、跳过的补丁点、待人工计数"
+      },
+      {
+        "name": "build.ps1",
+        "kind": "script",
+        "relativePath": "build.ps1",
+        "description": "只编译、不写游戏目录的构建脚本"
+      },
+      {
+        "name": "README.md",
+        "kind": "documentation",
+        "relativePath": "README.md",
+        "description": "工程说明与能力边界"
+      },
+      {
+        "name": "安装说明.md",
+        "kind": "documentation",
+        "relativePath": "安装说明.md",
+        "description": "手动安装步骤"
+      },
+      {
+        "name": "卸载说明.md",
+        "kind": "documentation",
+        "relativePath": "卸载说明.md",
+        "description": "卸载步骤（不动游戏本体）"
+      },
+      {
+        "name": "NOTICE.md",
+        "kind": "documentation",
+        "relativePath": "NOTICE.md",
+        "description": "第三方来源与许可"
+      },
+      {
+        "name": "forge.manifest.json",
+        "kind": "other",
+        "relativePath": "forge.manifest.json",
+        "description": "生成账本（幂等/覆盖判定）"
+      }
+    ],
+    "risks": [
+      {
+        "id": "R-101",
+        "severity": "high",
+        "description": "静态计划未验证运行期调用顺序/参数非空；本计划 6 个入口（Ending2DialogueManager::DisplayNextDialogue、DialogueSceneManager::UpdateDialogueInfo、Ending2DialogueManager::UpdateDialogueInfo、PhoneDialogueManager::HandleChoiceMessages）需在 manual 模式复核。",
+        "mitigation": "首轮只开 manual 模式，确认每个 Hook 命中后再开自动朗读。"
+      },
+      {
+        "id": "R-102",
+        "severity": "medium",
+        "description": "Hook Target 只用「类型:方法」，省略了参数类型；0.2.83 起生成器会用证据里的完整签名在运行期挑唯一重载，但证据缺签名或重载靠泛型/继承区分时仍可能歧义。",
+        "mitigation": "完整签名写在补丁点 Description（分析阶段已带）；若日志仍报歧义，人工补参数类型或只保留一个重载。"
+      },
+      {
+        "id": "R-103",
+        "severity": "medium",
+        "description": "Choice 的选项文本与回显时机未由静态分析证明；实测回显延迟可达数十秒。",
+        "mitigation": "加 choice_echo 事件与去重窗口，必要时人工确认选项回显。"
+      },
+      {
+        "id": "R-104",
+        "severity": "low",
+        "description": "AnimateText 的 string 参数可能是本地化简中，DOText/原稿层可能是日文；跨层配对未验证。",
+        "mitigation": "按 docs/14 的 language 配置显式选择朗读层，并保留两层 hash 供运行期配对。"
+      }
+    ],
+    "manualTodo": [
+      {
+        "id": "M-001",
+        "title": "运行期 manual 模式复核 Hook 命中",
+        "detail": "确认本计划入口按预期被调用且能拿到文本：Ending2DialogueManager::DisplayNextDialogue、DialogueSceneManager::UpdateDialogueInfo、Ending2DialogueManager::UpdateDialogueInfo、PhoneDialogueManager::HandleChoiceMessages、DialogueSceneManager::DialogueButtonClicked、Ending2DialogueManager::DialogueButtonClicked。只报命中不朗读时，检查入口有无字符串参数、实例文本字段或文本属性链。",
+        "blocking": true
+      },
+      {
+        "id": "M-002",
+        "title": "确认选项文本与回显去重",
+        "detail": "选项文本/回显时机需运行期确认；按选项编号与文本哈希设短窗去重，避免重复朗读。",
+        "blocking": true
+      },
+      {
+        "id": "M-003",
+        "title": "确认朗读语言层与文本来源",
+        "detail": "多语言版本需要确认朗读哪一层（如简中/原文）；在 profile 显式写 language，并保留哈希供配对。",
+        "blocking": false
+      },
+      {
+        "id": "M-004",
+        "title": "核对生成器的 Hook 目标解析",
+        "detail": "生成器只接受基础类型参数；若运行期报同名重载歧义，按完整签名人工指定。",
+        "blocking": false
+      },
+      {
+        "id": "M-005",
+        "title": "人工处理无法解析来源的候选",
+        "detail": "以下候选未进入 Hook 计划：tc-024（assembly:Assembly-CSharp.dll!/DialogueSceneManager/<DisplayNextDialogueAsync>d__97::MoveNext）",
+        "blocking": false
+      },
+      {
+        "id": "M-006",
+        "title": "逐条消化分析阶段的未验证项",
+        "detail": "运行期未实测（本适配器只在只读静态分析阶段；manual/auto 模式由后续运行期步骤验证）。；选项 Choice 的文本来源与回显时机未由 IL 证明。；文本入口的 string 参数是否与显示层一致（多语言/双层文本时），未做跨层配对。；Harmony Postfix 的参数名/类型/顺序需与实际运行程序集一致；生成器会按证据为含字符串参数的钩子接线朗读，但仍以运行期日志 [Speech] 为准。；profile 未显式配置 language，按 docs/14 默认 sc 分析；如需 tc/ja/en 请显式配置。",
+        "blocking": false
+      }
+    ],
+    "noDialogueEntry": false,
+    "tuning": {
+      "sourcePath": "games/meikong/tuning.json",
+      "addedPointIds": [],
+      "droppedPointIds": [],
+      "warnings": []
+    },
+    "dryRun": false
+  },
+  "stderr": "tuning 已应用：主钩子 未改、新增 0、删除 0。\r\n[完成] 补丁方案：route=automatic_with_confirmation，6 个补丁点，17 个生成物。\r\n  目标：unity_mono 2022.3.43f1（64 位），规划置信度 90%\r\n    hook-001 hook 90%  Assembly-CSharp.dll!/Ending2DialogueManager:DisplayNextDialogue\r\n    hook-002 hook 90%  Assembly-CSharp.dll!/DialogueSceneManager:UpdateDialogueInfo\r\n    hook-003 hook 90%  Assembly-CSharp.dll!/Ending2DialogueManager:UpdateDialogueInfo\r\n    hook-004 hook 90%  Assembly-CSharp.dll!/PhoneDialogueManager:HandleChoiceMessages\r\n    hook-005 hook 90%  Assembly-CSharp.dll!/DialogueSceneManager:DialogueButtonClicked\r\n    hook-006 hook 90%  Assembly-CSharp.dll!/Ending2DialogueManager:DialogueButtonClicked\r\n  人工待办：6 条（阻断 2 条）\r\n  风险：4 条（高风险 1 条）\r\n    [R-101] 静态计划未验证运行期调用顺序/参数非空；本计划 6 个入口（Ending2DialogueManager::DisplayNextDialogue、DialogueSceneManager::UpdateDialogueInfo、Ending2DialogueManager::UpdateDialogueInfo、PhoneDialogueManager::HandleChoiceMessages）需在 manual 模式复核。\r\n  输出：C:\\Users\\user\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\tmp\\real-machine\\ws-meikong\\games\\meikong\\02-decide\\plan.json\r\n"
+}

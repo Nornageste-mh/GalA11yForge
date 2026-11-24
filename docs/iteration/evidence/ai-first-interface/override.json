@@ -1,0 +1,64 @@
+{
+  "ok": true,
+  "tool": "forge_override",
+  "workspace": "C:\\Users\\user\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\tmp\\real-machine\\ws-meikong",
+  "game": null,
+  "slug": "meikong",
+  "path": "C:\\Users\\user\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\tmp\\real-machine\\ws-meikong\\games\\meikong\\tuning.json",
+  "dryRun": false,
+  "mode": "merge",
+  "strict": false,
+  "changed": true,
+  "created": false,
+  "applied": true,
+  "validation": {
+    "ok": true,
+    "message": "Core 形状校验通过（TuningStore.Load）。"
+  },
+  "warnings": {
+    "count": 0,
+    "items": []
+  },
+  "diff": {
+    "changed": true,
+    "fields": {
+      "added": [
+        "mainHook"
+      ],
+      "removed": [],
+      "changedFields": []
+    },
+    "mainHook": {
+      "changed": true,
+      "after": {
+        "pointId": "hook-002"
+      }
+    },
+    "addHooks": {
+      "before": [],
+      "after": [],
+      "added": [],
+      "removed": []
+    },
+    "dropPoints": {
+      "before": [],
+      "after": [],
+      "added": [],
+      "removed": []
+    }
+  },
+  "after": {
+    "schemaVersion": 1,
+    "mainHook": {
+      "pointId": "hook-002"
+    }
+  },
+  "backup": "C:\\Users\\user\\Documents\\deepseek-harness\\default-workspace\\01-galgame-a11y\\gal-a11y-forge\\src\\tmp\\real-machine\\ws-meikong\\games\\meikong\\tuning.json.bak-20261124-184727-226",
+  "before": {
+    "schemaVersion": 1
+  },
+  "nextSteps": [
+    "运行 forge_plan 让新 tuning.json 生效（或 forge_run 链式 plan→generate→build→install）。",
+    "如果 plan 报 mainHook 找不到目标，用 forge_candidates / forge_tuning_get 核对 pointId。"
+  ]
+}

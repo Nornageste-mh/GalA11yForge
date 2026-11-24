@@ -229,6 +229,94 @@ public sealed class AdapterAndBridgeTests : IDisposable
         Assert.Contains("复用", attempt.Note);
     }
 
+    [Fact]
+    public void AutoDumper_StartFailure_IncludesSelfCheckDetails()
+    {
+        // 用户反馈的典型场景：dumper 找到了、点了运行，但什么都没生成。
+        // 这里用一个假 exe 触发“启动失败”，要求错误里带一次自检的结论（details["selfCheck"]）。
+        if (!OperatingSystem.IsWindows())
+        {
+            return; // 非 Windows 上启动失败的表现不同，这条只守 Windows 主路径。
+        }
+
+        var context = GameContext.Create(_game, _workspace, "siliconheart");
+        var options = Il2CppOptions.From(context);
+        var layout = Il2CppLayoutProbe.Probe(_game, options.AsDictionary());
+        var dumperDirectory = Path.Combine(_workspace, "tools", "re", "il2cppdumper");
+        Directory.CreateDirectory(dumperDirectory);
+        File.WriteAllText(Path.Combine(dumperDirectory, "Il2CppDumper.exe"), "这不是一个真正的 PE 可执行文件。");
+
+        var attempt = Il2CppAutoDumper.Produce(context, options, layout, CancellationToken.None);
+
+        Assert.True(attempt.Attempted);
+        Assert.NotNull(attempt.Error);
+        Assert.Equal(ForgeErrorCodes.Partial, attempt.Error!.Code);
+        Assert.Contains("启动失败", attempt.Error.Message, StringComparison.Ordinal);
+        Assert.NotNull(attempt.Error.Details);
+        Assert.True(
+            attempt.Error.Details!.ContainsKey("selfCheck"),
+            "失败详情应包含一次自检摘要，实际键：" + string.Join("、", attempt.Error.Details!.Keys));
+        Assert.Contains("forge tools selfcheck il2cppdumper", attempt.Error.Suggestion, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AutoDumper_NoDumpProduced_IncludesSelfCheckDetails()
+    {
+        // 复制一个真实可启动但没有 dump 能力的程序当假 dumper：退出码非 0、输出目录为空。
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var systemWhere = Path.Combine(Environment.SystemDirectory, "where.exe");
+        if (!File.Exists(systemWhere))
+        {
+            return;
+        }
+
+        var context = GameContext.Create(_game, _workspace, "siliconheart");
+        var options = Il2CppOptions.From(context);
+        var layout = Il2CppLayoutProbe.Probe(_game, options.AsDictionary());
+        var dumperDirectory = Path.Combine(_workspace, "tools", "re", "il2cppdumper");
+        Directory.CreateDirectory(dumperDirectory);
+        var fakeDumper = Path.Combine(dumperDirectory, "Il2CppDumper.exe");
+        File.Copy(systemWhere, fakeDumper, overwrite: true);
+
+        var attempt = Il2CppAutoDumper.Produce(context, options, layout, CancellationToken.None);
+
+        Assert.True(attempt.Attempted);
+        Assert.NotNull(attempt.Error);
+        Assert.Equal(ForgeErrorCodes.Partial, attempt.Error!.Code);
+        Assert.Contains("没有产出", attempt.Error.Message, StringComparison.Ordinal);
+        Assert.NotNull(attempt.Error.Details);
+        Assert.True(
+            attempt.Error.Details!.ContainsKey("selfCheck"),
+            "产物缺失时也应带自检摘要，实际键：" + string.Join("、", attempt.Error.Details!.Keys));
+        Assert.True(attempt.Error.Details.ContainsKey("dumpError") || attempt.Error.Details.ContainsKey("selfCheckStatus"));
+    }
+
+    [Fact]
+    public void NoInputError_SurfacesSelfCheckFromFailedAttempt()
+    {
+        var layout = Il2CppLayoutProbe.Probe(_game, new Dictionary<string, string>());
+        var failed = ForgeError.Create(
+            ForgeErrorCodes.Partial,
+            "Il2CppDumper 运行了，但没有产出可用的 dump.cs。",
+            suggestion: "看日志尾。",
+            details: new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["selfCheck"] = "自检：8 项通过、1 项警告、0 项错误。",
+                ["selfCheckCommand"] = "forge tools selfcheck il2cppdumper --json",
+            });
+
+        var error = Il2CppAutoDumper.NoInputError(layout, Il2CppDumpAttempt.Failure(failed, "产物缺失"));
+
+        Assert.Equal(ForgeErrorCodes.DependencyMissing, error.Code);
+        Assert.NotNull(error.Details);
+        Assert.True(error.Details!.ContainsKey("selfCheck"));
+        Assert.Contains("forge tools selfcheck il2cppdumper", error.Suggestion, StringComparison.Ordinal);
+    }
+
     private static EngineDetection Detection() => new()
     {
         Family = "unity_il2cpp",

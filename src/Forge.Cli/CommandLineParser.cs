@@ -12,7 +12,7 @@ public static class CommandLineParser
     private static readonly HashSet<string> ValueOptions = new(StringComparer.OrdinalIgnoreCase)
     {
         "--game", "--out", "--workspace", "--bepinex", "--speech-runtime", "--speech-log", "--option",
-        "--manifest", "--cache-root", "--from",
+        "--manifest", "--cache-root", "--from", "--port", "--token",
     };
 
     private static readonly HashSet<string> FlagOptions = new(StringComparer.OrdinalIgnoreCase)
@@ -50,6 +50,8 @@ public static class CommandLineParser
         var apply = false;
         var help = false;
         var version = false;
+        int? servePort = null;
+        string? serveToken = null;
         var positionals = new List<string>();
 
         for (var i = 0; i < args.Count; i++)
@@ -129,7 +131,7 @@ public static class CommandLineParser
 
             if (!ValueOptions.Contains(name))
             {
-                return Error($"未知参数：{name}。", "可用参数：--game --out --json --dry-run --verbose --advanced --workspace --bepinex --speech-runtime --speech-log --option --manifest --cache-root --from --rollback --force --reuse --yes --apply --allow-missing-hook --help --version。");
+                return Error($"未知参数：{name}。", "可用参数：--game --out --json --dry-run --verbose --advanced --workspace --bepinex --speech-runtime --speech-log --option --manifest --cache-root --from --port --token --rollback --force --reuse --yes --apply --allow-missing-hook --help --version。");
             }
 
             string value;
@@ -181,6 +183,17 @@ public static class CommandLineParser
                 case "--from":
                     toolSource = value;
                     break;
+                case "--port":
+                    if (!int.TryParse(value, out var parsedPort) || parsedPort is < 1 or > 65535)
+                    {
+                        return Error($"参数 --port 需要 1–65535 之间的整数：{value}。", "例如 --port 30705（只监听 127.0.0.1，不对外网开放）。");
+                    }
+
+                    servePort = parsedPort;
+                    break;
+                case "--token":
+                    serveToken = value;
+                    break;
                 case "--option":
                     var eq = value.IndexOf('=');
                     if (eq <= 0)
@@ -227,20 +240,20 @@ public static class CommandLineParser
 
             if (positionals.Count > 3)
             {
-                return Error($"多余的位置参数：{string.Join(' ', positionals.Skip(3))}。", "用法：forge tools list | install <id> | prune。");
+                return Error($"多余的位置参数：{string.Join(' ', positionals.Skip(3))}。", "用法：forge tools list | install <id> | selfcheck [id] | prune。");
             }
 
             subcommand = positionals[1].ToLowerInvariant();
-            if (subcommand is not ("list" or "install" or "prune" or "re"))
+            if (subcommand is not ("list" or "install" or "selfcheck" or "prune" or "re"))
             {
-                return Error($"未知的 tools 子命令：{positionals[1]}。", "可用子命令：list、install <id>、prune；不带子命令时执行旧的 RE 工具检查。");
+                return Error($"未知的 tools 子命令：{positionals[1]}。", "可用子命令：list、install <id>、selfcheck [id]、prune；不带子命令时执行旧的 RE 工具检查。");
             }
 
             if (positionals.Count == 3)
             {
-                if (subcommand != "install")
+                if (subcommand is not ("install" or "selfcheck"))
                 {
-                    return Error($"子命令 {subcommand} 不接受位置参数：{positionals[2]}。", "用法：forge tools list | install <id> | prune。");
+                    return Error($"子命令 {subcommand} 不接受位置参数：{positionals[2]}。", "用法：forge tools list | install <id> | selfcheck [id] | prune。");
                 }
 
                 toolId = positionals[2];
@@ -257,7 +270,7 @@ public static class CommandLineParser
         var parsedCommand = ParseCommand(commandText);
         if (parsedCommand == CliCommand.None)
         {
-            return Error($"未知命令：{commandText}。", "可用命令：detect analyze plan generate build install verify report doctor diagnose tools。");
+            return Error($"未知命令：{commandText}。", "可用命令：detect analyze plan generate build install verify report doctor diagnose tools serve。");
         }
 
         if (help && parsedCommand is not (CliCommand.Help or CliCommand.Version))
@@ -330,6 +343,8 @@ public static class CommandLineParser
                 ToolSourcePath = toolSourcePath,
                 Yes = yes,
                 Apply = apply,
+                ServePort = servePort,
+                ServeToken = serveToken,
             },
             HelpRequested = help,
             VersionRequested = version,
@@ -349,6 +364,7 @@ public static class CommandLineParser
         "doctor" => CliCommand.Doctor,
         "diagnose" => CliCommand.Diagnose,
         "tools" => CliCommand.Tools,
+        "serve" => CliCommand.Serve,
         "help" => CliCommand.Help,
         "version" => CliCommand.Version,
         _ => CliCommand.None,
