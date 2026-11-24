@@ -1,4 +1,6 @@
 # 全量测试证据（0.2.87.0）
+> 说明：本文件按批评轮次追加记录（早期小节保留当时数字与旧包 SHA，属于历史证据）；**当前最终值以文末「0.2.89 批评 round9 收口（最终）」一节为准**。
+
 
 - 命令：D:\dotnet\dotnet.exe test src\GalA11yForge.sln -c Release --no-build
 - 时间：2026-11-22（Asia/Shanghai）
@@ -89,3 +91,10 @@
 - 日志：`docs/iteration/evidence/final/full-test-suite-0.2.89-r8.log`、`build-warnaserror-0.2.89-r8.log`。
 - round8 修复：tools install 随包资产路径与 list 口径统一（ExtraCandidates）、未知 id → exit2 `E_TOOL_MANIFEST`；`install --rollback` → exit2 `E_ARG_INVALID` 并提示 `verify --rollback`；JS 引擎 verify.md 覆盖段按引擎动态生成；`tools prune` 0 字节显示 `0 B`；help/选项补齐；证据与 21/22/23/27/28/30/31/33/34 文档入仓；docs/07 D1–D15、E1–E8、F1–F11 证据列补齐。
 - 复跑后最终包 SHA 以 `releases/v0.2.89/` 与 docs/141 为准（本轮发布重建后回填）。
+## 0.2.89 批评 round9 收口（最终）
+
+- 全量：**1235/1235 通过，0 失败，0 跳过**（Core 276、Verify 148、Gui 219、UnityMono 44、Generators 111、Detection 58、Ghidra 72、Cli 97、Il2Cpp 56、Build 110、Renpy 44）；构建 `-warnaserror` 0 警告 0 错误。
+- 日志：`docs/iteration/evidence/final/full-test-suite-0.2.89-r9.log`、`build-warnaserror-0.2.89-r9.log`。
+- 代码基线 commit `8766133`（round9 收口）；发布包：`releases/v0.2.89/GalA11yForge-v0.2.89-win-x64.zip` = 129,972,976B、SHA256 `8B1D0331A3F5DF31BD31F2E13598F52B52999B9B5D3CA65508B3181C8D32EFB4`；`app/forge.exe` = `18903AE20158E075BF45D061A4C953CCB321D53F5112B7A03B5B698F11941545`；102 entries/101 文件/99 校验对象/0 bad；包内 README 与 `tools/tools-manifest.json` 均在。
+- round9 修复：tools 安装路径/未知 id/bundled+--from、install --rollback 拒绝、prune 清 `.tmp`、MV 篡改错误分类、JSON/DOM 引擎 addHooks 拒绝、verify.md 清理段真实数字、证据与 docs/07 证据列补齐。
+- 边界：Tyrano/RPG Maker 仅合成夹具、无真机、未浏览器/NVDA 实测 aria-live、无人耳；Ghidra 真实下载未端到端。

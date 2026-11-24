@@ -1,0 +1,48 @@
+# 0.2.89 批评 round9 收口（最终修复轮）
+
+- 日期：2026-11-24
+- 批评轮：round9（第十个对话历史干净的子代理；被测包 0A573D2D）
+- 判决：**conditional_pass**，P0=0、P1=0、P2×8、P3×7
+- 处理结果：P2-1..P2-8 与 P3-1/P3-3/P3-4 全部修复；P3-2/5/6/7 记录为已知限制
+- 回归：本机全量 **1235/1235 通过、0 失败 0 跳过**（`-warnaserror` 0 警告 0 错误）
+- 最终包：`GalA11yForge-v0.2.89-win-x64.zip` 129,972,976B，SHA256 `8B1D0331A3F5DF31BD31F2E13598F52B52999B9B5D3CA65508B3181C8D32EFB4`（102 entries/101 文件/99 校验对象/0 bad）
+
+## 1. round9 指出的问题与修复
+
+| 编号 | 问题 | 修复 |
+|---|---|---|
+| P2-1 | `docs/iteration/evidence/tyrano-e2e/fix-task57/` 被多份文档引用但未入仓 | 36 个原始日志入 clone 仓库；docs/141、07、34、TEST-SUMMARY 的引用可复核 |
+| P2-2 | E2E 数字矛盾（107/107 vs 102/102） | 统一为 **107/107（正向 83、反向 24）**；docs/18、README、docs/28、docs/33 残留清零 |
+| P2-3 | 文档称 tools help 未同步（实际已同步） | 改为“help 已同步 list/install/prune 与 --yes/--from/--apply；子命令专属 help 待补（P3）” |
+| P2-4 | clone 的 docs/34 仍是旧包值 | 用最终包值回填（129,972,976B / 8B1D0331 / 18903AE2 / 1235） |
+| P2-5 | tuning 边界写反；JSON 引擎 addHooks 假成功 | 代码：RPG Maker/Tyrano 的 `addHooks` 明确拒绝 `E_PROFILE_INVALID`；文档同步（Unity/IL2CPP/Ren'Py 三字段全支持；JS 引擎只支持 mainHook/dropPoints） |
+| P2-6 | `tools prune --apply` 无可删版本时不清理 `.tmp` | 改为始终调用 `ToolPruner.Apply`（清理临时目录）；新增回归 |
+| P2-7 | 回滚后 verify.md 的「清理与还原」写“不适用/未比对” | `VerifyReportWriter` 按回滚/安装模式生成真实数字；新增 5 条测试 |
+| P2-8 | MV 插件被篡改时 verify 误报“尚未安装” | 安装清单损坏 → `E_ARTIFACT_INVALID`；插件篡改 → `rm-installed` Fail（exit 5）；新增回归 |
+| P3-1 | 随包工具加 `--from` 被静默忽略 | bundled + `--from` → exit 2 `E_ARG_INVALID` 并说明原因 |
+| P3-3 | `install --rollback --json` 的 command 为空 | `WriteError` 支持 `command` 参数；CLI 前置校验分支传入 |
+| P3-4 | prune 字节口径与 plan 不一致 | `bytes = Entry.Intact ? SizeBytes : 0`，与 `DeletableBytes` 一致 |
+
+已知限制（不修，记录）：子命令专属 help（`forge tools --help` 仍打印全局 help）、生成物/verify.md 含本机路径用户名、非 ASCII 游戏目录 slug 退化、`tools list --json` probes 噪音。
+
+## 2. 新增回归测试
+
+- `Forge.Cli.Tests` 93→97（4 条）：MV 插件篡改→exit 5 / Tyrano addHooks→`E_PROFILE_INVALID` / prune 清 `.tmp` / bundled+`--from`→exit 2。
+- `Forge.Verify.Tests` 143→148（5 条）：回滚/安装两种模式的「清理与还原」文案。
+- 分项：Core 276、Verify 148、Gui 219、UnityMono 44、Generators 111、Detection 58、Ghidra 72、Cli 97、Il2Cpp 56、Build 110、Renpy 44 = 1235。
+
+## 3. 最终包与冒烟
+
+- 包内 `app/forge.exe` SHA256 `18903AE20158E075BF45D061A4C953CCB321D53F5112B7A03B5B698F11941545`（FileVersion/ProductVersion=0.2.89.0）。
+- 包内冒烟：`tools list` / `tools install bepinex5`（随包路径）成功、`tools install nope` exit 2 `E_TOOL_MANIFEST`、`install --rollback` exit 2 `E_ARG_INVALID`；Tyrano 合成夹具全链 exit 0、`verify.md` 覆盖段为 TyranoScript 文案（无 BepInEx）、`verify --rollback` 哈希 diff=0。
+
+## 4. 边界（未验证）
+
+- RPG Maker MV/MZ、TyranoScript 均无真实游戏样本：只有合成夹具；**未在浏览器/NVDA 实测 aria-live，无人耳验收**。
+- 0.2.87 AI 微调闭环的“真机能装能听”仍需用户本人在真实游戏与读屏软件里走一遍 `docs/iteration/29-blind-acceptance-demo.md`。
+- Ghidra 543MB 真实下载与注册表探测未端到端（工具管理只做了离线优先与发现逻辑）。
+
+## 5. 下一步
+
+- critic round10 复审最终包（P0/P1 即失败；P2 清零或明确接受）。
+- 0.2.90 计划见 `docs/iteration/36-0.2.90-plan.md`：KKZ v0（复用用户 MIT 代码）→ GameCreator 检测补强/限时 spike → WebGAL 等用户样本；需用户确认真实样本与优先级。
