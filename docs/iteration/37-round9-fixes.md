@@ -55,3 +55,11 @@
 - P3：docs/33 提交占位、docs/34 现状、Tyrano install 计数、verify 无日志文案已修。
 - 回归：CLI 101、Gui 223，全量 **1243/1243**；代码提交 `30baf1e`。
 - 最终包：129,975,370B / SHA256 `FB99E48046CB9E18A76D73912918EA0CC360DCEFB4E061A861D093B4E963E530`；`app/forge.exe` `25625B50519F5A03CEEB88F928411DD7C6836F7F8FF9291768F87206E7A6E242`；包内冒烟 14/14 + 19/19 全 PASS（含删账本回滚 exit5/--force 接管、`$env:` 路径；证据 `docs/iteration/evidence/final/package-smoke-0.2.89-r10.txt`）。
+
+## 7. 批评 round11 收口（当前最终）
+
+- 判决：fail，P0=0、P1=1（RPG Maker 生成物 `README-A11Y.txt`/`uninstall.ps1` 调用不存在的 `forge rollback`）、P2=4、P3=8（`tmp/critic/round11/REPORT.md`）。
+- 修复：生成物统一 `forge verify --rollback --game ...`；生成 README 说明生成目录无 `app\`、双击 `uninstall.ps1` 需 `-ForgeExe "<发布包>\app\forge.exe"`；新增真正执行 `uninstall.ps1` 的回归（stub forge 断言命令）；包内 README 证据日志改 r10；TEST-SUMMARY 只保留一个当前最终；账本缺失 vs 损坏分开；去掉 `102/102` 字面旧值；`release.ps1` NOTICE 兼容 `NOTICE.md`；E2E 提示改 `verify --rollback`。
+- 安全残留：`--force` 接管留 `*.before-force.bak`（可人工删）；`.gala11y.bak` 被改过时回滚保留并提示，普通 `install` 需 `--force` 归档旧备份。
+- 回归：全量 **1244/1244**（Generators 112）；代码提交 `99b5a1c`。
+- 最终包：129,976,247B / SHA256 `EB9C0B3C01B6A4C8D3B8E56684B53878B3F39D6FBBBE0EC9C104D16FE968802E`；`app/forge.exe` `CC24A80243CC9D705FA953709E441A892E528BB4DC09B57F8CA8CFB532DC8AAB`；包内 README 378 行。

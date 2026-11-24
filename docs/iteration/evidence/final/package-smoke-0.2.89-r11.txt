@@ -1,0 +1,26 @@
+PASS  zip size
+PASS  zip sha256
+PASS  package exe exists
+PASS  package README exists
+PASS  package tools manifest exists
+PASS  package Framework NOTICE exists
+PASS  MV fresh chain detect..install
+PASS  generated uninstall.ps1 found
+PASS  uninstall.ps1 uses verify --rollback
+PASS  uninstall.ps1 has no forge rollback
+[完成] 回滚：还原 1 / 删除 1 / 清理目录 1，哈希不一致 0。
+[完成] 初检（Rollback）：overall=pass_with_skips，3 项检查，失败 0 项，跳过 1 项，运行期未验证 1 项。
+  报告：C:\Users\user\AppData\Local\GalA11yForge\games\mvround11\06-verify\verify.md
+PASS  generated uninstall.ps1 exit0
+PASS  MV uninstall restored pre-install plugins.js
+PASS  MV uninstall deleted plugin+backup
+PASS  MV second rollback alreadyClean exit0
+PASS  MV2 chain detect..install
+PASS  MV2 ledger missing rollback exit5 E_ARTIFACT_INVALID
+PASS  MV2 --force takeover exit0
+PASS  MV2 takeover restored plugins.js
+PASS  MV2 second rollback alreadyClean
+PASS  version 0.2.89.0
+PASS  tools list bepinex5 ready
+PASS  help exit0
+RESULT: 22 passed, 0 failed
