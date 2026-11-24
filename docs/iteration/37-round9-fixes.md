@@ -72,3 +72,8 @@
 - P3（接受）：生成物本机绝对路径；参数解析失败 JSON command 空；历史死链标注。
 - 回归：本机全量 **1247/1247**（Cli 104）；`-warnaserror` 0/0；代码提交 `eef3ecf`。
 - 最终包：129,978,488B / SHA256 `1A160F35C2C30E551F04794F60AB406FCFB86E6308498DC2C2491E286E92BC1A`；`app/forge.exe` `8D46D320BA687CDA69E12933F3F2B7451D35CAA6C194FECD29A625B119EA7436`。
+
+---
+
+round13/round14 的修复与验证见 docs/iteration/40–44 与 docs/iteration/evidence/final/。
+

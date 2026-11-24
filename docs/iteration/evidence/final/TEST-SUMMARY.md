@@ -119,3 +119,9 @@
 - 日志：`docs/iteration/evidence/final/full-test-suite-0.2.89-r12.log`、`build-warnaserror-0.2.89-r12.log`。
 - round12 修复：Tyrano 注入 begin/end 标记 + 生成的 uninstall.ps1 真正还原 index.html、删账本并保留无法识别的备份；RPG Maker `--reuse` 指纹忽略本工具注册项；generation.json 旧 `forge rollback` 文案；账本备份被篡改时 install/rollback 显式警告且不删备份；回滚顺序改为先还原注册文件再删插件，失败不再产生半完成状态；盲测脚本入仓。
 - 发布包：129,978,488B / SHA256 `1A160F35C2C30E551F04794F60AB406FCFB86E6308498DC2C2491E286E92BC1A`；`app/forge.exe` `8D46D320BA687CDA69E12933F3F2B7451D35CAA6C194FECD29A625B119EA7436`；包内 README 387 行。
+
+## 0.2.89 round13 / round14（本版最终包）
+
+- round13（源码 `29765cc`）：检测补强 31 引擎/36 规则，3 个真实 unknown 游戏全部转已知；Ren'Py 静态文本 MVP（DDLC 35 rpyc / 10,821 Say 验签）；全量 **1324/1324**；日志 `full-test-suite-0.2.89-r13.log`。
+- round14（源码 `33d2358`）：MCP `forge serve` 30705/18 工具 + 真实干预（默认 hook-001 → `forge_override` 改 hook-002 → plan.json isPrimary 变为 hook-002）；工具清单 8 项（新增 il2cppdumper/melonloader）；`forge tools selfcheck` 16 项 + 三处自动自检；GUI「工具与 AI 接口」页签；全量 **1435/1435**；日志 `full-test-suite-0.2.89-r14.log`。
+- 最终包：130,090,914B / SHA256 `8D0C4EEABE0172BCCE483FCF2CD1B20EF7268BF6D8AD84266E86ED7EC7A8135E`；`app/forge.exe` `154D8AEDAFAB1167102DA24C57D99478A52566846AA87C957B8710815119B696`；`gui/Forge.Gui.exe` `E32DA224667211A7FC5535B0A499B8451A99EA94D2AAFA76544A6199F324264D`；包内 README 395 行、tools 清单 8 项。
