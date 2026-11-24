@@ -115,7 +115,7 @@
 ## 0.2.89 批评 round12 收口（当前最终）
 
 - 审查轮次：critic round12 判 fail（P0=0、P1=2、P2=7、P3=3）；round12 修复见 docs/iteration/37 第 8 节。
-- 全量：**1247/1247 通过，0 失败，0 跳过**（Core 276、Verify 148、Gui 223、UnityMono 44、Generators 112、Detection 58、Ghidra 72、Cli 104、Il2Cpp 56、Build 110、Renpy 44）；构建 -warnaserror 0 警告 0 错误。
-- 日志：docs/iteration/evidence/final/full-test-suite-0.2.89-r12.log、uild-warnaserror-0.2.89-r12.log。
-- round12 修复：Tyrano 注入 begin/end 标记 + 生成的 uninstall.ps1 真正还原 index.html、删账本并保留无法识别的备份；RPG Maker --reuse 指纹忽略本工具注册项；generation.json 旧 orge rollback 文案；账本备份被篡改时 install/rollback 显式警告且不删备份；回滚顺序改为先还原注册文件再删插件，失败不再产生半完成状态；盲测脚本入仓。
-- 发布包与 SHA 以 docs/141 第 5 节和 eleases/v0.2.89/ 为准。
+- 全量：**1247/1247 通过，0 失败，0 跳过**（Core 276、Verify 148、Gui 223、UnityMono 44、Generators 112、Detection 58、Ghidra 72、Cli 104、Il2Cpp 56、Build 110、Renpy 44）；构建 `-warnaserror` 0 警告 0 错误。
+- 日志：`docs/iteration/evidence/final/full-test-suite-0.2.89-r12.log`、`build-warnaserror-0.2.89-r12.log`。
+- round12 修复：Tyrano 注入 begin/end 标记 + 生成的 uninstall.ps1 真正还原 index.html、删账本并保留无法识别的备份；RPG Maker `--reuse` 指纹忽略本工具注册项；generation.json 旧 `forge rollback` 文案；账本备份被篡改时 install/rollback 显式警告且不删备份；回滚顺序改为先还原注册文件再删插件，失败不再产生半完成状态；盲测脚本入仓。
+- 发布包：129,978,488B / SHA256 `1A160F35C2C30E551F04794F60AB406FCFB86E6308498DC2C2491E286E92BC1A`；`app/forge.exe` `8D46D320BA687CDA69E12933F3F2B7451D35CAA6C194FECD29A625B119EA7436`；包内 README 387 行。
