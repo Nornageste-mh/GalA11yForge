@@ -11,6 +11,16 @@ namespace GalA11yForge.Adapters.Il2Cpp.Internal;
 internal static class Il2CppTemplates
 {
 
+    /// <summary>
+    /// 生成补丁工程的 csproj。
+    /// B1（SiliconHeart 实机反馈）：只要 interop 目录存在，就无条件引用
+    /// <c>UnityEngine.UI</c>、<c>UnityEngine.UIModule</c>、<c>Unity.TextMeshPro</c>，
+    /// 让用户手写探针/钩子可以直接 <c>using TMPro;</c> / <c>using UnityEngine.UI;</c>，
+    /// 不必全反射（IL2CPP 下反射容易 NRE）。缺失的 DLL 由 MSBuild 的
+    /// <c>Condition="Exists(...)"</c> 自动跳过，不会让构建失败。
+    /// <paramref name="extraReferences"/> 支持 tuning.json 顶层 <c>extraReferences</c>：
+    /// 相对 interop 目录的裸名/相对路径/绝对路径；缺失时生成构建期 warning，不硬失败。
+    /// </summary>
     internal static string ProjectFile(
         string assemblyName,
         string rootNamespace,
@@ -18,8 +28,13 @@ internal static class Il2CppTemplates
         IReadOnlyList<string> gameAssemblyFiles,
         bool needsUnityUi,
         bool needsTextMeshPro,
-        bool hasInterop)
+        bool hasInterop,
+        IReadOnlyList<string>? extraReferences = null)
     {
+        // B1：这两个参数只为兼容旧调用方保留；interop 存在时 UI/UIModule/TextMeshPro 一律引用。
+        _ = needsUnityUi;
+        _ = needsTextMeshPro;
+
         var sb = new StringBuilder();
         sb.AppendLine("<Project Sdk=\"Microsoft.NET.Sdk\">");
         sb.AppendLine("  <PropertyGroup>");
@@ -51,25 +66,44 @@ internal static class Il2CppTemplates
         if (hasInterop)
         {
             sb.AppendLine("  <!-- 游戏 interop 程序集（BepInEx 6 首启生成）。换游戏版本后这里的方法名可能失效。 -->");
+            sb.AppendLine("  <!-- B1：下面三个 UI/文字引用与生成器自用代码无关，是给手写探针/钩子的强类型入口；");
+            sb.AppendLine("       缺 DLL 时由 Condition=Exists(...) 自动跳过，不会让构建失败。 -->");
             sb.AppendLine("  <ItemGroup>");
-            AppendInteropReference(sb, "Il2Cppmscorlib");
+            var emittedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            AppendInteropReference(sb, emittedNames, "Il2Cppmscorlib");
             foreach (var file in gameAssemblyFiles.Distinct(StringComparer.OrdinalIgnoreCase))
             {
-                AppendInteropReference(sb, Path.GetFileNameWithoutExtension(file), file);
-            }
-            if (needsUnityUi)
-            {
-                AppendInteropReference(sb, "UnityEngine.UI");
-                AppendInteropReference(sb, "UnityEngine.UIModule");
+                AppendInteropReference(sb, emittedNames, Path.GetFileNameWithoutExtension(file));
             }
 
-            if (needsTextMeshPro)
+            // B1：无条件引用（不再依赖 needsUnityUi/needsTextMeshPro）。
+            AppendInteropReference(sb, emittedNames, "UnityEngine.UI");
+            AppendInteropReference(sb, emittedNames, "UnityEngine.UIModule");
+            AppendInteropReference(sb, emittedNames, "Unity.TextMeshPro");
+            AppendInteropReference(sb, emittedNames, "UnityEngine.CoreModule");
+
+            var extra = ResolveExtraReferences(extraReferences, emittedNames);
+            foreach (var reference in extra)
             {
-                AppendInteropReference(sb, "Unity.TextMeshPro");
+                AppendInteropReferencePath(sb, reference.Name, reference.HintPath);
             }
 
-            AppendInteropReference(sb, "UnityEngine.CoreModule");
             sb.AppendLine("  </ItemGroup>");
+
+            if (extra.Count > 0)
+            {
+                sb.AppendLine();
+                sb.AppendLine("  <!-- extraReferences（tuning.json）：文件不存在时只发构建期 warning，不硬失败。 -->");
+                sb.AppendLine("  <Target Name=\"A11yExtraReferenceWarnings\" BeforeTargets=\"Build\">");
+                foreach (var reference in extra)
+                {
+                    sb.AppendLine("    <Warning Condition=\"!Exists('" + XmlAttribute(reference.HintPath) + "')\" Text=\""
+                        + XmlAttribute("[a11y] extraReferences 引用的 " + reference.Name + " 在 interop 目录不存在（"
+                            + reference.HintPath + "），本次构建跳过该引用。") + "\" />");
+                }
+
+                sb.AppendLine("  </Target>");
+            }
         }
         else
         {
@@ -260,6 +294,7 @@ internal static class TolkBridge
         var speechLiteral = enableSpeech ? "true" : "false";
         return """
 using System;
+using System.Collections.Generic;
 using System.Text;
 using System.Threading;
 using BepInEx.Logging;
@@ -284,6 +319,7 @@ internal static class A11yRuntime
     private static readonly ulong[] RecentHash = new ulong[RecentCapacity];
     private static readonly long[] RecentTime = new long[RecentCapacity];
     private static readonly object Gate = new();
+    private static readonly HashSet<string> FirstHitChannels = new HashSet<string>(StringComparer.Ordinal);
 
     private static ManualLogSource _logger;
     private static string _speaker = string.Empty;
@@ -292,25 +328,47 @@ internal static class A11yRuntime
     private static long _placeholderCalls;
     private static long _duplicateCalls;
     private static long _spoken;
+    private static long _dialogueCalls;
+    private static long _speakerCalls;
+    private static long _choiceCalls;
+    private static int _statsWritten;
 
     internal static long EmptyCalls => Interlocked.Read(ref _emptyCalls);
     internal static long PlaceholderCalls => Interlocked.Read(ref _placeholderCalls);
     internal static long DuplicateCalls => Interlocked.Read(ref _duplicateCalls);
     internal static long SpokenLines => Interlocked.Read(ref _spoken);
+    internal static long DialogueCalls => Interlocked.Read(ref _dialogueCalls);
+    internal static long SpeakerCalls => Interlocked.Read(ref _speakerCalls);
+    internal static long ChoiceCalls => Interlocked.Read(ref _choiceCalls);
 
     public static void Initialize(ManualLogSource logger, string pluginAssemblyPath)
     {
         _logger = logger;
         var directory = System.IO.Path.GetDirectoryName(pluginAssemblyPath) ?? ".";
         TolkBridge.Initialize(directory);
+
+        // B4：即使游戏异常退出没走到 Harmony Unload，也尽量留下 stats 行（只写一次）。
+        try
+        {
+            AppDomain.CurrentDomain.ProcessExit += (sender, args) => WriteStatsOnce();
+        }
+        catch (Exception)
+        {
+            // 注册失败不影响朗读：Unload 时仍会写 stats。
+        }
+
         _logger.LogInfo("[a11y] 朗读运行时就绪；speech=" + EnableSpeech + "，tolk=" + TolkBridge.Available);
     }
 
-    /// <summary>说话人名通道：只在该名字变化时朗读一次。</summary>
+    /// <summary>说话人名通道：只在该名字变化时朗读一次；空值也计数并写 first-hit（B4）。</summary>
     public static void OnSpeaker(string channel, string name)
     {
+        Interlocked.Increment(ref _speakerCalls);
+        FirstHit(channel);
+
         if (string.IsNullOrWhiteSpace(name))
         {
+            Interlocked.Increment(ref _emptyCalls);
             return;
         }
 
@@ -333,9 +391,12 @@ internal static class A11yRuntime
         Emit(channel, "说话人：" + clean, false);
     }
 
-    /// <summary>台词通道。空白串与 250ms 内的重复内容会被丢弃。</summary>
+    /// <summary>台词通道。空白串与 250ms 内的重复内容会被丢弃；调用本身先计数（B4）。</summary>
     public static void OnDialogue(string channel, string text)
     {
+        Interlocked.Increment(ref _dialogueCalls);
+        FirstHit(channel);
+
         if (string.IsNullOrWhiteSpace(text))
         {
             Interlocked.Increment(ref _emptyCalls);
@@ -373,17 +434,22 @@ internal static class A11yRuntime
         Emit(channel, line, false);
     }
 
-    /// <summary>选项通道（v1 未自动生成钩子，留给人工接入用）。</summary>
+    /// <summary>选项通道（v1 未自动生成钩子，留给人工接入用）；调用本身先计数（B4）。</summary>
     public static void OnChoice(string channel, int index, string text)
     {
+        Interlocked.Increment(ref _choiceCalls);
+        FirstHit(channel);
+
         if (string.IsNullOrWhiteSpace(text))
         {
+            Interlocked.Increment(ref _emptyCalls);
             return;
         }
 
         var clean = Clean(text);
         if (clean.Length == 0)
         {
+            Interlocked.Increment(ref _emptyCalls);
             return;
         }
 
@@ -400,7 +466,47 @@ internal static class A11yRuntime
     {
         _logger?.LogInfo("[a11y] 本次运行统计：朗读 " + SpokenLines + " 行，空串 " + EmptyCalls +
                         " 次，占位 " + PlaceholderCalls + " 次，去重 " + DuplicateCalls + " 次。");
+        WriteStatsOnce();
         TolkBridge.Shutdown();
+    }
+
+    /// <summary>B4：每个通道（钩子）第一次被调用时写一行日志；不含任何台词文本。</summary>
+    private static void FirstHit(string channel)
+    {
+        var key = string.IsNullOrEmpty(channel) ? "(unknown)" : channel;
+        lock (Gate)
+        {
+            if (!FirstHitChannels.Add(key))
+            {
+                return;
+            }
+        }
+
+        _logger?.LogInfo("[a11y] first-hit " + key);
+    }
+
+    /// <summary>
+    /// B4：钩子计数统计。钩子被调用就计数，不依赖 Tolk 是否朗读成功；
+    /// 只输出通道计数，不含台词正文。Unload 与 ProcessExit 各调一次也只写一行。
+    /// </summary>
+    private static void WriteStatsOnce()
+    {
+        if (Interlocked.Exchange(ref _statsWritten, 1) != 0)
+        {
+            return;
+        }
+
+        var dialogue = Interlocked.Read(ref _dialogueCalls);
+        var speaker = Interlocked.Read(ref _speakerCalls);
+        var choice = Interlocked.Read(ref _choiceCalls);
+        var total = dialogue + speaker + choice;
+        _logger?.LogInfo(
+            "[a11y] stats dialogue=" + dialogue
+            + " speaker=" + speaker
+            + " choice=" + choice
+            + " total=" + total
+            + " empty=" + Interlocked.Read(ref _emptyCalls)
+            + " spoken=" + Interlocked.Read(ref _spoken));
     }
 
     private static void Emit(string channel, string text, bool interrupt)
@@ -936,6 +1042,35 @@ public static class A11yFieldReader
         sb.AppendLine("`GameDir` 必须是**已经装好 BepInEx 6 且成功启动过至少一次**的游戏目录，");
         sb.AppendLine("否则 `BepInEx/interop` 不存在，编译会缺游戏类型引用。");
         sb.AppendLine();
+        sb.AppendLine("## 引用集（B1：手写探针/钩子可直接强类型 using）");
+        sb.AppendLine();
+        sb.AppendLine("只要 `GameDir/BepInEx/interop` 存在，生成的 csproj **始终**引用下面这些 interop 程序集，");
+        sb.AppendLine("不依赖生成器自己的代码是否用到它们：");
+        sb.AppendLine();
+        sb.AppendLine("- `UnityEngine.UI`、`UnityEngine.UIModule`");
+        sb.AppendLine("- `Unity.TextMeshPro`");
+        sb.AppendLine("- `UnityEngine.CoreModule`");
+        sb.AppendLine();
+        sb.AppendLine("你可以在 `Hooks/` 里手写探针/钩子，直接 `using TMPro;`、`using UnityEngine.UI;`，");
+        sb.AppendLine("不必全反射（IL2CPP 下反射容易 NRE）。引用带 `Condition=\"Exists(...)\"`：");
+        sb.AppendLine("interop 目录里没有对应 DLL 时自动跳过，不会让构建失败。");
+        sb.AppendLine();
+        sb.AppendLine("### 额外引用（tuning.json extraReferences）");
+        sb.AppendLine();
+        sb.AppendLine("还需要别的 interop 程序集时，在工作区的 `games/<slug>/tuning.json` 顶层写：");
+        sb.AppendLine();
+        sb.AppendLine("```json");
+        sb.AppendLine("{ \"extraReferences\": [\"MyGame.Extra.dll\", \"subdir/Another.dll\", \"D:\\\\path\\\\Full.dll\"] }");
+        sb.AppendLine("```");
+        sb.AppendLine();
+        sb.AppendLine("- 裸名（`X.dll`/`X`）和相对路径都按 `BepInEx/interop` 解析，也接受绝对路径；");
+        sb.AppendLine("- 生成 csproj 时追加带 `Condition=\"Exists(...)\"` 的 `<Reference>`；");
+        sb.AppendLine("- 找不到对应 DLL 时只发**构建期 warning**（`[a11y] extraReferences ...`），不会让构建失败；");
+        sb.AppendLine("- 与内置引用重名（如 `UnityEngine.UI`）时不会重复添加。");
+        sb.AppendLine();
+        sb.AppendLine("> 说明：从 tuning.json 读取 extraReferences 的生成器接线与 csproj 模板参数同时存在；");
+        sb.AppendLine("> 若本工程生成时还没接线，可以直接在 csproj 里手加同样的 `<Reference>`。");
+        sb.AppendLine();
         sb.AppendLine("## 安装");
         sb.AppendLine();
         sb.AppendLine("1. 把 `bin/Release/" + slug + ".il2cpp.a11y.dll` 复制到 `BepInEx/plugins/`；");
@@ -947,6 +1082,7 @@ public static class A11yFieldReader
         sb.AppendLine("- 本工程基于静态元数据生成：**运行期是否真的收到台词未验证**，必须真机跑一遍；");
         sb.AppendLine("- 缺 Tolk.dll 时插件不朗读，只把台词写进日志（`[a11y-speech]` 前缀）；");
         sb.AppendLine("- 文本 setter 大量以空串触发、同一行会从多个通道重复触发，运行时已做过滤与 250ms 去重；");
+        sb.AppendLine("- 运行日志里的 `[a11y] first-hit <通道>` 与退出时的 `[a11y] stats dialogue=... speaker=... choice=...` 用来无人值守判断钩子是否被调用（只记计数，不写台词正文）；");
         sb.AppendLine("- 选项朗读、多行连续对话的节奏未验证。");
         sb.AppendLine();
         sb.AppendLine("## 生成时的原料");
@@ -1035,12 +1171,122 @@ Write-Host "[a11y] 完成：$PSScriptRoot\bin\$Configuration"
         sb.AppendLine("    </Reference>");
     }
 
-    private static void AppendInteropReference(StringBuilder sb, string name, string? fileName = null)
+    private static void AppendInteropReference(StringBuilder sb, HashSet<string> emittedNames, string name)
     {
-        var file = fileName ?? name + ".dll";
+        if (string.IsNullOrWhiteSpace(name) || !emittedNames.Add(name))
+        {
+            return;
+        }
+
+        var file = name + ".dll";
         sb.AppendLine("    <Reference Include=\"" + name + "\" Condition=\"Exists('$(InteropDir)\\" + file + "')\">");
         sb.AppendLine("      <HintPath>$(InteropDir)\\" + file + "</HintPath>");
         sb.AppendLine("      <Private>false</Private>");
         sb.AppendLine("    </Reference>");
     }
+
+    /// <summary>
+    /// 写一条来自 tuning.json <c>extraReferences</c> 的引用。<c>hintPath</c> 已经解析成
+    /// MSBuild 可求值的形式（裸名/相对路径以 <c>$(InteropDir)\</c> 开头，绝对路径原样）。
+    /// </summary>
+    private static void AppendInteropReferencePath(StringBuilder sb, string name, string hintPath)
+    {
+        sb.AppendLine("    <Reference Include=\"" + XmlAttribute(name) + "\" Condition=\"Exists('" + XmlAttribute(hintPath) + "')\">");
+        sb.AppendLine("      <HintPath>" + XmlAttribute(hintPath) + "</HintPath>");
+        sb.AppendLine("      <Private>false</Private>");
+        sb.AppendLine("    </Reference>");
+    }
+
+    private sealed class ExtraReference
+    {
+        public ExtraReference(string name, string hintPath)
+        {
+            Name = name;
+            HintPath = hintPath;
+        }
+
+        public string Name { get; }
+
+        public string HintPath { get; }
+    }
+
+    /// <summary>
+    /// 把 tuning.json 顶层 <c>extraReferences</c> 解析成 (Reference Include, HintPath)：
+    /// 裸名 <c>X</c>/<c>X.dll</c> → <c>$(InteropDir)\X.dll</c>；相对路径 <c>sub/X.dll</c> →
+    /// <c>$(InteropDir)\sub\X.dll</c>；绝对路径原样。与已生成的引用重名时跳过；
+    /// 含会破坏 MSBuild 语法的字符时跳过（这些都不硬失败）。
+    /// </summary>
+    private static List<ExtraReference> ResolveExtraReferences(
+        IReadOnlyList<string>? values,
+        HashSet<string> emittedNames)
+    {
+        var result = new List<ExtraReference>();
+        if (values is null)
+        {
+            return result;
+        }
+
+        foreach (var raw in values)
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                continue;
+            }
+
+            var text = raw.Trim();
+            if (text.IndexOf("$(", StringComparison.Ordinal) >= 0
+                || text.IndexOfAny(new[] { '\'', '"', '<', '>', '|', '&' }) >= 0)
+            {
+                continue;
+            }
+
+            string name;
+            string hintPath;
+            if (Path.IsPathRooted(text))
+            {
+                name = Path.GetFileNameWithoutExtension(text);
+                hintPath = text;
+            }
+            else if (text.Contains('/') || text.Contains('\\'))
+            {
+                var relative = text.Replace('\\', '/').TrimStart('/');
+                while (relative.StartsWith("./", StringComparison.Ordinal))
+                {
+                    relative = relative[2..];
+                }
+
+                // 不允许跑出 interop 目录；这种条目直接跳过（tuning.json 写错不该让生成失败）。
+                if (relative.Length == 0
+                    || relative.StartsWith("../", StringComparison.Ordinal)
+                    || relative.Contains("/../", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                name = Path.GetFileNameWithoutExtension(relative);
+                hintPath = "$(InteropDir)\\" + relative.Replace('/', '\\');
+            }
+            else
+            {
+                name = text.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ? text[..^4] : text;
+                hintPath = "$(InteropDir)\\" + name + ".dll";
+            }
+
+            if (name.Length == 0 || !emittedNames.Add(name))
+            {
+                continue;
+            }
+
+            result.Add(new ExtraReference(name, hintPath));
+        }
+
+        return result;
+    }
+
+    private static string XmlAttribute(string value)
+        => value
+            .Replace("&", "&amp;", StringComparison.Ordinal)
+            .Replace("<", "&lt;", StringComparison.Ordinal)
+            .Replace(">", "&gt;", StringComparison.Ordinal)
+            .Replace("\"", "&quot;", StringComparison.Ordinal);
 }

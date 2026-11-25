@@ -157,9 +157,23 @@ internal static class Il2CppAutoDumper
                 "产物过小");
         }
 
+        // 成功判定只看产物。Il2CppDumper 6.7.x 结尾的 Console.ReadKey 在重定向 stdin 下必抛，
+        // 退出码可能异常（实机反馈 B6：-532462766）但 dump.cs 依然完整；所以退出码非 0 时
+        // 必须明确写出“退出码异常但产物有效”，否则上层/用户会把这次成功误读成失败。
         var note = "已自动生成 dump.cs：" + dumpPath + "（" + (size / 1024.0 / 1024.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)
-                   + "MB，" + stopwatch.Elapsed.TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)
-                   + "s，dumper 退出码 " + exitCode + "；该版本退出码不可靠，以产物为准）";
+                   + "MB，" + stopwatch.Elapsed.TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "s";
+        if (exitCode == 0)
+        {
+            note += "，dumper 退出码 0）。";
+        }
+        else
+        {
+            note += "）。Il2CppDumper 退出码 " + exitCode.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + " 异常，但产物有效（dump.cs " + size.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + " B，达到 " + MinDumpBytes.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + " 字节成功阈值）；该版本退出码不可靠，以产物为准。";
+        }
+
         return Il2CppDumpAttempt.Success(dumpPath, note);
     }
 

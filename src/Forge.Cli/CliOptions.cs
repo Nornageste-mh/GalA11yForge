@@ -110,6 +110,13 @@ public sealed class CliOptions
     public bool Reuse { get; init; }
 
     /// <summary>
+    /// install --reuse-build（别名 --no-regenerate）：跳过 analyze/plan/generate/build，
+    /// 直接拿 04-build/build.json（缺失时退到 work/build-*）里的已有产物安装。
+    /// 和 --reuse 互斥：--reuse 复用生成工程但仍会构建，--reuse-build 连构建都跳过。
+    /// </summary>
+    public bool ReuseBuild { get; init; }
+
+    /// <summary>
     /// --allow-missing-hook：显式允许 addHooks 指向分析没发现的方法。
     /// 默认拒绝（E_PROFILE_INVALID）；放行时该补丁点会标成“存在性未校验”并写 tuning 警告。
     /// </summary>

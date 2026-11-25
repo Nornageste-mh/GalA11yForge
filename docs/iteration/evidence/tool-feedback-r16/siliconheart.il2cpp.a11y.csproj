@@ -1,0 +1,75 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <AssemblyName>siliconheart.il2cpp.a11y</AssemblyName>
+    <RootNamespace>GalA11yForge.Generated.Siliconheart</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- 同时引用 net6.0 基础库与 Il2Cppmscorlib 会产生重复类型警告，与 R18 探针工程一致地静音。 -->
+    <NoWarn>CS0436;CS0437;CS1701;CS1702;CS0162</NoWarn>
+    <GameDir Condition="'$(GameDir)' == ''">D:\steam\steamapps\common\SiliconHeart</GameDir>
+    <CoreDir Condition="'$(CoreDir)' == ''">$(GameDir)\BepInEx\core</CoreDir>
+    <InteropDir Condition="'$(InteropDir)' == ''">$(GameDir)\BepInEx\interop</InteropDir>
+  </PropertyGroup>
+
+  <!-- BepInEx 6 (be.788) 与 HarmonyX：与 R18 探针工程同一套引用。 -->
+  <ItemGroup>
+    <Reference Include="BepInEx.Core">
+      <HintPath>$(CoreDir)\BepInEx.Core.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="BepInEx.Unity.IL2CPP">
+      <HintPath>$(CoreDir)\BepInEx.Unity.IL2CPP.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="BepInEx.Unity.Common">
+      <HintPath>$(CoreDir)\BepInEx.Unity.Common.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>$(CoreDir)\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Il2CppInterop.Runtime">
+      <HintPath>$(CoreDir)\Il2CppInterop.Runtime.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!-- 游戏 interop 程序集（BepInEx 6 首启生成）。换游戏版本后这里的方法名可能失效。 -->
+  <!-- B1：下面三个 UI/文字引用与生成器自用代码无关，是给手写探针/钩子的强类型入口；
+       缺 DLL 时由 Condition=Exists(...) 自动跳过，不会让构建失败。 -->
+  <ItemGroup>
+    <Reference Include="Il2Cppmscorlib" Condition="Exists('$(InteropDir)\Il2Cppmscorlib.dll')">
+      <HintPath>$(InteropDir)\Il2Cppmscorlib.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Elringus.Naninovel.Runtime" Condition="Exists('$(InteropDir)\Elringus.Naninovel.Runtime.dll')">
+      <HintPath>$(InteropDir)\Elringus.Naninovel.Runtime.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UI" Condition="Exists('$(InteropDir)\UnityEngine.UI.dll')">
+      <HintPath>$(InteropDir)\UnityEngine.UI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UIModule" Condition="Exists('$(InteropDir)\UnityEngine.UIModule.dll')">
+      <HintPath>$(InteropDir)\UnityEngine.UIModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Unity.TextMeshPro" Condition="Exists('$(InteropDir)\Unity.TextMeshPro.dll')">
+      <HintPath>$(InteropDir)\Unity.TextMeshPro.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule" Condition="Exists('$(InteropDir)\UnityEngine.CoreModule.dll')">
+      <HintPath>$(InteropDir)\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="A11yProbe" BeforeTargets="Build" Condition="'$(GameDir)' != ''">
+    <Message Importance="high" Text="[a11y] GameDir=$(GameDir)；CoreDir=$(CoreDir)；InteropDir=$(InteropDir)" />
+  </Target>
+</Project>

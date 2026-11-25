@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using GalA11yForge.Core.Models;
 using GalA11yForge.Core.Results;
 using GalA11yForge.Core.Serialization;
 using GalA11yForge.Core.Workspaces;
@@ -114,6 +115,65 @@ public static class TuningStore
                 }
             }
 
+            // A2/A4：顶层 maxHooks / allowMissingHook 必须是正确类型；JSON 合法但类型错也要定位到字段，
+            // 而不是等反序列化抛一句看不懂的 "字段类型不正确"。
+            if (root.TryGetPropertyValue("maxHooks", out var maxHooksNode) && maxHooksNode is not null)
+            {
+                if (maxHooksNode is not JsonValue maxHooksValue
+                    || !maxHooksValue.TryGetValue<int>(out var maxHooks))
+                {
+                    return ForgeResult<TuningDocument?>.Failure(ForgeError.Create(
+                        ForgeErrorCodes.ProfileInvalid,
+                        $"tuning.json 的 maxHooks 必须是整数（1..32）：{path}，实际是 {maxHooksNode.GetValueKind()}。",
+                        "写成 {\"maxHooks\":8}；它决定最多生成多少个朗读钩子，默认 6。"));
+                }
+
+                if (maxHooks < PlanGenerationSettings.MinMaxHooks || maxHooks > PlanGenerationSettings.MaxMaxHooks)
+                {
+                    return ForgeResult<TuningDocument?>.Failure(ForgeError.Create(
+                        ForgeErrorCodes.ProfileInvalid,
+                        $"tuning.json 的 maxHooks 超出范围：{path}（当前 {maxHooks}，只允许 1..32）。",
+                        "写成 1..32 之间的整数（例如 {\"maxHooks\":8}）；默认 6。"));
+                }
+            }
+
+            if (root.TryGetPropertyValue("allowMissingHook", out var allowMissingNode) && allowMissingNode is not null)
+            {
+                if (allowMissingNode is not JsonValue allowMissingValue
+                    || !allowMissingValue.TryGetValue<bool>(out _))
+                {
+                    return ForgeResult<TuningDocument?>.Failure(ForgeError.Create(
+                        ForgeErrorCodes.ProfileInvalid,
+                        $"tuning.json 的 allowMissingHook 必须是布尔值：{path}，实际是 {allowMissingNode.GetValueKind()}。",
+                        "写成 {\"allowMissingHook\":true}（等价于每个子命令都传 --allow-missing-hook）。"));
+                }
+            }
+
+            if (root.TryGetPropertyValue("extraReferences", out var extraReferencesNode) && extraReferencesNode is not null)
+            {
+                if (extraReferencesNode is not JsonArray extraReferencesArray)
+                {
+                    return ForgeResult<TuningDocument?>.Failure(ForgeError.Create(
+                        ForgeErrorCodes.ProfileInvalid,
+                        $"tuning.json 的 extraReferences 必须是字符串数组：{path}，实际是 {extraReferencesNode.GetValueKind()}。",
+                        "写成 {\"extraReferences\":[\"Unity.TextMeshPro.dll\",\"UnityEngine.UI.dll\"]}；"
+                        + "这些 DLL 从游戏的 BepInEx/interop 目录解析，只在生成工程 csproj 里加 Reference。"));
+                }
+
+                for (var i = 0; i < extraReferencesArray.Count; i++)
+                {
+                    if (extraReferencesArray[i] is not JsonValue referenceValue
+                        || !referenceValue.TryGetValue<string>(out var reference)
+                        || string.IsNullOrWhiteSpace(reference))
+                    {
+                        return ForgeResult<TuningDocument?>.Failure(ForgeError.Create(
+                            ForgeErrorCodes.ProfileInvalid,
+                            $"tuning.json 的 extraReferences[{i}] 必须是非空字符串：{path}。",
+                            "写成 {\"extraReferences\":[\"Unity.TextMeshPro.dll\"]}；不要写空串或 null。"));
+                    }
+                }
+            }
+
             if (root.TryGetPropertyValue("dropPoints", out var dropNode) && dropNode is not null)
             {
                 if (dropNode is not JsonArray dropArray)
@@ -206,6 +266,19 @@ public static class TuningStore
             if (document.AddHooks is null)
             {
                 document.AddHooks = new List<TuningHook>();
+            }
+
+            if (document.ExtraReferences is null)
+            {
+                document.ExtraReferences = new List<string>();
+            }
+            else
+            {
+                document.ExtraReferences = document.ExtraReferences
+                    .Where(reference => !string.IsNullOrWhiteSpace(reference))
+                    .Select(reference => reference.Trim())
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
             }
 
             if (document.SchemaVersion != 1)

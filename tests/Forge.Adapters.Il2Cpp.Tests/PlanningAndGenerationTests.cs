@@ -180,6 +180,11 @@ public sealed class PlanningAndGenerationTests : IDisposable
         Assert.Contains("Il2CppInterop.Runtime", csproj);
         Assert.Contains("Elringus.Naninovel.Runtime", csproj);
 
+        // B1（0.2.91）：interop 存在时始终带上 UGUI/TMPro 引用，手写探针可以直接强类型 using。
+        Assert.Contains("UnityEngine.UI", csproj, StringComparison.Ordinal);
+        Assert.Contains("UnityEngine.UIModule", csproj, StringComparison.Ordinal);
+        Assert.Contains("Unity.TextMeshPro", csproj, StringComparison.Ordinal);
+
         var plugin = File.ReadAllText(Path.Combine(output, "Plugin.cs"));
         Assert.Contains(GalA11yForge.Core.ForgeInfo.Version, plugin);
         Assert.Contains("gala11y.il2cpp.sh", plugin);
@@ -188,6 +193,44 @@ public sealed class PlanningAndGenerationTests : IDisposable
         var runtime = File.ReadAllText(Path.Combine(output, "A11y", "A11yRuntime.cs"));
         Assert.Contains("IsPlaceholderText", runtime, StringComparison.Ordinal);
         Assert.Contains("占位", runtime, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Generate_PlanExtraReferences_AreEmittedIntoTemplateProjectWithWarningTarget()
+    {
+        // B1 接线：tuning.json extraReferences 经 TuningApplier 写入 plan.Generation，
+        // 生成器必须把它们带进 csproj；与内置引用重名时不能重复。
+        var report = Analyze();
+        var plan = _planner.Plan(_context, report, Detection(), _options, Facts.InteropLayout(_game));
+        plan.Generation = new PlanGenerationSettings
+        {
+            ExtraReferences = ["MyGame.Extra.dll", "UnityEngine.UI", "Unity.TextMeshPro.dll"],
+        };
+        var output = Path.Combine(_workspace, "out", "sh-extra");
+
+        var result = _generator.Generate(_context, plan, output, Facts.InteropLayout(_game), _options);
+
+        Assert.Equal(output, result.ProjectDirectory);
+        var csproj = File.ReadAllText(Path.Combine(output, "sh.il2cpp.a11y.csproj"));
+        Assert.Contains("MyGame.Extra.dll", csproj, StringComparison.Ordinal);
+        Assert.Contains("A11yExtraReferenceWarnings", csproj, StringComparison.Ordinal);
+        Assert.Contains("extraReferences 引用的", csproj, StringComparison.Ordinal);
+        // 与内置 UI/TMPro 引用重名时只应出现一次。
+        Assert.Equal(1, CountOccurrences(csproj, "<Reference Include=\"UnityEngine.UI\""));
+        Assert.Equal(1, CountOccurrences(csproj, "<Reference Include=\"Unity.TextMeshPro\""));
+    }
+
+    private static int CountOccurrences(string text, string value)
+    {
+        var count = 0;
+        var index = 0;
+        while ((index = text.IndexOf(value, index, StringComparison.Ordinal)) >= 0)
+        {
+            count++;
+            index += value.Length;
+        }
+
+        return count;
     }
 
     [Fact]
@@ -436,5 +479,123 @@ public sealed class PlanningAndGenerationTests : IDisposable
         Assert.DoesNotContain(plan.PatchPoints, p => p.Target.Contains("set_Text", StringComparison.Ordinal));
         Assert.Contains(plan.ManualTodo, t => t.Title.Contains("人工接入通道", StringComparison.Ordinal));
         Assert.DoesNotContain(plan.Artifacts, a => a.RelativePath == Path.Combine("A11y", "A11yFieldReader.cs"));
+    }
+
+    [Fact]
+    public void ProjectFile_WithInteropAlwaysReferencesUiAndTextMeshPro()
+    {
+        // B1（0.2.91）：三个布尔值都 false 时也要带上 UGUI/TMPro 引用——
+        // 用户手写的探针/钩子直接 using TMPro / UnityEngine.UI 才能编译。
+        var csproj = Il2CppTemplates.ProjectFile(
+            "sh.il2cpp.a11y",
+            "GalA11yForge.Generated.Sh",
+            @"C:\games\r18",
+            new[] { "Assembly-CSharp.dll", "Elringus.Naninovel.Runtime.dll" },
+            needsUnityUi: false,
+            needsTextMeshPro: false,
+            hasInterop: true);
+
+        Assert.Contains(
+            "<Reference Include=\"UnityEngine.UI\" Condition=\"Exists('$(InteropDir)\\UnityEngine.UI.dll')\">",
+            csproj,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "<Reference Include=\"UnityEngine.UIModule\" Condition=\"Exists('$(InteropDir)\\UnityEngine.UIModule.dll')\">",
+            csproj,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "<Reference Include=\"Unity.TextMeshPro\" Condition=\"Exists('$(InteropDir)\\Unity.TextMeshPro.dll')\">",
+            csproj,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ProjectFile_ExtraReferences_AreResolvedAndMissingOnesWarnOnly()
+    {
+        var csproj = Il2CppTemplates.ProjectFile(
+            "sh.il2cpp.a11y",
+            "GalA11yForge.Generated.Sh",
+            @"C:\games\r18",
+            new[] { "Assembly-CSharp.dll" },
+            needsUnityUi: false,
+            needsTextMeshPro: false,
+            hasInterop: true,
+            extraReferences: ["MyGame.Extra.dll", "subdir/Another.dll", "UnityEngine.UI"]);
+
+        // 裸名和相对路径都解析到 interop 目录。
+        Assert.Contains(
+            "<Reference Include=\"MyGame.Extra\" Condition=\"Exists('$(InteropDir)\\MyGame.Extra.dll')\">",
+            csproj,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "<Reference Include=\"Another\" Condition=\"Exists('$(InteropDir)\\subdir\\Another.dll')\">",
+            csproj,
+            StringComparison.Ordinal);
+
+        // 缺失时只发构建期 warning，不硬失败。
+        Assert.Contains("<Target Name=\"A11yExtraReferenceWarnings\" BeforeTargets=\"Build\">", csproj, StringComparison.Ordinal);
+        Assert.Contains(
+            "<Warning Condition=\"!Exists('$(InteropDir)\\MyGame.Extra.dll')\"",
+            csproj,
+            StringComparison.Ordinal);
+        Assert.Contains("extraReferences", csproj, StringComparison.Ordinal);
+
+        // 与内置引用重名时不重复添加。
+        Assert.Equal(1, CountOccurrences(csproj, "<Reference Include=\"UnityEngine.UI\""));
+    }
+
+    [Fact]
+    public void ProjectFile_ExtraReferences_RejectsEntriesThatWouldBreakMsBuild()
+    {
+        var csproj = Il2CppTemplates.ProjectFile(
+            "sh.il2cpp.a11y",
+            "GalA11yForge.Generated.Sh",
+            @"C:\games\r18",
+            new[] { "Assembly-CSharp.dll" },
+            needsUnityUi: false,
+            needsTextMeshPro: false,
+            hasInterop: true,
+            extraReferences: ["ok.dll", "../escape.dll", "bad\"quote.dll", "$(Evil).dll"]);
+
+        Assert.Contains("<Reference Include=\"ok\"", csproj, StringComparison.Ordinal);
+        Assert.DoesNotContain("escape", csproj, StringComparison.Ordinal);
+        Assert.DoesNotContain("bad", csproj, StringComparison.Ordinal);
+        Assert.DoesNotContain("Evil", csproj, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RuntimeTemplate_EmitsFirstHitAndStatsWithoutDialogueText()
+    {
+        var runtime = Il2CppTemplates.Runtime("GalA11yForge.Generated.Sh", enableSpeech: true);
+
+        Assert.Contains("[a11y] first-hit ", runtime, StringComparison.Ordinal);
+        Assert.Contains("[a11y] stats dialogue=", runtime, StringComparison.Ordinal);
+        Assert.Contains("FirstHitChannels", runtime, StringComparison.Ordinal);
+        Assert.Contains("WriteStatsOnce", runtime, StringComparison.Ordinal);
+        Assert.Contains("ProcessExit", runtime, StringComparison.Ordinal);
+        // first-hit/stats 行只带通道名与计数，不得拼台词正文（B4 要求不泄漏台词）。
+        Assert.DoesNotContain("first-hit \" + text", runtime, StringComparison.Ordinal);
+        Assert.DoesNotContain("stats dialogue=\" + text", runtime, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Readme_DocumentsReferencesAndExtraReferences()
+    {
+        var readme = Il2CppTemplates.Readme(
+            "sh",
+            "gala11y.il2cpp.sh",
+            @"C:\games\r18",
+            "deadbeef",
+            "interop",
+            Array.Empty<PatchPoint>(),
+            Array.Empty<string>());
+
+        Assert.Contains("UnityEngine.UI", readme, StringComparison.Ordinal);
+        Assert.Contains("UnityEngine.UIModule", readme, StringComparison.Ordinal);
+        Assert.Contains("Unity.TextMeshPro", readme, StringComparison.Ordinal);
+        Assert.Contains("extraReferences", readme, StringComparison.Ordinal);
+        Assert.Contains("warning", readme, StringComparison.Ordinal);
+        Assert.Contains("first-hit", readme, StringComparison.Ordinal);
+        Assert.Contains("stats", readme, StringComparison.Ordinal);
     }
 }

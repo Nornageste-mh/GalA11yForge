@@ -1,0 +1,26 @@
+[2026-11-25T05:40:05.0509761+00:00] build start
+command: D:\dotnet\dotnet.exe build C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\tmp\r16\ws-siliconheart\games\siliconheart\03-generate\siliconheart.il2cpp.a11y.csproj -c Release -o C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\tmp\r16\ws-siliconheart\work\build-20261125-054005-00c6303d --nologo -v:minimal -p:Version=0.1.0.0 -p:GameDir=D:\steam\steamapps\common\SiliconHeart
+project: C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\tmp\r16\ws-siliconheart\games\siliconheart\03-generate\siliconheart.il2cpp.a11y.csproj
+output: C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\tmp\r16\ws-siliconheart\work\build-20261125-054005-00c6303d
+configuration: Release
+workspace: C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\tmp\r16\ws-siliconheart
+game: D:\steam\steamapps\common\SiliconHeart
+--- output ---
+exitCode: 0
+timedOut: False
+canceled: False
+durationMs: 3629
+--- stdout ---
+  正在确定要还原的项目…
+  所有项目均是最新的，无法还原。
+  siliconheart.il2cpp.a11y -> C:\Users\user\Documents\deepseek-harness\default-workspace\01-galgame-a11y\gal-a11y-forge\src\tmp\r16\ws-siliconheart\work\build-20261125-054005-00c6303d\siliconheart.il2cpp.a11y.dll
+  [a11y] GameDir=D:\steam\steamapps\common\SiliconHeart；CoreDir=D:\steam\steamapps\common\SiliconHeart\BepInEx\core；InteropDir=D:\steam\steamapps\common\SiliconHeart\BepInEx\interop
+
+已成功生成。
+    0 个警告
+    0 个错误
+
+已用时间 00:00:03.05
+
+--- stderr ---
+

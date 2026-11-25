@@ -227,6 +227,29 @@ public static class TuningApplier
 
         var existenceUnverified = new HashSet<int>();
 
+        // A3：每条 addHooks 生效的 target（大小写已按分析/plan 证据规范化，写进 plan 的就是运行期真实写法）。
+        var effectiveTargets = new string[addHooks.Count];
+        var knownUnselected = new HashSet<int>();
+
+        // A4：allowMissingHook 的三种来源等价：CLI --allow-missing-hook、tuning.json 顶层
+        // "allowMissingHook": true、以及 plan 里记录的生效值（generate/build/install 从 plan 继承）。
+        var allowMissingFromTuning = tuning.AllowMissingHook == true;
+        var allowMissing = allowMissingTargets
+            || allowMissingFromTuning
+            || (plan.Generation?.AllowMissingHook ?? false);
+        var allowMissingHint = allowMissingFromTuning
+            ? "tuning.json 顶层 \"allowMissingHook\": true（等价于 --allow-missing-hook）"
+            : "--allow-missing-hook（或 tuning.json 顶层 \"allowMissingHook\": true）";
+
+        // A2：钩子上限（plan 记录值；tuning.json 顶层 maxHooks 可覆盖），1..32。
+        var maxHooksRequested = tuning.MaxHooks ?? plan.Generation?.MaxHooks ?? PlanGenerationSettings.DefaultMaxHooks;
+        var maxHooks = PlanGenerationSettings.ClampMaxHooks(maxHooksRequested);
+        if (maxHooks != maxHooksRequested)
+        {
+            warnings.Add(
+                $"maxHooks={maxHooksRequested} 超出范围（1..32），已收敛为 {maxHooks}。");
+        }
+
         // 1) addHooks 结构与签名校验（先只做单条校验；重复 Target 放到 dropPoints 之后判断）。
         for (var i = 0; i < addHooks.Count; i++)
         {
@@ -309,11 +332,38 @@ public static class TuningApplier
                     BuildPasteableHookExample(null, knownTargets, knownSignatures, originalPoints));
             }
 
-            // 大小写一致性：plan/分析证据里的真实写法必须一致；运行期 MethodResolver 用 Ordinal，
-            // 写成小写会让 plan/generate/build 全成功、运行期永远挂不上（假成功）。
-            var exactKnown = knownTargets.FirstOrDefault(known => TargetsEqual(known, target));
+            // A3：没有 string 形参的目标生成器不会产出朗读钩子；plan 阶段就要说清楚，不能等生成后静默少文件。
+            if (!pureSignature.Contains("System.String", StringComparison.Ordinal))
+            {
+                warnings.Add(
+                    $"{field}.signature 没有 System.String 形参：该目标没有可读文本形参，生成器不会产出朗读钩子"
+                    + "（只会计数、不朗读）。如需接入请人工订阅事件或换一个带 string 参数的文本出口。");
+            }
+
+            // 大小写规范化（A3）：运行期 MethodResolver 用 Ordinal，plan 里必须落证据的真实写法。
+            // 已知未选中 = 方法确实在 analyze 证据（knownMethodTargets）里，只是 plan 没选它；
+            // 这种 addHooks 是合法需求，按证据大小写自动规范化后直接允许，不再逼用户滥用 --allow-missing-hook。
+            // 只有“大小写命中的是 plan 现有补丁点”时继续报错（那是在改已有方案，需要 dropPoints + addHooks 的替换写法）。
             var normalizedTargetForCase = NormalizeTargetForCompare(target);
-            if (exactKnown is null && normalizedTargetForCase.Length > 0)
+            // plan 里的 Target 可能带 [Assembly-CSharp.dll]!/ 前缀或 ::；生成器能解析的写法有两种：
+            // Unity Mono 接受短形式（UIText::AnimateText / Assembly-CSharp.dll!/UIText:AnimateText），
+            // IL2CPP 必须带程序集与参数表（Assembly!Type::Method(参数)）。
+            // 因此：
+            //  1) 与已知写法同方言（只差 :: 与 :、空前缀）时保留用户原文，避免把 Unity 的 :: 改写；
+            //  2) 仅当分析证据给出 IL2CPP 全写法、用户只写短形式时升级成全写法——否则 plan 通过但
+            //     生成器解析不到、钩子被静默跳过（SiliconHeart 实测的 A3 缺陷）；
+            //  3) 大小写差异继续走“提示真实大小写”的原有逻辑。
+            var exactKnown = knownTargets.FirstOrDefault(known => TargetsEqual(known, target));
+            var targetKnown = exactKnown is not null;
+            var canonicalTarget = target;
+            if (exactKnown is not null
+                && IsIl2CppPlanTarget(exactKnown)
+                && !IsIl2CppPlanTarget(target))
+            {
+                canonicalTarget = CanonicalTargetSpelling(exactKnown);
+            }
+
+            if (!targetKnown && normalizedTargetForCase.Length > 0)
             {
                 var caseKnown = knownTargets.FirstOrDefault(known =>
                     string.Equals(
@@ -322,15 +372,26 @@ public static class TuningApplier
                         StringComparison.OrdinalIgnoreCase));
                 if (caseKnown is not null)
                 {
-                    var canonical = NormalizeTargetForCompare(caseKnown);
-                    return Invalid(
-                        sourcePath,
-                        $"{field}.target",
-                        $"大小写与分析/plan 证据不一致：真实写法是「{canonical}」；运行期 MethodResolver 区分大小写，"
-                        + $"写「{target}」会永远挂不上，请改成真实大小写。",
-                        BuildPasteableHookExample(canonical, knownTargets, knownSignatures, originalPoints));
+                    var canonical = CanonicalTargetSpelling(caseKnown);
+                    if (IsKnownAnalysisTarget(knownMethodTargets, caseKnown))
+                    {
+                        canonicalTarget = FindAnalysisSpelling(knownMethodTargets, target) ?? canonical;
+                        targetKnown = true;
+                        knownUnselected.Add(i);
+                    }
+                    else
+                    {
+                        return Invalid(
+                            sourcePath,
+                            $"{field}.target",
+                            $"大小写与分析/plan 证据不一致：真实写法是「{canonical}」；运行期 MethodResolver 区分大小写，"
+                            + $"写「{target}」会永远挂不上，请改成真实大小写。",
+                            BuildPasteableHookExample(canonical, knownTargets, knownSignatures, originalPoints));
+                    }
                 }
             }
+
+            effectiveTargets[i] = canonicalTarget;
 
             if (knownMethodTargets is null)
             {
@@ -338,32 +399,33 @@ public static class TuningApplier
             }
 
             // 存在性校验：不允许“凭猜测写一个不存在的方法”后全链路报成功。
-            if (exactKnown is null)
+            if (!targetKnown)
             {
                 var message =
                     $"在分析结果里找不到方法「{target}」：addHooks 只能加 analyze 真正发现过的方法，不能凭猜测写方法名。"
                     + $"可用方法（前 8 个）：{AvailableTargets(knownTargets)}";
-                if (!allowMissingTargets)
+                if (!allowMissing)
                 {
                     return Invalid(
                         sourcePath,
                         $"{field}.target",
-                        message + "。如确认方法存在但 analyze 未列出，可加 --allow-missing-hook 显式放行（该点会标成“存在性未校验”，运行期可能被跳过）。",
+                        message + $"。如确认方法存在但 analyze 未列出，可加 {allowMissingHint} 显式放行"
+                        + "（该点会标成“存在性未校验”，运行期可能被跳过）。",
                         BuildPasteableHookExample(null, knownTargets, knownSignatures, originalPoints));
                 }
 
                 existenceUnverified.Add(i);
                 warnings.Add(
-                    $"{field}.target「{target}」不在分析结果里，已按 --allow-missing-hook 放行（存在性未校验）："
+                    $"{field}.target「{target}」不在分析结果里，已按 {allowMissingHint} 放行（存在性未校验）："
                     + "运行期若解析不到会跳过，请用真机日志确认它真的被挂上。");
             }
             else
             {
-                var planPointForTarget = originalPoints.FirstOrDefault(p => TargetsEqual(p.Target, target));
-                var hasEvidenceSignature = TryGetKnownSignature(knownSignatures, target, out var evidenceSignature);
+                var planPointForTarget = originalPoints.FirstOrDefault(p => TargetsEqual(p.Target, canonicalTarget));
+                var hasEvidenceSignature = TryGetKnownSignature(knownSignatures, canonicalTarget, out var evidenceSignature);
                 var signatureFixExample = BuildSignatureFixExample(
                     planPointForTarget,
-                    target,
+                    canonicalTarget,
                     hasEvidenceSignature ? evidenceSignature : null,
                     pureSignature,
                     knownSignatures,
@@ -371,7 +433,12 @@ public static class TuningApplier
                     originalPoints);
 
                 var signatureMethod = MethodNameFromSignature(pureSignature);
-                var targetMethod = target[(target.LastIndexOf(':') + 1)..].Trim();
+                var targetMethod = canonicalTarget[(canonicalTarget.LastIndexOf(':') + 1)..].Trim();
+                var targetParen = targetMethod.IndexOf('(');
+                if (targetParen >= 0)
+                {
+                    targetMethod = targetMethod[..targetParen].Trim();
+                }
                 if (signatureMethod.Length > 0
                     && !string.Equals(signatureMethod, targetMethod, StringComparison.OrdinalIgnoreCase))
                 {
@@ -430,10 +497,13 @@ public static class TuningApplier
             {
                 Id = id,
                 Kind = PatchPointKind.Hook,
-                Target = hook.Target,
+                // A3：target 用证据里的真实大小写（已知未选中时自动规范化），生成器的 MethodResolver 才挂得上。
+                Target = effectiveTargets[i],
                 Confidence = existenceUnverified.Contains(i) ? 0.5 : 0.9,
                 Description = CecilSignaturePrefix + hook.Signature
                     + (existenceUnverified.Contains(i) ? "（存在性未校验：分析未发现该目标）" : string.Empty),
+                // A3：手工钩子要能和自动规划的点区分，plan.json 里可见，也参与 A2 的截断优先级排序。
+                Source = "tuning",
             });
 
             if (existenceUnverified.Contains(i))
@@ -633,7 +703,74 @@ public static class TuningApplier
             }
         }
 
+        // 6) A2：钩子上限。按「主出口 > tuning 手工钩子 > 置信度 > 原有顺序」保留前 maxHooks 个，
+        //    其余写进 skippedHooks + warnings —— 绝不静默丢弃（silent break 正是实机反馈的 A2）。
+        var skippedHooks = (plan.SkippedHooks ?? new List<SkippedHook>())
+            .Where(s => s is not null)
+            .ToList();
+        var hookPointsBeforeCap = points.Where(p => p.Kind == PatchPointKind.Hook).ToList();
+        if (hookPointsBeforeCap.Count > maxHooks)
+        {
+            var keepIds = hookPointsBeforeCap
+                .Select((point, index) => (point, index))
+                .OrderByDescending(t => t.point.IsPrimary)
+                .ThenByDescending(t => string.Equals(t.point.Source, "tuning", StringComparison.Ordinal))
+                .ThenByDescending(t => t.point.Confidence)
+                .ThenBy(t => t.index)
+                .Take(maxHooks)
+                .Select(t => t.point.Id)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var droppedPoints = hookPointsBeforeCap.Where(p => !keepIds.Contains(p.Id)).ToList();
+            points = points.Where(p => p.Kind != PatchPointKind.Hook || keepIds.Contains(p.Id)).ToList();
+
+            var droppedTuning = droppedPoints.Count(p => string.Equals(p.Source, "tuning", StringComparison.Ordinal));
+            var keptTuning = points.Count(p => p.Kind == PatchPointKind.Hook
+                && string.Equals(p.Source, "tuning", StringComparison.Ordinal));
+            foreach (var point in droppedPoints)
+            {
+                skippedHooks.Add(new SkippedHook
+                {
+                    PointId = point.Id,
+                    Target = point.Target,
+                    Reason = "max_hooks",
+                    Confidence = point.Confidence,
+                    Message = $"钩子「{point.Id}」（{point.Target}，置信度 {point.Confidence:0.##}）因 maxHooks={maxHooks} 被截断，"
+                        + "不会编译进插件。要保留它：把 maxHooks 调大（1..32）。",
+                });
+                warnings.Add(
+                    $"钩子「{point.Id}」（{point.Target}，置信度 {point.Confidence:0.##}）因 maxHooks={maxHooks} 被截断，"
+                    + "不会编译进插件（plan.json 的 skippedHooks 有同样记录）。");
+            }
+
+            warnings.Add(
+                $"共有 {hookPointsBeforeCap.Count} 个朗读钩子，超过 maxHooks={maxHooks}；已按「主出口 > tuning 手工钩子 > 置信度」"
+                + $"保留前 {maxHooks} 个，其余 {droppedPoints.Count} 个被截断（改 tuning.json 顶层 \"maxHooks\" 或 CLI --max-hooks）。");
+            if (droppedTuning > 0 && keptTuning == 0)
+            {
+                warnings.Add(
+                    $"tuning.json 新增的 {droppedTuning} 个钩子全部被 maxHooks={maxHooks} 截断：本次不会编译任何新增钩子，"
+                    + "DLL 哈希不会变化；调大 maxHooks 后重新 plan/generate 才会生效。");
+            }
+
+            if (mainHookPointId is not null
+                && droppedPoints.Any(p => string.Equals(p.Id, mainHookPointId, StringComparison.OrdinalIgnoreCase)))
+            {
+                warnings.Add(
+                    $"mainHook 指向的补丁点「{mainHookPointId}」也被 maxHooks={maxHooks} 截断；生成器会改用其余保留的钩子。");
+            }
+        }
+
         var appliedPlan = ClonePlan(plan, points);
+        // A2/A4/B1：把生效设置与截断账写回 plan.json；generate/build/install 从 plan 继承同一个
+        // maxHooks/allowMissingHook/extraReferences。
+        appliedPlan.Generation = new PlanGenerationSettings
+        {
+            MaxHooks = maxHooks,
+            AllowMissingHook = allowMissing,
+            ExtraReferences = MergeExtraReferences(plan.Generation?.ExtraReferences, tuning.ExtraReferences),
+        };
+        appliedPlan.Warnings.AddRange(warnings);
+        appliedPlan.SkippedHooks.AddRange(skippedHooks);
         foreach (var unverifiedId in existenceUnverifiedPointIds)
         {
             var point = points.FirstOrDefault(p =>
@@ -769,10 +906,22 @@ public static class TuningApplier
         }
 
         var value = target.Trim();
-        var separator = value.LastIndexOf("!/", StringComparison.Ordinal);
-        if (separator >= 0)
+
+        // 候选 Source 的引擎 scheme：il2cpp:/assembly:/cecil:。用户通常不写，但 known 集合里有。
+        foreach (var scheme in new[] { "il2cpp:", "assembly:", "cecil:" })
         {
-            value = value[(separator + 2)..].Trim();
+            if (value.StartsWith(scheme, StringComparison.OrdinalIgnoreCase))
+            {
+                value = value[scheme.Length..].Trim();
+                break;
+            }
+        }
+
+        // 程序集前缀：Assembly-CSharp.dll!/Type::Method 或 il2cpp 的 Assembly.dll!Type::Method。
+        var bang = value.LastIndexOf('!');
+        if (bang >= 0)
+        {
+            value = value[(bang + 1)..].TrimStart('/').Trim();
         }
 
         if (value.StartsWith('['))
@@ -786,6 +935,70 @@ public static class TuningApplier
 
         // 统一写法：tuning 与示例用单冒号 `Type:Method`；Cecil 描述里可能是 `Type::Method`。
         return value.Replace("::", ":", StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// 把 analyze 证据里的 Target 转成“写进 plan 后生成器能解析”的写法：
+    /// IL2CPP 去掉 `il2cpp:` 前缀但保留 `Assembly!Type::Method(参数)`；
+    /// Unity Mono 去掉 `assembly:` 前缀但保留 `Assembly-CSharp.dll!/Type:Method`；
+    /// 其它裸形式只把 `::` 归一成 `:`。
+    /// </summary>
+    private static string CanonicalTargetSpelling(string known)
+    {
+        var value = (known ?? string.Empty).Trim();
+        if (value.Length == 0)
+        {
+            return value;
+        }
+
+        // IL2CPP 的 plan 写法必须保留 Assembly!Type::Method(参数)：生成器 TryParse 要求 "::"，
+        // 参数表里还要保留 | 分隔的形参名；只去掉 "il2cpp:" scheme。
+        const string il2CppScheme = "il2cpp:";
+        if (value.StartsWith(il2CppScheme, StringComparison.OrdinalIgnoreCase))
+        {
+            return value[il2CppScheme.Length..].Trim();
+        }
+
+        // IL2CPP 的 plan 写法：Assembly!Type::Method(参数)（! 后没有 /）。
+        // 生成器 TryParse 要求 "::"；这里原样保留，不能把 :: 归一成 :。
+        var bang = value.IndexOf('!');
+        if (bang >= 0 && (bang + 1 >= value.Length || value[bang + 1] != '/'))
+        {
+            return value;
+        }
+
+        foreach (var scheme in new[] { "assembly:", "cecil:" })
+        {
+            if (value.StartsWith(scheme, StringComparison.OrdinalIgnoreCase))
+            {
+                value = value[scheme.Length..].Trim();
+                break;
+            }
+        }
+
+        // Unity Mono 等短形式：保留 Assembly-CSharp.dll!/ 前缀（生成器用它定位程序集），
+        // 但把 :: 统一成 :。
+        if (value.StartsWith('['))
+        {
+            var close = value.IndexOf(']');
+            if (close >= 0)
+            {
+                value = value[(close + 1)..].Trim();
+            }
+        }
+
+        return value.Replace("::", ":", StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// IL2CPP 的 plan 写法：<c>Assembly!Type::Method(参数)</c>（<c>!</c> 后不是 <c>/</c>）。
+    /// Unity Mono 的带程序集写法是 <c>Assembly.dll!/Type::Method</c>；两者不能混用。
+    /// </summary>
+    private static bool IsIl2CppPlanTarget(string? known)
+    {
+        var value = (known ?? string.Empty).Trim();
+        var bang = value.IndexOf('!');
+        return bang >= 0 && (bang + 1 >= value.Length || value[bang + 1] != '/');
     }
 
     private static bool TargetsEqual(string? left, string? right)
@@ -1132,7 +1345,32 @@ public static class TuningApplier
         Confidence = point.Confidence,
         Description = point.Description,
         IsPrimary = point.IsPrimary,
+        Source = point.Source,
     };
+
+    /// <summary>
+    /// B1：合并 plan 已有与 tuning 新增的 extraReferences，去空白、去重（大小写不敏感），保留首次出现顺序。
+    /// </summary>
+    private static List<string> MergeExtraReferences(IReadOnlyCollection<string>? fromPlan, IReadOnlyCollection<string>? fromTuning)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var merged = new List<string>();
+        foreach (var reference in (fromPlan ?? Array.Empty<string>()).Concat(fromTuning ?? Array.Empty<string>()))
+        {
+            if (string.IsNullOrWhiteSpace(reference))
+            {
+                continue;
+            }
+
+            var trimmed = reference.Trim();
+            if (seen.Add(trimmed))
+            {
+                merged.Add(trimmed);
+            }
+        }
+
+        return merged;
+    }
 
     private static PatchPlan ClonePlan(PatchPlan plan, List<PatchPoint> points) => new()
     {
@@ -1178,7 +1416,60 @@ public static class TuningApplier
                 Blocking = t.Blocking,
             })
             .ToList(),
+        Generation = new PlanGenerationSettings
+        {
+            MaxHooks = plan.Generation?.MaxHooks ?? PlanGenerationSettings.DefaultMaxHooks,
+            AllowMissingHook = plan.Generation?.AllowMissingHook ?? false,
+            ExtraReferences = (plan.Generation?.ExtraReferences ?? new List<string>()).ToList(),
+        },
+        Warnings = (plan.Warnings ?? new List<string>())
+            .Where(w => !string.IsNullOrWhiteSpace(w))
+            .ToList(),
+        SkippedHooks = (plan.SkippedHooks ?? new List<SkippedHook>())
+            .Where(s => s is not null)
+            .Select(s => new SkippedHook
+            {
+                PointId = s.PointId,
+                Target = s.Target,
+                Reason = s.Reason,
+                Message = s.Message,
+                Confidence = s.Confidence,
+            })
+            .ToList(),
     };
+
+    /// <summary>
+    /// A3：target（已按证据规范化）是否是 analyze 真正发现过的方法。只有这种“已知但 plan 未选中”的
+    /// addHooks 才允许直接加；真正未知的方法仍要走 allowMissingHook。
+    /// </summary>
+    private static bool IsKnownAnalysisTarget(IReadOnlyCollection<string>? knownMethodTargets, string canonicalTarget)
+        => knownMethodTargets is not null
+            && knownMethodTargets.Any(t => TargetsEqual(t, canonicalTarget));
+
+    /// <summary>
+    /// A3：从 analyze 证据里找这个 target 的“生成器可解析写法”（带引擎要求的程序集/参数表），
+    /// 先精确匹配，再大小写不敏感匹配；找不到返回 null。
+    /// </summary>
+    private static string? FindAnalysisSpelling(IReadOnlyCollection<string>? knownMethodTargets, string target)
+    {
+        if (knownMethodTargets is null)
+        {
+            return null;
+        }
+
+        var exact = knownMethodTargets.FirstOrDefault(t => TargetsEqual(t, target));
+        if (exact is not null)
+        {
+            return CanonicalTargetSpelling(exact);
+        }
+
+        var normalized = NormalizeTargetForCompare(target);
+        var caseHit = knownMethodTargets.FirstOrDefault(t => string.Equals(
+            NormalizeTargetForCompare(t),
+            normalized,
+            StringComparison.OrdinalIgnoreCase));
+        return caseHit is null ? null : CanonicalTargetSpelling(caseHit);
+    }
 
     private static ForgeResult<TuningApplication> Invalid(
         string sourcePath,

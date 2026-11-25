@@ -18,7 +18,7 @@ public static class CommandLineParser
     private static readonly HashSet<string> FlagOptions = new(StringComparer.OrdinalIgnoreCase)
     {
         "--json", "--dry-run", "--verbose", "--advanced", "--help", "-h", "--version", "-V", "--rollback", "--force",
-        "--reuse", "--allow-missing-hook", "--yes", "--apply",
+        "--reuse", "--reuse-build", "--no-regenerate", "--allow-missing-hook", "--yes", "--apply",
     };
 
     public static CliParseResult Parse(IReadOnlyList<string> args)
@@ -45,6 +45,7 @@ public static class CommandLineParser
         var rollback = false;
         var force = false;
         var reuse = false;
+        var reuseBuild = false;
         var allowMissingHook = false;
         var yes = false;
         var apply = false;
@@ -107,6 +108,10 @@ public static class CommandLineParser
                     case "--reuse":
                         reuse = true;
                         break;
+                    case "--reuse-build":
+                    case "--no-regenerate":
+                        reuseBuild = true;
+                        break;
                     case "--allow-missing-hook":
                         allowMissingHook = true;
                         break;
@@ -131,7 +136,7 @@ public static class CommandLineParser
 
             if (!ValueOptions.Contains(name))
             {
-                return Error($"未知参数：{name}。", "可用参数：--game --out --json --dry-run --verbose --advanced --workspace --bepinex --speech-runtime --speech-log --option --manifest --cache-root --from --port --token --rollback --force --reuse --yes --apply --allow-missing-hook --help --version。");
+                return Error($"未知参数：{name}。", "可用参数：--game --out --json --dry-run --verbose --advanced --workspace --bepinex --speech-runtime --speech-log --option --manifest --cache-root --from --port --token --rollback --force --reuse --reuse-build --no-regenerate --yes --apply --allow-missing-hook --help --version。");
             }
 
             string value;
@@ -334,6 +339,7 @@ public static class CommandLineParser
                 Rollback = rollback,
                 Force = force,
                 Reuse = reuse,
+                ReuseBuild = reuseBuild,
                 AllowMissingHook = allowMissingHook,
                 OptionOverrides = optionOverrides,
                 Subcommand = subcommand,

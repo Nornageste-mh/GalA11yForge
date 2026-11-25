@@ -88,6 +88,33 @@ public sealed class TuningSignatureTests
     }
 
     [Fact]
+    public void BuildKnownMethods_KeepsIl2CppAssemblyAndParameterTable()
+    {
+        // 实机 A3 回归：古剑/SiliconHeart 的候选 Source 形如
+        // il2cpp:Assembly.dll!Type::Method(System.String|value)，没有 "!/" 分隔符；
+        // 旧的 IndexOf("!/") 会留下 "il2cpp:" + "!"，导致 addHooks 合法短形式永远匹配不上。
+        var analysis = new AnalysisReport
+        {
+            Candidates = new List<TextCandidate>
+            {
+                new()
+                {
+                    Id = "tc-011",
+                    Source = "il2cpp:Elringus.Naninovel.Runtime.dll!Naninovel.UI.UITextPrinterPanel::set_PrintedText(System.String|value)",
+                    Evidence = new List<string>(),
+                },
+            },
+        };
+
+        var known = PipelineCommands.BuildKnownMethods(analysis);
+
+        Assert.Contains(
+            "Elringus.Naninovel.Runtime.dll!Naninovel.UI.UITextPrinterPanel::set_PrintedText(System.String|value)",
+            known.Targets);
+        Assert.DoesNotContain(known.Targets, target => target.Contains("il2cpp:", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void AddPatchPointSignatures_WritesPureSignatureFromDescription()
     {
         var node = new JsonObject

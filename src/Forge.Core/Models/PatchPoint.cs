@@ -28,4 +28,10 @@ public sealed class PatchPoint
 
     /// <summary>tuning.json 指定的主朗读出口（生成器优先用它）。</summary>
     public bool IsPrimary { get; set; }
+
+    /// <summary>
+    /// 补丁点来源：规划器自动选中时为 null；tuning.json 的 addHooks 生成时为 "tuning"
+    /// （A3：analyze 里存在但 plan 未选中的方法可以直接加，plan.json 里要能看出它不是自动选的）。
+    /// </summary>
+    public string? Source { get; set; }
 }

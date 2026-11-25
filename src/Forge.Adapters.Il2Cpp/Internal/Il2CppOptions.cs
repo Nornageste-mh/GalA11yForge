@@ -47,6 +47,16 @@ internal sealed class Il2CppOptions
     public int MaxCandidates => GetInt("maxCandidates", 40, 1, 200);
 
     /// <summary>
+    /// 最多生成多少个朗读钩子（1..32）。默认 6；profile 里 <c>"maxHooks": N</c> 或 tuning.json 顶层
+    /// <c>"maxHooks"</c> 可覆盖，plan.json 会记录生效值，generate/build/install 从 plan 继承（A2/A4）。
+    /// </summary>
+    public int MaxHooks => GetInt(
+        "maxHooks",
+        PlanGenerationSettings.DefaultMaxHooks,
+        PlanGenerationSettings.MinMaxHooks,
+        PlanGenerationSettings.MaxMaxHooks);
+
+    /// <summary>
     /// 是否允许把基础控件（<c>TMP_Text.set_text</c> / <c>UnityEngine.UI.Text.set_text</c>）
     /// 当作“诊断通道”打进补丁。默认关闭：R18 实测 <c>UnityEngine.UI.Text</c> 触发 5785 次，
     /// 会把 SAVE/LOAD/全屏之类 UI 文案一起读出来。

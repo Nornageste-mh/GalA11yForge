@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "generator": "unity_il2cpp",
+  "generatorVersion": "0.2.89.0",
+  "frameworkFingerprint": "2a299f7d7c0d735abd9e0b4632d56876",
+  "gameSlug": "siliconheart",
+  "namespace": "GalA11yForge.Generated.Siliconheart",
+  "pluginGuid": "gala11y.il2cpp.siliconheart",
+  "pluginVersion": "",
+  "engine": "unity_il2cpp",
+  "planFingerprint": "af7df03fd54ff263016033709ae3c391bb50a39fceb8bbdbc94ba11a1015cc6b",
+  "files": [
+    {
+      "path": "A11y/A11yRuntime.cs",
+      "sha256": "c49fbbe6b1a9fa00e66ccefcba54b6681485af766d5ca61bfcc6f22286fd8ac3",
+      "kind": "source"
+    },
+    {
+      "path": "A11y/Tolk.cs",
+      "sha256": "d88b8dbc1a084d312fed70233b22cf88359591496cb62ab4a319d830d5048b5b",
+      "kind": "source"
+    },
+    {
+      "path": "Hooks/Hook_001.cs",
+      "sha256": "a5ee68b717cd04ac18f8f1f55c8ac59423926a375b6b0a44946933e2da549961",
+      "kind": "source"
+    },
+    {
+      "path": "Hooks/Hook_002.cs",
+      "sha256": "831b08c2a6c0e931b1cdfeee406c4140d4655032cb7c34e1b8a57213793c1ec8",
+      "kind": "source"
+    },
+    {
+      "path": "Hooks/Hook_003.cs",
+      "sha256": "bc5915c6df99162ce3fd04ea47e4c81e6310c80a31f34fec0ae4eedc5109c74f",
+      "kind": "source"
+    },
+    {
+      "path": "Hooks/Hook_004.cs",
+      "sha256": "0eadc41f69230ceb8351feb2bd480e4eb3764d01048761b3eb49109616a38db3",
+      "kind": "source"
+    },
+    {
+      "path": "Hooks/Hook_005.cs",
+      "sha256": "91b89f5ba9d034899ee88d146eab07d38b513fb47c37da29df81f86031b6344a",
+      "kind": "source"
+    },
+    {
+      "path": "Hooks/Hook_006.cs",
+      "sha256": "7f33e09347fa4d5ab7c85283467b06ef00f7c1e51a878facd400c75172e58dc4",
+      "kind": "source"
+    },
+    {
+      "path": "Hooks/Hook_007.cs",
+      "sha256": "ffaca1314c0a1c4f0c6c077d7f4bebbdcfdda61b94fba86d6f5426d80ba8f5b8",
+      "kind": "source"
+    },
+    {
+      "path": "Plugin.cs",
+      "sha256": "40b7ec8a289febae92e40a46aff34f78fca04dab6ea20bfd37dd7ad6cb35b1c4",
+      "kind": "source"
+    },
+    {
+      "path": "README.md",
+      "sha256": "ec7c4d23faa5ab2d4169ef313bbd24c3f725409b509ea48dd0f0d19fed59e8ef",
+      "kind": "documentation"
+    },
+    {
+      "path": "build.ps1",
+      "sha256": "14bd85d4edb65e5ec2174e3d41e54481fb7dcb14f4e9fd91fdd11923e65cc280",
+      "kind": "script"
+    },
+    {
+      "path": "siliconheart.il2cpp.a11y.csproj",
+      "sha256": "211b77aef3b382baeb6020ae93a2bbe80d3ec10906acfa00a28038f93a3dabe1",
+      "kind": "project"
+    }
+  ]
+}

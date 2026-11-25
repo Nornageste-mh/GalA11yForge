@@ -204,4 +204,63 @@ public sealed class SpeechLogInspectorTests
         Assert.Equal(1, summary.ValidLines);
         System.IO.File.Delete(path);
     }
+
+    [Fact]
+    public async Task Parses_a11y_first_hit_and_stats_lines()
+    {
+        var path = WriteLog(
+            "[Info   :   sh.il2cpp.a11y] [a11y] 朗读运行时就绪；speech=True，tolk=True",
+            "[Info   :   sh.il2cpp.a11y] [a11y] first-hit Naninovel.UITextPrinter::set_Text",
+            "[Info   :   sh.il2cpp.a11y] [a11y] first-hit Naninovel.UITextPrinter::AnimateText",
+            "[Info   :   sh.il2cpp.a11y] [a11y] stats dialogue=12 speaker=3 choice=2 total=17 empty=1 spoken=12");
+
+        try
+        {
+            var summary = await SpeechLogInspector.InspectAsync(path);
+
+            Assert.Equal(4, summary.A11yRuntimeLines);
+            Assert.Equal(2, summary.FirstHitLines);
+            Assert.Equal(2, summary.FirstHitChannels.Count);
+            Assert.Equal("Naninovel.UITextPrinter::set_Text", summary.FirstHitChannels[0]);
+            Assert.Equal("Naninovel.UITextPrinter::AnimateText", summary.FirstHitChannels[1]);
+            Assert.Equal(1, summary.StatsLines);
+
+            var stats = summary.LastStats;
+            Assert.NotNull(stats);
+            Assert.Equal(12, stats!.Dialogue);
+            Assert.Equal(3, stats.Speaker);
+            Assert.Equal(2, stats.Choice);
+            Assert.Equal(17, stats.Total);
+            Assert.Equal(1, stats.Empty);
+            Assert.Equal(12, stats.Spoken);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task Counts_a11y_speech_success_lines_separately_from_a11y_speech_fallback()
+    {
+        var path = WriteLog(
+            "[a11y] Naninovel.UITextPrinter::set_Text len=42 sha=deadbeef",
+            "[a11y-speech] Naninovel.UITextPrinter::set_Text：兜底正文不进运行期统计",
+            "[a11y] stats dialogue=1 speaker=0 choice=0 total=1 empty=0 spoken=1");
+
+        try
+        {
+            var summary = await SpeechLogInspector.InspectAsync(path);
+
+            // 只有 Tolk 真朗读成功才写 len=/sha=；[a11y-speech] 兜底行不算运行期行。
+            Assert.Equal(2, summary.A11yRuntimeLines);
+            Assert.Equal(1, summary.A11ySpeechSuccessLines);
+            Assert.Equal(1, summary.StatsLines);
+            Assert.Equal(1, summary.ValidLines);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
 }

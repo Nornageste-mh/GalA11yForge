@@ -39,6 +39,9 @@ internal sealed class Il2CppPlanner
             _ => PlanRoute.SemiAutomatic,
         };
 
+        // A2：上限不再写死 6；profile/tuning 可配（1..32），并记录进 plan.json 供下游继承。
+        var maxHooks = PlanGenerationSettings.ClampMaxHooks(options.MaxHooks);
+
         var points = new List<PatchPoint>();
         var seenTargets = new HashSet<string>(StringComparer.Ordinal);
         var manualTodo = new List<ManualTodoItem>();
@@ -64,7 +67,7 @@ internal sealed class Il2CppPlanner
 
         foreach (var candidate in report.Candidates)
         {
-            if (points.Count >= MaxHookPoints)
+            if (points.Count >= maxHooks)
             {
                 break;
             }
@@ -155,7 +158,7 @@ internal sealed class Il2CppPlanner
                         continue;
                     }
 
-                    if (points.Count >= MaxHookPoints || !seenTargets.Add(target.Target))
+                    if (points.Count >= maxHooks || !seenTargets.Add(target.Target))
                     {
                         continue;
                     }
@@ -281,6 +284,11 @@ internal sealed class Il2CppPlanner
             Artifacts = Il2CppTargets.BuildArtifacts(slug, points),
             Risks = BuildPlanRisks(layout, points),
             ManualTodo = manualTodo,
+            // A2/A4：plan 记录生效钩子上限；generate/build/install 从这里继承，不再各自写死 6。
+            Generation = new PlanGenerationSettings
+            {
+                MaxHooks = maxHooks,
+            },
         };
     }
 

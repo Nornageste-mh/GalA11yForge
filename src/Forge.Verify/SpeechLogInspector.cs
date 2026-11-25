@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -56,6 +57,51 @@ public sealed class SpeechLogSummary
 
     /// <summary>日志里的错误行数（[A11y错误] 或 Exception），0.2.78。</summary>
     public int ErrorLines { get; init; }
+
+    /// <summary>
+    /// 0.2.91 / B4：<c>[a11y] </c> 前缀的运行期日志行数（初始化、first-hit、朗读成功、stats）。
+    /// 不含 <c>[a11y-speech]</c>（Tolk 不可用时的兜底朗读正文）。
+    /// </summary>
+    public int A11yRuntimeLines { get; init; }
+
+    /// <summary>B4：<c>[a11y] first-hit &lt;通道&gt;</c> 行数——每个钩子/通道首次触发写一次。</summary>
+    public int FirstHitLines { get; init; }
+
+    /// <summary>B4：出现过 first-hit 的通道（去重保序）。</summary>
+    public IReadOnlyList<string> FirstHitChannels { get; init; } = Array.Empty<string>();
+
+    /// <summary>B4：<c>[a11y] stats ...</c> 行数（游戏退出/插件卸载时写；取最后一条做断言）。</summary>
+    public int StatsLines { get; init; }
+
+    /// <summary>B4：最后一条 stats 行的计数；日志里没有 stats 行时为 null。</summary>
+    public A11yRuntimeStats? LastStats { get; init; }
+
+    /// <summary>B4：Tolk 真正朗读成功行数（<c>[a11y] &lt;通道&gt; len=... sha=...</c>）。</summary>
+    public int A11ySpeechSuccessLines { get; init; }
+}
+
+/// <summary>
+/// 0.2.91 / B4：一条 <c>[a11y] stats ...</c> 行的解析结果。
+/// 钩子被调用就计数，与 Tolk 是否朗读成功无关；缺的键按 0 处理。
+/// </summary>
+public sealed class A11yRuntimeStats
+{
+    public IReadOnlyDictionary<string, long> Values { get; init; } =
+        new Dictionary<string, long>(StringComparer.Ordinal);
+
+    public long Dialogue => Get("dialogue");
+
+    public long Speaker => Get("speaker");
+
+    public long Choice => Get("choice");
+
+    public long Total => Values.TryGetValue("total", out var total) ? total : Dialogue + Speaker + Choice;
+
+    public long Empty => Get("empty");
+
+    public long Spoken => Get("spoken");
+
+    public long Get(string key) => Values.TryGetValue(key, out var value) ? value : 0;
 }
 
 /// <summary>
@@ -112,6 +158,31 @@ public static class SpeechLogInspector
         @"^(?:\[\d+\][ ]*)?(?:empty|none|null|n/a|未设置|无内容)$",
         RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+    // ---- 0.2.91 / B4：[a11y] 运行期日志（不含 [a11y-speech] 兜底朗读正文） ----
+
+    private static readonly Regex A11yRuntimeLineRx = new(
+        @"\[a11y\][ ]",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    // 每通道首触，例如 `[a11y] first-hit UIText::AnimateText`。
+    private static readonly Regex A11yFirstHitRx = new(
+        @"\[a11y\][ ]+first-hit[ ]+(?<channel>\S.*?)[ ]*$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    // 退出/卸载计数行，例如 `[a11y] stats dialogue=12 speaker=3 choice=2 total=17 empty=0 spoken=12`。
+    private static readonly Regex A11yStatsRx = new(
+        @"\[a11y\][ ]+stats[ ]+(?<pairs>.+)$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    private static readonly Regex A11yStatPairRx = new(
+        @"(?<key>[A-Za-z][A-Za-z0-9_]*)=(?<value>-?[0-9]+)",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    // Tolk 真正朗读成功行，例如 `[a11y] UIText::AnimateText len=42 sha=deadbeef`。
+    private static readonly Regex A11ySpeechSuccessRx = new(
+        @"\[a11y\][ ]+(?<channel>\S+)[ ]+len=(?<len>[0-9]+)[ ]+sha=(?<sha>[0-9a-fA-F]{8,16})$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
     public static async Task<SpeechLogSummary> InspectAsync(
         string path,
         int maxBytes = DefaultMaxBytes,
@@ -166,6 +237,12 @@ public static class SpeechLogInspector
         var echoes = 0;
         var renpyLines = 0;
         var errorLines = 0;
+        var a11yRuntimeLines = 0;
+        var firstHitLines = 0;
+        var firstHitChannels = new List<string>();
+        var statsLines = 0;
+        A11yRuntimeStats? lastStats = null;
+        var a11ySpeechSuccessLines = 0;
         var spoken = new HashSet<string>(StringComparer.Ordinal);
 
         foreach (var raw in lines)
@@ -176,6 +253,48 @@ public static class SpeechLogInspector
             }
 
             scanned++;
+
+            if (A11yRuntimeLineRx.IsMatch(raw))
+            {
+                a11yRuntimeLines++;
+                var firstHit = A11yFirstHitRx.Match(raw);
+                if (firstHit.Success)
+                {
+                    firstHitLines++;
+                    var hitChannel = firstHit.Groups["channel"].Value.Trim();
+                    if (hitChannel.Length > 0
+                        && !firstHitChannels.Contains(hitChannel, StringComparer.OrdinalIgnoreCase))
+                    {
+                        firstHitChannels.Add(hitChannel);
+                    }
+                }
+                else
+                {
+                    var statsMatch = A11yStatsRx.Match(raw);
+                    if (statsMatch.Success)
+                    {
+                        statsLines++;
+                        var values = new Dictionary<string, long>(StringComparer.Ordinal);
+                        foreach (Match pair in A11yStatPairRx.Matches(statsMatch.Groups["pairs"].Value))
+                        {
+                            if (long.TryParse(
+                                    pair.Groups["value"].Value,
+                                    NumberStyles.Integer,
+                                    CultureInfo.InvariantCulture,
+                                    out var number))
+                            {
+                                values[pair.Groups["key"].Value] = number;
+                            }
+                        }
+
+                        lastStats = new A11yRuntimeStats { Values = values };
+                    }
+                    else if (A11ySpeechSuccessRx.IsMatch(raw))
+                    {
+                        a11ySpeechSuccessLines++;
+                    }
+                }
+            }
 
             if (HookHitRx.IsMatch(raw))
             {
@@ -284,6 +403,12 @@ public static class SpeechLogInspector
             WatchLines = watchReads,
             RenpyLines = renpyLines,
             ErrorLines = errorLines,
+            A11yRuntimeLines = a11yRuntimeLines,
+            FirstHitLines = firstHitLines,
+            FirstHitChannels = firstHitChannels,
+            StatsLines = statsLines,
+            LastStats = lastStats,
+            A11ySpeechSuccessLines = a11ySpeechSuccessLines,
         };
     }
 }

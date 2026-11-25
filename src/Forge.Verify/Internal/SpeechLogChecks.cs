@@ -101,8 +101,113 @@ internal static class SpeechLogChecks
             $"{relative}（{summary.FileSize:N0} B，{summary.ScannedLines} 行，{(summary.Truncated ? "只读了尾部" : "完整读取")}）",
             new[] { relative });
 
+        // ---- 0.2.91 / B4：运行期钩子计数（stats）与每通道首触（first-hit） ----
+        // 以前只有 Tolk 真朗读成功才有 [a11y] 行；钩子触发但收到空值/朗读失败时日志无痕。
+        // 新运行时：钩子被调用就计数（与 Tolk 无关），退出/卸载时写 [a11y] stats。
+        run.Metric("speechA11yRuntimeLines", summary.A11yRuntimeLines);
+        run.Metric("speechA11yFirstHitLines", summary.FirstHitLines);
+        run.Metric("speechA11yStatsLines", summary.StatsLines);
+        run.Metric("speechA11ySpokenLines", summary.A11ySpeechSuccessLines);
+
+        if (summary.LastStats is { } stats)
+        {
+            run.Metric("speechA11yDialogueCalls", stats.Dialogue);
+            run.Metric("speechA11ySpeakerCalls", stats.Speaker);
+            run.Metric("speechA11yChoiceCalls", stats.Choice);
+            run.Metric("speechA11yTotalCalls", stats.Total);
+            run.Metric("speechA11yEmptyCalls", stats.Empty);
+            run.Metric("speechA11ySpokenCalls", stats.Spoken);
+
+            var statsLine = "dialogue=" + stats.Dialogue
+                + " speaker=" + stats.Speaker
+                + " choice=" + stats.Choice
+                + " total=" + stats.Total
+                + " empty=" + stats.Empty
+                + " spoken=" + stats.Spoken;
+
+            // 安装模式、检测到 stats 时：dialogue>0 才 pass——这是无人值守判断钩子是否工作的硬证据。
+            if (stats.Dialogue > 0)
+            {
+                run.Pass(
+                    "s-07",
+                    "运行期钩子有调用（stats）",
+                    VerifyPriority.P1,
+                    $"游戏退出时统计：{statsLine}（钩子被调用即计数，不依赖 Tolk 是否朗读成功）。",
+                    new[] { relative });
+            }
+            else
+            {
+                run.Fail(
+                    "s-07",
+                    "运行期钩子有调用（stats）",
+                    VerifyPriority.P1,
+                    $"游戏退出时统计：{statsLine}——dialogue 为 0，台词钩子没有收到任何调用："
+                    + "可能钩子没挂上，或本次只是停在标题画面没进对白；请推进几句对白后再运行一次。",
+                    new[] { relative });
+            }
+
+            // speaker/choice 可能因为游戏本身没有对应通道而缺失：只 warning（Skip + Unverified），不判失败。
+            if (stats.Speaker > 0 && stats.Choice > 0)
+            {
+                run.Pass(
+                    "s-08",
+                    "说话人/选项通道有调用",
+                    VerifyPriority.P2,
+                    $"stats：speaker={stats.Speaker}、choice={stats.Choice}，辅助通道至少被调用过。",
+                    new[] { relative });
+            }
+            else
+            {
+                var missingChannels = DescribeMissingChannels(stats);
+                run.Skip(
+                    "s-08",
+                    "说话人/选项通道有调用",
+                    VerifyPriority.P2,
+                    $"stats 里 {missingChannels} 为 0：这两个通道可能没有钩子或该游戏不触发，不影响台词朗读。",
+                    new[] { relative });
+                run.Unverified($"运行期辅助通道未触发（{missingChannels} 调用为 0），说话人/选项朗读无法确认。");
+            }
+
+            // first-hit：每个通道首触一次，用来确认“是哪个钩子接上了”。
+            if (summary.FirstHitChannels.Count > 0)
+            {
+                run.Pass(
+                    "s-09",
+                    "每通道首触有日志（first-hit）",
+                    VerifyPriority.P2,
+                    $"first-hit 通道 {summary.FirstHitChannels.Count} 个：{DescribeFirstHitChannels(summary.FirstHitChannels)}。",
+                    new[] { relative });
+            }
+            else
+            {
+                run.Skip(
+                    "s-09",
+                    "每通道首触有日志（first-hit）",
+                    VerifyPriority.P2,
+                    "有 stats 行但没有任何 [a11y] first-hit 行：日志可能被截断，或运行时不是本次版本。",
+                    new[] { relative });
+                run.Unverified("日志里没有 first-hit 行：无法确认每个钩子的首触情况（stats 说明钩子被调用过，但分不清是哪个通道）。");
+            }
+        }
+        else if (summary.A11yRuntimeLines > 0 || summary.FirstHitLines > 0 || summary.A11ySpeechSuccessLines > 0)
+        {
+            // 旧行为保持：没有 stats 行不判失败（可能是旧版运行时/没正常退出），但要明确写进未验证项。
+            run.Unverified(
+                $"日志 {relative} 里有 {summary.A11yRuntimeLines} 行 [a11y] 运行期日志，但没有 [a11y] stats 行："
+                + "补丁可能还是旧版运行时，或游戏没有正常退出（stats 只在退出/卸载时写）；"
+                + "钩子是否真的被调用无法据此判断，本次不计失败。");
+        }
+
         if (summary.ValidLines == 0)
         {
+            if (summary.A11ySpeechSuccessLines > 0)
+            {
+                run.Unverified(
+                    $"日志 {relative} 里有 {summary.A11ySpeechSuccessLines} 行 [a11y] 朗读成功记录（len=/sha=，Tolk 确实朗读过），"
+                    + "但运行时只记长度/哈希、不写台词正文，无法解析出朗读文本；朗读内容未验证。");
+                return;
+            }
+
             // “日志里没读到台词”不等于“补丁坏了”：可能只是停在标题画面。
             // 只写未验证项，不新增失败/跳过检查，避免把正常安装判成异常。
             run.Unverified(
@@ -358,6 +463,30 @@ internal static class SpeechLogChecks
         var dot = typeName.LastIndexOf('.');
         var simpleType = dot >= 0 ? typeName[(dot + 1)..] : typeName;
         return simpleType + "::" + parts[1];
+    }
+
+    /// <summary>B4：stats 里 speaker/choice 哪些是 0，用于 warning 文案。</summary>
+    private static string DescribeMissingChannels(A11yRuntimeStats stats)
+    {
+        var missing = new List<string>();
+        if (stats.Speaker == 0)
+        {
+            missing.Add("speaker");
+        }
+
+        if (stats.Choice == 0)
+        {
+            missing.Add("choice");
+        }
+
+        return string.Join("/", missing);
+    }
+
+    /// <summary>B4：first-hit 通道列表，最多列 6 个，避免报告太长。</summary>
+    private static string DescribeFirstHitChannels(IReadOnlyList<string> channels)
+    {
+        var shown = string.Join("、", channels.Take(6));
+        return channels.Count > 6 ? shown + $" 等 {channels.Count} 个" : shown;
     }
 
     private static string? ResolveLogPath(PreparedContext context, VerifyOptions options)

@@ -89,6 +89,34 @@ public static class PlanFingerprint
                     Severity = r.Severity,
                 })
                 .ToList(),
+            // A2：maxHooks 直接决定生成几个钩子文件，必须进指纹，否则调大上限后 --reuse 会误判“计划没变”。
+            Generation = new CanonicalGeneration
+            {
+                MaxHooks = PlanGenerationSettings.ClampMaxHooks(
+                    plan.Generation?.MaxHooks ?? PlanGenerationSettings.DefaultMaxHooks),
+                AllowMissingHook = plan.Generation?.AllowMissingHook ?? false,
+                // B1：extraReferences 会改变 csproj 引用与生成结果，必须进指纹。
+                ExtraReferences = (plan.Generation?.ExtraReferences ?? new List<string>())
+                    .Where(reference => !string.IsNullOrWhiteSpace(reference))
+                    .Select(reference => reference.Trim())
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(reference => reference, StringComparer.OrdinalIgnoreCase)
+                    .ToList(),
+            },
+            // A2：被截断的钩子只进 metadata/警告、不进生成代码，但让指纹包含它可避免复用旧 generation.json 时丢账。
+            SkippedHooks = (plan.SkippedHooks ?? new List<SkippedHook>())
+                .Where(s => s is not null)
+                .Select(s => new CanonicalSkippedHook
+                {
+                    PointId = s.PointId,
+                    Target = s.Target ?? string.Empty,
+                    Reason = s.Reason ?? string.Empty,
+                    Confidence = s.Confidence is double confidence ? RoundConfidence(confidence) : null,
+                })
+                .OrderBy(s => s.PointId ?? string.Empty, StringComparer.Ordinal)
+                .ThenBy(s => s.Target, StringComparer.Ordinal)
+                .ThenBy(s => s.Reason, StringComparer.Ordinal)
+                .ToList(),
         };
 
         var json = JsonSerializer.Serialize(canonical, CanonicalJson);
@@ -134,6 +162,39 @@ public static class PlanFingerprint
 
         [JsonPropertyName("risks")]
         public List<CanonicalRisk> Risks { get; set; } = new();
+
+        [JsonPropertyName("generation")]
+        public CanonicalGeneration Generation { get; set; } = new();
+
+        [JsonPropertyName("skippedHooks")]
+        public List<CanonicalSkippedHook> SkippedHooks { get; set; } = new();
+    }
+
+    private sealed class CanonicalGeneration
+    {
+        [JsonPropertyName("maxHooks")]
+        public int MaxHooks { get; set; }
+
+        [JsonPropertyName("allowMissingHook")]
+        public bool AllowMissingHook { get; set; }
+
+        [JsonPropertyName("extraReferences")]
+        public List<string> ExtraReferences { get; set; } = new();
+    }
+
+    private sealed class CanonicalSkippedHook
+    {
+        [JsonPropertyName("pointId")]
+        public string? PointId { get; set; }
+
+        [JsonPropertyName("target")]
+        public string Target { get; set; } = string.Empty;
+
+        [JsonPropertyName("reason")]
+        public string Reason { get; set; } = string.Empty;
+
+        [JsonPropertyName("confidence")]
+        public double? Confidence { get; set; }
     }
 
     private sealed class CanonicalTarget

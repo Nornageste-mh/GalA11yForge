@@ -633,6 +633,82 @@ public sealed class InstallVerificationTests
         Assert.Contains("没有任何 [Hook] 挂载行", check.Detail, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Speech_log_with_a11y_stats_passes_runtime_checks()
+    {
+        using var fixture = new VerifyFixture();
+        File.Delete(fixture.LogPath);
+        var external = Path.Combine(fixture.Temp.Root, "runtime-ok.log");
+        File.WriteAllText(
+            external,
+            "[a11y] 朗读运行时就绪；speech=True，tolk=True\n"
+            + "[a11y] first-hit Naninovel.UITextPrinter::set_Text\n"
+            + "[a11y] first-hit Naninovel.UITextPrinter::AnimateText\n"
+            + "[a11y] Naninovel.UITextPrinter::set_Text len=20 sha=deadbeef\n"
+            + "[a11y] stats dialogue=12 speaker=3 choice=2 total=17 empty=1 spoken=12\n");
+        var options = fixture.Options();
+        options.SpeechLogPath = external;
+
+        var report = await VerifyAsync(fixture, options);
+
+        ReportAssert.HasStatus(report, "s-07", VerifyCheckStatus.Pass);
+        ReportAssert.HasStatus(report, "s-08", VerifyCheckStatus.Pass);
+        ReportAssert.HasStatus(report, "s-09", VerifyCheckStatus.Pass);
+        var check = report.Checks.Single(item => item.Id == "s-07");
+        Assert.Contains("dialogue=12", check.Detail, StringComparison.Ordinal);
+        Assert.Contains("不依赖 Tolk", check.Detail, StringComparison.Ordinal);
+        Assert.True(report.Overall is VerifyOverall.Pass or VerifyOverall.PassWithSkips);
+        Assert.DoesNotContain(report.Checks, item => item.Id == "s-07" && item.Status == VerifyCheckStatus.Fail);
+    }
+
+    [Fact]
+    public async Task Speech_log_with_a11y_stats_zero_dialogue_fails_s07_and_missing_channels_only_warn()
+    {
+        using var fixture = new VerifyFixture();
+        File.Delete(fixture.LogPath);
+        var external = Path.Combine(fixture.Temp.Root, "runtime-zero.log");
+        File.WriteAllText(
+            external,
+            "[a11y] first-hit Naninovel.UITextPrinter::set_Text\n"
+            + "[a11y] stats dialogue=0 speaker=0 choice=0 total=0 empty=5 spoken=0\n");
+        var options = fixture.Options();
+        options.SpeechLogPath = external;
+
+        var report = await VerifyAsync(fixture, options);
+
+        var check = report.Checks.Single(item => item.Id == "s-07");
+        Assert.Equal(VerifyCheckStatus.Fail, check.Status);
+        Assert.Contains("dialogue 为 0", check.Detail, StringComparison.Ordinal);
+        // speaker/choice 缺失只 warning（Skip + Unverified），不判失败。
+        ReportAssert.HasStatus(report, "s-08", VerifyCheckStatus.Skip);
+        ReportAssert.HasStatus(report, "s-09", VerifyCheckStatus.Pass);
+        Assert.Contains(report.Unverified, item => item.Contains("辅助通道未触发", StringComparison.Ordinal));
+        Assert.Equal(VerifyOverall.Partial, report.Overall);
+    }
+
+    [Fact]
+    public async Task Speech_log_with_a11y_lines_but_no_stats_is_legacy_and_unverified()
+    {
+        using var fixture = new VerifyFixture();
+        File.Delete(fixture.LogPath);
+        var external = Path.Combine(fixture.Temp.Root, "runtime-legacy.log");
+        File.WriteAllText(
+            external,
+            "[a11y] 朗读运行时就绪；speech=True，tolk=True\n"
+            + "[a11y] Naninovel.UITextPrinter::set_Text len=20 sha=deadbeef\n"
+            + "[Speech] 早春\n[Speech] 下雨了\n");
+        var options = fixture.Options();
+        options.SpeechLogPath = external;
+
+        var report = await VerifyAsync(fixture, options);
+
+        // 旧运行时没有 stats 行：保持旧行为（不因此失败），但要明确写成未验证项。
+        Assert.DoesNotContain(report.Checks, item => item.Id is "s-07" or "s-08" or "s-09");
+        ReportAssert.HasStatus(report, "s-02", VerifyCheckStatus.Pass);
+        Assert.Contains(report.Unverified, item => item.Contains("没有 [a11y] stats 行", StringComparison.Ordinal));
+        Assert.Equal(VerifyOverall.PassWithSkips, report.Overall);
+    }
+
     private static void WritePlan(VerifyFixture fixture, params string[] hookTargets)
     {
         var directory = Path.Combine(fixture.Workspace, "games", fixture.Slug, "02-decide");

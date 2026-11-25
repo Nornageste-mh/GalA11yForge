@@ -125,6 +125,15 @@ internal static class PipelineCommands
         CancellationToken cancellationToken)
     {
         var commandText = CommandText(options.Command);
+
+        // --reuse-build 是 install 专属逃生门：先把非法组合挡在 Resolve 之前（不依赖 --game），
+        // 保证与 CliApplication 里 --reuse 的校验一样返回 E_ARG_INVALID（退出码 2）。
+        var reuseBuildError = ValidateReuseBuild(options);
+        if (reuseBuildError is not null)
+        {
+            return await WriteFailureAsync(reuseBuildError, commandText, stdout, stderr, options.Json).ConfigureAwait(false);
+        }
+
         try
         {
             var resolved = Resolve(options);
@@ -152,6 +161,36 @@ internal static class PipelineCommands
         {
             return await WriteFailureAsync(failure.Error, commandText, stdout, stderr, options.Json).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>
+    /// --reuse-build（别名 --no-regenerate）的用法校验：只给 install 用，且不能和 --reuse 同给
+    /// （前者跳过构建直接装已有产物，后者复用生成工程但仍要构建）。返回 null 表示合法。
+    /// </summary>
+    private static ForgeError? ValidateReuseBuild(CliOptions options)
+    {
+        if (!options.ReuseBuild)
+        {
+            return null;
+        }
+
+        if (options.Command != CliCommand.Install)
+        {
+            return ForgeError.Create(
+                ForgeErrorCodes.ArgumentInvalid,
+                $"--reuse-build（--no-regenerate）只能和 install 一起用：{CommandText(options.Command)} 不部署。",
+                "直接装已有构建产物：forge install --game <游戏目录> --reuse-build；想让 build 复用已改代码的生成工程：forge build --reuse。");
+        }
+
+        if (options.Reuse)
+        {
+            return ForgeError.Create(
+                ForgeErrorCodes.ArgumentInvalid,
+                "--reuse-build 和 --reuse 不能同时用：前者跳过生成与构建、直接装 04-build 里的产物；后者复用生成工程但仍会重新构建。",
+                "只想把已有 DLL 装进游戏：只用 --reuse-build；改完 C# 想重新编译：只用 --reuse。");
+        }
+
+        return null;
     }
 
     private static Resolved Resolve(CliOptions options)
@@ -546,9 +585,15 @@ internal static class PipelineCommands
 
         // generate 也会覆盖 03-generate：和 build/install 一样，手改必须有明确交代。
         // generate 没有 --reuse，提示语会引导到 build --reuse / install --reuse。
-        RunGenerationEditsGate(resolved, options, outputDirectory, generateCommand: true, stdout);
-
-        var generation = await GenerateProjectAsync(resolved, options, plan, outputDirectory, cancellationToken).ConfigureAwait(false);
+        // A1：先快照 Hooks/User/（用户钩子），生成后原样恢复，重新生成不会丢掉它们。
+        var generation = await GenerateFreshAsync(
+            resolved,
+            options,
+            plan,
+            outputDirectory,
+            generateCommand: true,
+            stdout,
+            cancellationToken).ConfigureAwait(false);
         WriteStage(resolved, PipelineStage.Generate, "generation.json", generation, options.DryRun);
 
         var files = CountGeneratedFiles(generation);
@@ -775,6 +820,13 @@ internal static class PipelineCommands
         TextWriter stderr,
         CancellationToken cancellationToken)
     {
+        // --reuse-build 逃生门：完全跳过 analyze/plan/generate/build，直接部署已有构建产物。
+        // 放在最前面，连 detect/profile 写入都省掉；只依赖 04-build/build.json（或 work/build-*）。
+        if (options.ReuseBuild)
+        {
+            return await RunInstallReusedBuildAsync(resolved, options, commandText, stdout, stderr, cancellationToken).ConfigureAwait(false);
+        }
+
         var analysis = await AnalyzeAsync(resolved, options, cancellationToken).ConfigureAwait(false);
         var (plan, _) = await PlanAsync(resolved, options, analysis, stdout, cancellationToken).ConfigureAwait(false);
         await WarnIfNoTextHooksAsync(plan, stderr).ConfigureAwait(false);
@@ -840,6 +892,36 @@ internal static class PipelineCommands
             }
             : await BuildOnceAsync(resolved, options, generation, cancellationToken).ConfigureAwait(false);
         WriteStage(resolved, PipelineStage.Build, "build.json", build, options.DryRun);
+
+        return await DeployAndReportAsync(
+            resolved,
+            options,
+            commandText,
+            generation,
+            build,
+            reusedBuild: false,
+            stdout,
+            stderr,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// 部署阶段（install 与 install --reuse-build 共用）：解析 BepInEx/部署器、写部署账本、输出安装提示。
+    /// 调用方负责准备 generation/build；<paramref name="reusedBuild"/> 为 true 时 --reuse-build 的 JSON data 会带 reusedBuild 标记。
+    /// </summary>
+    private static async Task<int> DeployAndReportAsync(
+        Resolved resolved,
+        CliOptions options,
+        string commandText,
+        GenerationResult generation,
+        BuildResult build,
+        bool reusedBuild,
+        TextWriter stdout,
+        TextWriter stderr,
+        CancellationToken cancellationToken)
+    {
+        var isRenpy = IsRenpy(resolved);
+        var isIl2Cpp = IsUnityIl2Cpp(resolved);
 
         var deploymentOptions = new DeploymentOptions
         {
@@ -933,6 +1015,11 @@ internal static class PipelineCommands
             ["dryRun"] = false,
         };
 
+        if (reusedBuild)
+        {
+            data["reusedBuild"] = true;
+        }
+
         await stdout.WriteLineAsync($"[完成] 已安装：{deployedManifest.Files.Count} 个文件操作，备份在 {deployed.Value.BackupDirectory}。").ConfigureAwait(false);
         await stdout.WriteLineAsync($"  安装清单：{manifestPath}").ConfigureAwait(false);
         await stdout.WriteLineAsync("  下一步：启动游戏人工确认能读；然后 forge verify；出问题用 forge verify --rollback 回滚。").ConfigureAwait(false);
@@ -952,6 +1039,97 @@ internal static class PipelineCommands
         }
 
         return await WriteSuccessAsync(commandText, message, data, stdout, stderr, options.Json).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// install --reuse-build：完全跳过 analyze/plan/generate/build，直接部署已有构建产物。
+    /// 先读 04-build/build.json；缺失或产物不在了就退到 work/build-* 找最新的含 DLL 目录。
+    /// 找不到产物则 E_ARTIFACT_INVALID（退出码 5），并提示先 forge build。
+    /// </summary>
+    private static async Task<int> RunInstallReusedBuildAsync(
+        Resolved resolved,
+        CliOptions options,
+        string commandText,
+        TextWriter stdout,
+        TextWriter stderr,
+        CancellationToken cancellationToken)
+    {
+        if (IsRpgMaker(resolved) || IsTyrano(resolved) || IsRenpy(resolved))
+        {
+            throw new CliFailure(ForgeError.Create(
+                ForgeErrorCodes.ArgumentInvalid,
+                $"引擎 {resolved.Detection.Family} 的 install 本来就不做 dotnet 构建，不需要 --reuse-build。",
+                "直接 forge install 即可；只有 Unity Mono / IL2CPP 的 install 才会先构建。"));
+        }
+
+        var generationDirectory = ResolveGenerationDirectory(resolved, options);
+        var stageBuildJson = Path.Combine(
+            resolved.Workspace.StageDirectory(resolved.Slug, PipelineStage.Build),
+            "build.json");
+        var located = GenerationReuse.LocateReusedBuild(
+            stageBuildJson,
+            generationDirectory,
+            resolved.Workspace.WorkRoot);
+        if (!located.Ok || located.Value is null)
+        {
+            throw new CliFailure(located.Error ?? ForgeError.Create(
+                ForgeErrorCodes.ArtifactInvalid,
+                "--reuse-build 找不到可安装的构建产物。",
+                "先跑一次 forge build。"));
+        }
+
+        var build = located.Value.Build;
+        if (located.Value.FromFallback)
+        {
+            await stdout.WriteLineAsync($"[复用] 没有可用的 04-build/build.json，改用最新的构建目录：{build.OutputDirectory}").ConfigureAwait(false);
+        }
+        else
+        {
+            await stdout.WriteLineAsync($"[复用] 跳过生成与构建，直接安装已有构建产物：{build.OutputDirectory}").ConfigureAwait(false);
+        }
+
+        await stdout.WriteLineAsync($"  产物：{string.Join(", ", build.Artifacts.Select(Path.GetFileName))}").ConfigureAwait(false);
+        var userHooksDirectory = Path.Combine(generationDirectory, "Hooks", "User");
+        if (Directory.Exists(userHooksDirectory))
+        {
+            await stdout.WriteLineAsync("[提示] 用户钩子（Hooks/User/）在上次构建时已一起编译；--reuse-build 不会重新生成，因此也不会改动它们。").ConfigureAwait(false);
+        }
+
+        var generation = new GenerationResult
+        {
+            ProjectDirectory = generationDirectory,
+            Metadata = build.Metadata,
+        };
+
+        if (options.DryRun)
+        {
+            var dryData = new Dictionary<string, object?>
+            {
+                ["engine"] = resolved.Detection.Family,
+                ["reusedBuild"] = true,
+                ["reused"] = options.Reuse,
+                ["outputDirectory"] = build.OutputDirectory,
+                ["artifacts"] = build.Artifacts,
+                ["dryRun"] = true,
+                ["note"] = "--reuse-build 跳过 analyze/plan/generate/build；dry-run 不写游戏目录。",
+            };
+            await stdout.WriteLineAsync("[完成] dry-run：只复核已有构建产物；未部署。").ConfigureAwait(false);
+            return await WriteSuccessAsync(commandText, "dry-run 完成（--reuse-build），未部署。", dryData, stdout, stderr, options.Json).ConfigureAwait(false);
+        }
+
+        // 部署前把构建结果补写回阶段文件：之后 verify/失败重试与正常 install 走同一套账本。
+        WriteStage(resolved, PipelineStage.Build, "build.json", build, options.DryRun);
+
+        return await DeployAndReportAsync(
+            resolved,
+            options,
+            commandText,
+            generation,
+            build,
+            reusedBuild: true,
+            stdout,
+            stderr,
+            cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>账本存在不等于补丁还在：核对清单里“本工具新增”的文件是否还存在且哈希一致。</summary>
@@ -3235,20 +3413,12 @@ internal static class PipelineCommands
         var signatures = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var candidate in analysis.Candidates ?? new List<TextCandidate>())
         {
-            var source = candidate.Source ?? string.Empty;
-            var separator = source.IndexOf("!/", StringComparison.Ordinal);
-            if (separator >= 0)
-            {
-                source = source[(separator + 2)..];
-            }
-
-            source = StripBracketAssemblyPrefix(source);
-            if (!source.Contains(':', StringComparison.Ordinal))
+            var target = NormalizeKnownTargetSource(candidate.Source);
+            if (target.Length == 0 || !target.Contains(':', StringComparison.Ordinal))
             {
                 continue;
             }
 
-            var target = source.Replace("::", ":", StringComparison.Ordinal);
             targets.Add(target);
 
             var signature = ExtractCecilSignature(candidate.Evidence);
@@ -3259,6 +3429,51 @@ internal static class PipelineCommands
         }
 
         return (targets.Distinct(StringComparer.OrdinalIgnoreCase).ToList(), signatures);
+    }
+
+    /// <summary>
+    /// 把 analyze 候选里的 Source 归一成“真正能写进 plan、生成器能解析”的 Target：
+    /// <list type="bullet">
+    ///   <item><c>il2cpp:Assembly!Type::Method(T|name;...)</c> → <c>Assembly!Type::Method(T|name;...)</c>
+    ///         （IL2CPP 生成器要求带程序集名，保留 :: 与参数表）；</item>
+    ///   <item><c>assembly:Assembly.dll!/Type::Method</c> / <c>[Assembly.dll] Type::Method</c>
+    ///         → <c>Type:Method</c>（Unity Mono 生成器用短形式）。</item>
+    /// </list>
+    /// </summary>
+    private static string NormalizeKnownTargetSource(string? source)
+    {
+        var value = (source ?? string.Empty).Trim();
+        if (value.Length == 0)
+        {
+            return string.Empty;
+        }
+
+        // il2cpp: 前缀只去掉 scheme，后续 Assembly!Type::Method(参数) 是生成器要求的 plan 写法。
+        const string il2CppPrefix = "il2cpp:";
+        if (value.StartsWith(il2CppPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            return value[il2CppPrefix.Length..].Trim();
+        }
+
+        // assembly: / cecil: 前缀只去掉 scheme，再做“去程序集、:: 归一”。
+        foreach (var scheme in new[] { "assembly:", "cecil:" })
+        {
+            if (value.StartsWith(scheme, StringComparison.OrdinalIgnoreCase))
+            {
+                value = value[scheme.Length..].Trim();
+                break;
+            }
+        }
+
+        // 程序集前缀形态：Assembly.dll!/Type::Method 或 Assembly.dll!Type::Method。
+        var bang = value.IndexOf('!');
+        if (bang >= 0)
+        {
+            value = value[(bang + 1)..].TrimStart('/').Trim();
+        }
+
+        value = StripBracketAssemblyPrefix(value);
+        return value.Replace("::", ":", StringComparison.Ordinal);
     }
 
     private static string StripBracketAssemblyPrefix(string source)
@@ -3397,6 +3612,7 @@ internal static class PipelineCommands
         if (ledgerMissing)
         {
             stdout.WriteLine($"[提示] 生成工程没有改动账本（forge.manifest.json）：{projectDirectory}；这是旧版/无账本生成器的产物，本次无法检测手工修改，将按正常生成覆盖。Ren'Py 生成器可能因此拒绝；要强制覆盖请加 --force。");
+            stdout.WriteLine($"  用户钩子请放 {GenerationReuse.UserHooksRelativeDirectory}/：重新生成时会保留并随 build 一起编译，不会被当成手改。");
         }
 
         if (!string.IsNullOrWhiteSpace(edits.Value))
@@ -3423,19 +3639,101 @@ internal static class PipelineCommands
                     ?? ForgeError.Create(ForgeErrorCodes.GenerateStale, "--reuse 失败：无法复用生成工程。"));
             }
 
-            generation = reused.Value;
-            var fingerprint = generation.Metadata.TryGetValue("planFingerprint", out var value) ? value : string.Empty;
-            var shortFingerprint = fingerprint.Length > 8 ? fingerprint[..8] : fingerprint;
-            stdout.WriteLine($"[复用] 计划指纹一致（{shortFingerprint}…），跳过重新生成：{projectDirectory}");
+            if (!reused.Value.Reused || reused.Value.Generation is null)
+            {
+                // A5：没有改动账本（旧工程 / 还没写账本的引擎）时无法核对计划指纹。
+                // 不报 E_GENERATE_STALE：退化为正常构建（照样走手改闸门），并把原因说清楚。
+                var reason = reused.Value.DegradedReason == ReuseDecision.NoManifestReason
+                    ? $"没有生成账本（forge.manifest.json），--reuse 退化为正常构建：{projectDirectory}。"
+                    : $"无法核对生成账本，--reuse 退化为正常构建：{projectDirectory}。";
+                stdout.WriteLine("[警告] " + reason);
+                stdout.WriteLine("  之后想继续用 --reuse：先正常跑一次 forge build/install，让生成器把账本写出来。");
+                generation = await GenerateFreshAsync(
+                    resolved,
+                    options,
+                    plan,
+                    projectDirectory,
+                    generateCommand: false,
+                    stdout,
+                    cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                generation = reused.Value.Generation;
+                var fingerprint = generation.Metadata.TryGetValue("planFingerprint", out var value) ? value : string.Empty;
+                var shortFingerprint = fingerprint.Length > 8 ? fingerprint[..8] : fingerprint;
+                stdout.WriteLine($"[复用] 计划指纹一致（{shortFingerprint}…），跳过重新生成：{projectDirectory}");
+            }
         }
         else
         {
-            RunGenerationEditsGate(resolved, options, projectDirectory, generateCommand: false, stdout);
-            generation = await GenerateProjectAsync(resolved, options, plan, projectDirectory, cancellationToken).ConfigureAwait(false);
+            generation = await GenerateFreshAsync(
+                resolved,
+                options,
+                plan,
+                projectDirectory,
+                generateCommand: false,
+                stdout,
+                cancellationToken).ConfigureAwait(false);
         }
 
         WriteStage(resolved, PipelineStage.Generate, "generation.json", generation, options.DryRun);
         return generation;
+    }
+
+    /// <summary>
+    /// 真正重新生成时的统一入口（generate / build / install 共用）：
+    /// A1——生成前把 Hooks/User/（用户钩子）整目录快照到工作区 work/ 下的临时目录，
+    /// 生成后原样恢复；这样重新生成（含 --force 备份）不会把用户写的钩子清出构建。
+    /// 用户文件不参与手改闸门、不进 backup/generate-edits，也永远不会被生成器删掉。
+    /// </summary>
+    private static async Task<GenerationResult> GenerateFreshAsync(
+        Resolved resolved,
+        CliOptions options,
+        PatchPlan plan,
+        string projectDirectory,
+        bool generateCommand,
+        TextWriter stdout,
+        CancellationToken cancellationToken)
+    {
+        var snapshot = GenerationReuse.CaptureUserHooks(
+            projectDirectory,
+            resolved.Workspace.WorkDirectory(resolved.Workspace.NewWorkId("user-hooks")));
+        if (snapshot is not null)
+        {
+            stdout.WriteLine($"[保留] 发现 {snapshot.FileCount} 个用户钩子文件（{GenerationReuse.UserHooksRelativeDirectory}/），重新生成会保留它们并随 build 一起编译。");
+        }
+
+        try
+        {
+            RunGenerationEditsGate(resolved, options, projectDirectory, generateCommand, stdout);
+            return await GenerateProjectAsync(resolved, options, plan, projectDirectory, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            if (snapshot is not null)
+            {
+                var restored = false;
+                try
+                {
+                    var count = GenerationReuse.RestoreUserHooks(snapshot);
+                    stdout.WriteLine($"[保留] 已恢复 {count} 个用户钩子文件到 {GenerationReuse.UserHooksRelativeDirectory}/（已随本次生成工程一起编译）。");
+                    restored = true;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    // 恢复失败不能静默：快照还留着，手册路径直接给用户，方便手工拷回。
+                    stdout.WriteLine($"[警告] 恢复用户钩子失败：{ex.Message}；快照仍保留在 {snapshot.SnapshotDirectory}，请手工拷回 {snapshot.SourceDirectory}。");
+                }
+                finally
+                {
+                    if (restored)
+                    {
+                        GenerationReuse.DeleteUserHooksSnapshot(snapshot);
+                    }
+                }
+            }
+        }
     }
 
     private static T? TryReadStage<T>(Resolved resolved, PipelineStage stage, string fileName)

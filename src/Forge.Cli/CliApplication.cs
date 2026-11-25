@@ -58,6 +58,94 @@ public sealed class DoctorReport
 }
 
 /// <summary>
+/// doctor 对 NVDA 客户端的判定状态（B6 实机反馈）。
+/// 关键区分：「进程未运行」≠「进程在跑、但 nvdaControllerClient DLL/client 不可用」。
+/// 后者不是“NVDA 未运行”，不能笼统报成 NVDA 缺失；它缺的是客户端 DLL，要直接给补齐路径。
+/// </summary>
+internal enum NvdaClientState
+{
+    /// <summary>没检测到 nvda.exe 进程，也没找到 nvdaControllerClient*.dll。</summary>
+    ProcessNotRunning,
+
+    /// <summary>nvda.exe 进程在跑，但任一搜索目录里都没有 nvdaControllerClient*.dll——B6 的误报场景。</summary>
+    ProcessRunningClientMissing,
+
+    /// <summary>找到了 nvdaControllerClient*.dll（进程是否在跑另行说明）。</summary>
+    ClientPresent,
+
+    /// <summary>进程探测失败，无法判断（不能降级成“未运行”去误导用户）。</summary>
+    Unknown,
+}
+
+/// <summary>
+/// 纯静态判定 + 文案：输入全部来自参数（进程在不在、DLL 路径、游戏目录），
+/// 因此 doctor 的三态可以直接用静态断言覆盖，不依赖本机真的开没开 NVDA。
+/// </summary>
+internal static class NvdaDoctor
+{
+    internal const string CheckName = "nvda-client";
+
+    internal const string ClientDllPattern = "nvdaControllerClient*.dll";
+
+    internal static NvdaClientState Classify(bool? processRunning, string? clientDllPath)
+    {
+        if (!string.IsNullOrWhiteSpace(clientDllPath))
+        {
+            return NvdaClientState.ClientPresent;
+        }
+
+        return processRunning switch
+        {
+            true => NvdaClientState.ProcessRunningClientMissing,
+            false => NvdaClientState.ProcessNotRunning,
+            null => NvdaClientState.Unknown,
+        };
+    }
+
+    /// <summary>构造 doctor 的 nvda-client 检查：只有“进程在跑但客户端 DLL 缺失”才算警告，其余不影响 doctor 总结果。</summary>
+    internal static DoctorCheck BuildCheck(
+        bool? processRunning,
+        string? clientDllPath,
+        string gameDirectory,
+        bool processProbeFailed = false)
+    {
+        var state = processProbeFailed ? NvdaClientState.Unknown : Classify(processRunning, clientDllPath);
+        return new DoctorCheck
+        {
+            Name = CheckName,
+            Passed = state is NvdaClientState.ClientPresent or NvdaClientState.ProcessNotRunning,
+            Optional = true,
+            Detail = Describe(state, processRunning, clientDllPath, gameDirectory),
+        };
+    }
+
+    internal static string Describe(NvdaClientState state, bool? processRunning, string? clientDllPath, string gameDirectory)
+        => state switch
+        {
+            NvdaClientState.ClientPresent =>
+                "已找到 NVDA 控制器 DLL：" + clientDllPath + "；NVDA 进程"
+                + (processRunning == true ? "运行中。" : "当前没在跑，使用时先启动 NVDA。")
+                + "（只读检查：只确认文件与进程，不加载 DLL、不实际发声。）",
+
+            NvdaClientState.ProcessRunningClientMissing =>
+                "⚠ 警告：检测到 nvda.exe 进程在运行，但 nvdaControllerClient*.dll 客户端不可用"
+                + "（注意：这是缺客户端 DLL，不是没启动 NVDA）。补齐路径任选：① 从 NVDA 安装目录（如 C:\\Program Files\\NVDA）"
+                + "把 nvdaControllerClient64.dll 复制到游戏目录（" + gameDirectory + "）；"
+                + "② 或复制到 forge.exe 所在目录；③ 或用 --speech-runtime <目录> 指定目录后重跑 forge doctor。"
+                + "DLL 就位后仍需 NVDA 正在运行才能发声。",
+
+            NvdaClientState.Unknown =>
+                "无法只读判断 NVDA 状态（进程探测失败）；手动确认：任务管理器里有没有 nvda.exe，"
+                + "以及 nvdaControllerClient64.dll 是否在游戏目录（" + gameDirectory + "）、forge.exe 旁或 --speech-runtime 目录。",
+
+            _ =>
+                "未检测到 nvda.exe 进程，也没找到 nvdaControllerClient*.dll（这是“没检测到”，不是客户端配置问题）。"
+                + "要用 NVDA 朗读：先启动 NVDA，并把 nvdaControllerClient64.dll 放到游戏目录（" + gameDirectory + "）"
+                + "或 forge.exe 旁，或用 --speech-runtime <目录> 指定。只用 SAPI 朗读则不需要 NVDA。",
+        };
+}
+
+/// <summary>
 /// CLI 执行入口。W2-A 阶段除 doctor/help/version 外的命令一律返回明确的“未实现”，
 /// 绝不创建假的报告或假的成功结果。
 /// </summary>
@@ -674,6 +762,36 @@ public static class CliApplication
                     : " 都没有：先装 NVDA（或争渡），或把 Tolk.dll / nvdaControllerClient64.dll 放进 --speech-runtime 目录。"),
         });
 
+        // B6 实机反馈：旧输出只有「NVDA：没有」，NVDA 进程明明在跑却被读成“NVDA 未运行”。
+        // 这里单独给 nvda-client 检查，把「进程未运行」和「进程在跑但客户端 DLL 缺失」分开，
+        // 后者给显式警告 + 可直接照做的补齐路径；它是可选检查，不改变 doctor 总体结论。
+        var nvdaRoots = new List<string> { probeDirectory, workspace.RootPath, AppContext.BaseDirectory };
+        var nvdaProcessDirectory = Path.GetDirectoryName(Environment.ProcessPath);
+        if (!string.IsNullOrWhiteSpace(nvdaProcessDirectory))
+        {
+            nvdaRoots.Add(nvdaProcessDirectory!);
+        }
+
+        if (!string.IsNullOrWhiteSpace(options.SpeechRuntimePath))
+        {
+            try
+            {
+                nvdaRoots.Add(Path.GetFullPath(options.SpeechRuntimePath));
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+            {
+                nvdaRoots.Add(options.SpeechRuntimePath!);
+            }
+        }
+
+        // NVDA 安装目录：WindowsEnvironmentProbe 也在这里找客户端 DLL，doctor 的诊断口径保持一致。
+        nvdaRoots.Add(@"C:\Program Files\NVDA");
+        nvdaRoots.Add(@"C:\Program Files (x86)\NVDA");
+
+        var nvdaClientDll = FindFirstFile(nvdaRoots, NvdaDoctor.ClientDllPattern);
+        var nvdaProcessRunning = TryNvdaProcessRunning();
+        report.Checks.Add(NvdaDoctor.BuildCheck(nvdaProcessRunning, nvdaClientDll, probeDirectory));
+
         var frameworkDirectory = LocateFramework(workspace.RootPath);
         var speechSource = frameworkDirectory is null ? null : FindFileRecursive(frameworkDirectory, "Speech.cs");
         report.Checks.Add(new DoctorCheck
@@ -902,6 +1020,35 @@ public static class CliApplication
     }
 
     private static string CommandText(CliCommand command) => command.ToString().ToLowerInvariant();
+
+    /// <summary>
+    /// 只读探测 nvda.exe 进程（只列进程名，不加载 DLL、不连接客户端）。
+    /// 探测失败返回 null：doctor 会显示“无法判断”，而不是误报「NVDA 未运行」。
+    /// </summary>
+    private static bool? TryNvdaProcessRunning()
+    {
+        System.Diagnostics.Process[] processes;
+        try
+        {
+            processes = System.Diagnostics.Process.GetProcessesByName("nvda");
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException or System.ComponentModel.Win32Exception)
+        {
+            return null;
+        }
+
+        try
+        {
+            return processes.Length > 0;
+        }
+        finally
+        {
+            foreach (var process in processes)
+            {
+                process.Dispose();
+            }
+        }
+    }
 
     private static string DescribeSpeechBackends(string? tolk, string? nvda, string? zdsr, int sapiCount)
     {

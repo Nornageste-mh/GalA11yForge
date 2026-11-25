@@ -46,4 +46,22 @@ public sealed class PatchPlan
     public List<RiskItem> Risks { get; set; } = new();
 
     public List<ManualTodoItem> ManualTodo { get; set; } = new();
+
+    /// <summary>
+    /// 生成阶段生效设置（A2/A4）：maxHooks 与 allowMissingHook。plan.json 记录后，
+    /// generate/build/install 从 plan 继承，不必每个子命令重复传参。
+    /// </summary>
+    public PlanGenerationSettings Generation { get; set; } = new();
+
+    /// <summary>
+    /// 不阻断生成、但用户必须看到的警告（A2：第 7 个 addHook 被 maxHooks 截断等）。
+    /// plan.json 里可见，plan/generate/build/install 都会打印。
+    /// </summary>
+    public List<string> Warnings { get; set; } = new();
+
+    /// <summary>
+    /// 被截断/跳过的钩子（A2），带 target/reason：plan 阶段记 tuning addHooks 超限，
+    /// 生成阶段追加解析失败/无可读文本形参等，generation.json 的 skipped_hooks_json 由此而来。
+    /// </summary>
+    public List<SkippedHook> SkippedHooks { get; set; } = new();
 }
