@@ -281,7 +281,7 @@ public static class CliApplication
                 CliCommand.Detect => await RunDetectAsync(options, stdout, stderr, cancellationToken).ConfigureAwait(false),
                 CliCommand.Analyze or CliCommand.Plan or CliCommand.Generate
                     or CliCommand.Build or CliCommand.Install or CliCommand.Verify
-                    or CliCommand.Report
+                    or CliCommand.Report or CliCommand.Clarify
                     => await PipelineCommands.RunAsync(options, stdout, stderr, cancellationToken).ConfigureAwait(false),
                 _ => await RunPipelinePlaceholderAsync(options, stdout, stderr).ConfigureAwait(false),
             };
@@ -1158,6 +1158,8 @@ public static class CliApplication
         writer.WriteLine("命令：");
         writer.WriteLine("  detect   识别游戏引擎（内置指纹库；只读）");
         writer.WriteLine("  analyze  分析文本管线，产出候选与覆盖声明（只读游戏目录）");
+        writer.WriteLine("  clarify  生成/更新澄清表 games/<slug>/clarify.json：列出只有玩家/AI 才知道的问题、自动探测值与保守默认；");
+        writer.WriteLine("          用 --answer id=值 记录答案（可重复），或 --interactive 逐题询问；答案会合并进后续 analyze/plan");
         writer.WriteLine("  plan     把分析结果变成补丁方案（含风险与人工待办）");
         writer.WriteLine("  generate 生成补丁工程 Demo（默认写工作区 03-generate/；生成工程被手改时默认拒绝覆盖）");
         writer.WriteLine("  build    构建补丁（生成工程 Demo→dotnet build；只写工作区；加 --reuse 复用已改好的生成工程）；RPG Maker 与 TyranoScript 是纯 JS 插件/注入，会成功跳过并标 skipped: js-plugin-no-build");
@@ -1193,6 +1195,8 @@ public static class CliApplication
         writer.WriteLine("  --from <zip|url>    tools install 用：离线包或直链来源（默认只校验随包资产，不联网）");
         writer.WriteLine("  --yes               tools install 用：允许联网下载（不加时宁可报错也不偷偷联网）");
         writer.WriteLine("  --apply             tools prune 用：真正删除可清理版本（不加时只报告）");
+        writer.WriteLine("  --answer <id=值>    clarify 用：记录一个答案（可重复，例如 --answer full-keyboard=是）");
+        writer.WriteLine("  --interactive       clarify 用：在终端里逐题询问（空行跳过，s 跳过）");
         writer.WriteLine("  --port <端口>       serve 用：监听端口（默认 30705；只绑定 127.0.0.1，不对外网开放）");
         writer.WriteLine("  --token <令牌>      serve 用：启用 Bearer 鉴权（请求需带 Authorization: Bearer <令牌>）");
         writer.WriteLine("  --dry-run           只做检查，不写盘（未实现命令仍返回未实现）");

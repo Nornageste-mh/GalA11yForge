@@ -55,6 +55,7 @@ public enum CliCommand
     Install,
     Verify,
     Report,
+    Clarify,
     Doctor,
     Diagnose,
     Tools,
@@ -151,6 +152,12 @@ public sealed class CliOptions
 
     /// <summary>serve 的 Bearer 令牌；为空时不鉴权（仅本机使用）。</summary>
     public string? ServeToken { get; init; }
+
+    /// <summary>clarify 的答案：--answer id=值（可重复）。</summary>
+    public List<string> ClarificationAnswers { get; init; } = new();
+
+    /// <summary>clarify --interactive：在终端里逐题询问（可跳过）。</summary>
+    public bool Interactive { get; init; }
 }
 
 public sealed class CliParseResult

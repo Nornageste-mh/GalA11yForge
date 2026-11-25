@@ -154,6 +154,18 @@ internal sealed class McpToolExecutor
                 return HandleBrief(args);
             case "forge_candidates":
                 return HandleCandidates(args);
+            case "forge_clarify":
+                return await RunPipelineAsync(toolName, args, "clarify", requireGame: true, cancellationToken,
+                    configure: null).ConfigureAwait(false);
+            case "forge_clarify_answer":
+                return await RunPipelineAsync(toolName, args, "clarify", requireGame: true, cancellationToken,
+                    (argv, _) =>
+                    {
+                        var id = args.RequiredString("id", "传问题 id，例如 full-keyboard 或 occupied-keys-list。");
+                        var value = args.RequiredString("value", "传用户答案文字；可直接传选项文字或补充的键名列表。");
+                        argv.Add("--answer");
+                        argv.Add($"{id}={value}");
+                    }).ConfigureAwait(false);
             case "forge_tuning_get":
                 return HandleTuningGet(args);
             case "forge_override":

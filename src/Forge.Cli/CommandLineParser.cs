@@ -12,13 +12,13 @@ public static class CommandLineParser
     private static readonly HashSet<string> ValueOptions = new(StringComparer.OrdinalIgnoreCase)
     {
         "--game", "--out", "--workspace", "--bepinex", "--speech-runtime", "--speech-log", "--option",
-        "--manifest", "--cache-root", "--from", "--port", "--token",
+        "--manifest", "--cache-root", "--from", "--port", "--token", "--answer",
     };
 
     private static readonly HashSet<string> FlagOptions = new(StringComparer.OrdinalIgnoreCase)
     {
         "--json", "--dry-run", "--verbose", "--advanced", "--help", "-h", "--version", "-V", "--rollback", "--force",
-        "--reuse", "--reuse-build", "--no-regenerate", "--allow-missing-hook", "--yes", "--apply",
+        "--reuse", "--reuse-build", "--no-regenerate", "--allow-missing-hook", "--yes", "--apply", "--interactive",
     };
 
     public static CliParseResult Parse(IReadOnlyList<string> args)
@@ -38,6 +38,7 @@ public static class CommandLineParser
         string? cacheRoot = null;
         string? toolSource = null;
         var optionOverrides = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var clarificationAnswers = new List<string>();
         var json = false;
         var dryRun = false;
         var verbose = false;
@@ -49,6 +50,7 @@ public static class CommandLineParser
         var allowMissingHook = false;
         var yes = false;
         var apply = false;
+        var interactive = false;
         var help = false;
         var version = false;
         int? servePort = null;
@@ -121,6 +123,9 @@ public static class CommandLineParser
                     case "--apply":
                         apply = true;
                         break;
+                    case "--interactive":
+                        interactive = true;
+                        break;
                     case "--help":
                     case "-h":
                         help = true;
@@ -136,7 +141,7 @@ public static class CommandLineParser
 
             if (!ValueOptions.Contains(name))
             {
-                return Error($"未知参数：{name}。", "可用参数：--game --out --json --dry-run --verbose --advanced --workspace --bepinex --speech-runtime --speech-log --option --manifest --cache-root --from --port --token --rollback --force --reuse --reuse-build --no-regenerate --yes --apply --allow-missing-hook --help --version。");
+                return Error($"未知参数：{name}。", "可用参数：--game --out --json --dry-run --verbose --advanced --workspace --bepinex --speech-runtime --speech-log --option --manifest --cache-root --from --port --token --answer --interactive --rollback --force --reuse --reuse-build --no-regenerate --yes --apply --allow-missing-hook --help --version。");
             }
 
             string value;
@@ -198,6 +203,15 @@ public static class CommandLineParser
                     break;
                 case "--token":
                     serveToken = value;
+                    break;
+                case "--answer":
+                    var answerEq = value.IndexOf('=');
+                    if (answerEq <= 0 || answerEq == value.Length - 1)
+                    {
+                        return Error($"参数 --answer 的值应为 id=值：{value}。", "例如 --answer full-keyboard=是 或 --answer occupied-keys-list=F5,Enter。");
+                    }
+
+                    clarificationAnswers.Add(value);
                     break;
                 case "--option":
                     var eq = value.IndexOf('=');
@@ -275,7 +289,7 @@ public static class CommandLineParser
         var parsedCommand = ParseCommand(commandText);
         if (parsedCommand == CliCommand.None)
         {
-            return Error($"未知命令：{commandText}。", "可用命令：detect analyze plan generate build install verify report doctor diagnose tools serve。");
+            return Error($"未知命令：{commandText}。", "可用命令：detect analyze clarify plan generate build install verify report doctor diagnose tools serve。");
         }
 
         if (help && parsedCommand is not (CliCommand.Help or CliCommand.Version))
@@ -351,6 +365,8 @@ public static class CommandLineParser
                 Apply = apply,
                 ServePort = servePort,
                 ServeToken = serveToken,
+                ClarificationAnswers = clarificationAnswers,
+                Interactive = interactive,
             },
             HelpRequested = help,
             VersionRequested = version,
@@ -367,6 +383,7 @@ public static class CommandLineParser
         "install" => CliCommand.Install,
         "verify" => CliCommand.Verify,
         "report" => CliCommand.Report,
+        "clarify" => CliCommand.Clarify,
         "doctor" => CliCommand.Doctor,
         "diagnose" => CliCommand.Diagnose,
         "tools" => CliCommand.Tools,

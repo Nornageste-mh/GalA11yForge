@@ -546,4 +546,62 @@ public sealed class TyranoCommandTests : IDisposable
 
         return (process.ExitCode, output);
     }
+
+    [Fact]
+    public async Task Clarify_Json_ListsQuestionsWithDefaults()
+    {
+        var game = CreateTyranoGame();
+        var (exitCode, json, _, stderr) = await RunAsync(
+            "clarify", "--game", game, "--workspace", Workspace, "--json");
+
+        Assert.Equal(ExitCodes.Success, exitCode);
+        Assert.Contains("澄清表", stderr);
+        var data = Data(json);
+        Assert.Equal(10, data.GetProperty("total").GetInt32());
+        Assert.Equal(0, data.GetProperty("answered").GetInt32());
+        Assert.Equal(10, data.GetProperty("unanswered").GetArrayLength());
+
+        var questions = data.GetProperty("questions").EnumerateArray().ToList();
+        Assert.Contains(questions, q => q.GetProperty("id").GetString() == "full-keyboard");
+        var keyboard = questions.Single(q => q.GetProperty("id").GetString() == "full-keyboard");
+        Assert.False(keyboard.GetProperty("answered").GetBoolean());
+        Assert.Equal("不确定", keyboard.GetProperty("defaultValue").GetString());
+    }
+
+    [Fact]
+    public async Task Clarify_Answers_AreMergedIntoAnalysisAndPlan()
+    {
+        var game = CreateTyranoGame();
+        var (clarifyExit, _, _, _) = await RunAsync(
+            "clarify", "--game", game, "--workspace", Workspace, "--json",
+            "--answer", "full-keyboard=是（完全键盘可玩）",
+            "--answer", "occupied-keys-list=F5,回车",
+            "--answer", "qte=有快速反应环节");
+        Assert.Equal(ExitCodes.Success, clarifyExit);
+
+        var (analyzeExit, _, _, _) = await RunAsync("analyze", "--game", game, "--workspace", Workspace, "--json");
+        Assert.Equal(ExitCodes.Success, analyzeExit);
+
+        var analysisPath = Path.Combine(Workspace, "games", Slug(), "01-analyze", "analysis.json");
+        using var analysis = JsonDocument.Parse(File.ReadAllText(analysisPath));
+        var keyboard = analysis.RootElement.GetProperty("keyboard");
+        Assert.True(keyboard.GetProperty("keyboardOnlyEvidence").GetBoolean());
+        var occupied = keyboard.GetProperty("occupiedKeys").EnumerateArray()
+            .Select(item => item.GetString()).ToList();
+        Assert.Contains("F5", occupied);
+        Assert.Contains("Enter", occupied); // 用户写“回车”，合并时规范化为 Enter
+        Assert.Contains(
+            keyboard.GetProperty("bindings").EnumerateArray(),
+            binding => binding.GetProperty("source").GetString() == "user-clarify");
+
+        var (planExit, _, _, _) = await RunAsync("plan", "--game", game, "--workspace", Workspace, "--json");
+        Assert.Equal(ExitCodes.Success, planExit);
+        var planPath = Path.Combine(Workspace, "games", Slug(), "02-decide", "plan.json");
+        using var plan = JsonDocument.Parse(File.ReadAllText(planPath));
+        var todoIds = plan.RootElement.GetProperty("manualTodo").EnumerateArray()
+            .Select(item => item.GetProperty("id").GetString()).ToList();
+        Assert.Contains("clarify-qte", todoIds);
+        Assert.DoesNotContain("clarify-occupied-keys", todoIds);
+        Assert.Contains("clarify-voice-over", todoIds);
+    }
 }

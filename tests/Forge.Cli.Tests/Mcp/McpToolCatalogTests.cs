@@ -3,7 +3,7 @@ using GalA11yForge.Cli.Mcp;
 
 namespace GalA11yForge.Cli.Tests.Mcp;
 
-/// <summary>tools/list：18 个工具齐全，inputSchema 是严谨的 JSON Schema。</summary>
+/// <summary>tools/list：20 个工具齐全，inputSchema 是严谨的 JSON Schema。</summary>
 public sealed class McpToolCatalogTests
 {
     private static readonly string[] ExpectedNames =
@@ -11,11 +11,11 @@ public sealed class McpToolCatalogTests
         "forge_detect", "forge_analyze", "forge_plan", "forge_generate", "forge_build", "forge_install",
         "forge_verify", "forge_rollback", "forge_diagnose", "forge_doctor", "forge_run", "forge_brief",
         "forge_candidates", "forge_tuning_get", "forge_override", "forge_tools_list", "forge_tools_selfcheck",
-        "forge_recon",
+        "forge_recon", "forge_clarify", "forge_clarify_answer",
     };
 
     [Fact]
-    public void Catalog_Has18UniqueToolsInStableOrder()
+    public void Catalog_Has20UniqueToolsInStableOrder()
     {
         Assert.Equal(McpToolCatalog.ExpectedToolCount, McpToolCatalog.Tools.Count);
         Assert.Equal(ExpectedNames, McpToolCatalog.Names);

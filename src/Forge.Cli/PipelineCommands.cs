@@ -140,6 +140,7 @@ internal static class PipelineCommands
             return options.Command switch
             {
                 CliCommand.Analyze => await RunAnalyzeAsync(resolved, options, commandText, stdout, stderr, cancellationToken).ConfigureAwait(false),
+                CliCommand.Clarify => await RunClarifyAsync(resolved, options, commandText, stdout, stderr, cancellationToken).ConfigureAwait(false),
                 CliCommand.Plan => await RunPlanAsync(resolved, options, commandText, stdout, stderr, cancellationToken).ConfigureAwait(false),
                 CliCommand.Generate => await RunGenerateAsync(resolved, options, commandText, stdout, stderr, cancellationToken).ConfigureAwait(false),
                 CliCommand.Build => await RunBuildAsync(resolved, options, commandText, stdout, stderr, cancellationToken).ConfigureAwait(false),
@@ -484,6 +485,188 @@ internal static class PipelineCommands
         }
 
         return await WriteSuccessAsync(commandText, $"分析完成：{analysis.Candidates.Count} 个候选。", data, stdout, stderr, options.Json).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// clarify：生成/更新澄清表。问题目录由本次分析结果生成（带自动探测值与保守默认），
+    /// 答案存 games/&lt;slug&gt;/clarify.json；AffectsAnalysis 的答案会合并进本次 analysis 并立即重写，
+    /// 这样同一轮的 brief 也不会给出互相矛盾的键盘面。
+    /// </summary>
+    private static async Task<int> RunClarifyAsync(
+        Resolved resolved,
+        CliOptions options,
+        string commandText,
+        TextWriter stdout,
+        TextWriter stderr,
+        CancellationToken cancellationToken)
+    {
+        var analysis = await AnalyzeAsync(resolved, options, cancellationToken).ConfigureAwait(false);
+
+        var existing = ClarificationStore.TryLoad(resolved.Workspace, resolved.Slug, out var loadWarning);
+        if (loadWarning is not null)
+        {
+            await stderr.WriteLineAsync("[注意] " + loadWarning).ConfigureAwait(false);
+        }
+
+        var sheet = ClarificationCatalog.Build(analysis, resolved.Slug);
+        if (existing is not null)
+        {
+            foreach (var pair in existing.Answers)
+            {
+                if (pair.Value.Confirmed)
+                {
+                    sheet.Answers[pair.Key] = pair.Value;
+                }
+            }
+        }
+
+        foreach (var raw in options.ClarificationAnswers)
+        {
+            var eq = raw.IndexOf('=');
+            if (eq <= 0 || eq == raw.Length - 1)
+            {
+                throw new CliFailure(ForgeError.Create(
+                    ForgeErrorCodes.ArgumentInvalid,
+                    $"澄清答案格式错误：{raw}。",
+                    "用 --answer id=值，例如 --answer full-keyboard=是。"));
+            }
+
+            ApplyClarificationAnswer(sheet, raw[..eq].Trim(), raw[(eq + 1)..].Trim());
+        }
+
+        if (options.Interactive && !options.Json)
+        {
+            await stdout.WriteLineAsync("逐题澄清：输入答案回车；空行或 s 跳过，q 结束。答案会立即保存。").ConfigureAwait(false);
+            foreach (var question in sheet.Questions)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!question.NeedsUser)
+                {
+                    continue;
+                }
+
+                await stdout.WriteLineAsync($"[{question.Id}] {question.Text}").ConfigureAwait(false);
+                if (question.DetectedValue is not null)
+                {
+                    await stdout.WriteLineAsync($"  探测值：{question.DetectedValue}").ConfigureAwait(false);
+                }
+
+                if (question.Options.Count > 0)
+                {
+                    await stdout.WriteLineAsync($"  可选：{string.Join(" / ", question.Options)}").ConfigureAwait(false);
+                }
+
+                var line = Console.ReadLine();
+                if (line is null || string.Equals(line.Trim(), "q", StringComparison.OrdinalIgnoreCase))
+                {
+                    break;
+                }
+
+                if (string.IsNullOrWhiteSpace(line) || string.Equals(line.Trim(), "s", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                ApplyClarificationAnswer(sheet, question.Id, line.Trim());
+                var interactiveSave = ClarificationStore.Save(resolved.Workspace, resolved.Slug, sheet);
+                if (!interactiveSave.Ok)
+                {
+                    throw new CliFailure(interactiveSave.Error!);
+                }
+            }
+        }
+
+        ClarificationMerger.ApplyToAnalysis(analysis, sheet);
+        if (!options.DryRun)
+        {
+            WriteStage(resolved, PipelineStage.Analyze, "analysis.json", analysis, false);
+            A11yBriefWriter.Write(analysis, resolved.Workspace.StageDirectory(resolved.Slug, PipelineStage.Analyze));
+        }
+
+        sheet.DerivedNotes = BuildClarificationNotes(sheet);
+        var save = ClarificationStore.Save(resolved.Workspace, resolved.Slug, sheet);
+        if (!save.Ok)
+        {
+            throw new CliFailure(save.Error!);
+        }
+
+        var path = ClarificationStore.PathFor(resolved.Workspace, resolved.Slug);
+        var answered = sheet.Questions.Count(question => sheet.IsAnswered(question.Id));
+        var unanswered = sheet.Questions.Where(question => !sheet.IsAnswered(question.Id)).Select(question => question.Id).ToList();
+        var data = new Dictionary<string, object?>
+        {
+            ["game"] = resolved.GameDirectory,
+            ["workspace"] = resolved.Workspace.RootPath,
+            ["slug"] = resolved.Slug,
+            ["path"] = path,
+            ["total"] = sheet.Questions.Count,
+            ["answered"] = answered,
+            ["unanswered"] = unanswered,
+            ["questions"] = sheet.Questions.Select(question => new
+            {
+                id = question.Id,
+                text = question.Text,
+                options = question.Options,
+                detectedValue = question.DetectedValue,
+                defaultValue = question.DefaultValue,
+                effect = question.Effect.ToString(),
+                impact = question.Impact,
+                answered = sheet.IsAnswered(question.Id),
+                answer = sheet.Answers.TryGetValue(question.Id, out var answer) ? answer.Value : null,
+            }).ToList(),
+            ["derivedNotes"] = sheet.DerivedNotes,
+            ["dryRun"] = options.DryRun,
+        };
+
+        await stdout.WriteLineAsync($"[完成] 澄清表：{path}（{answered}/{sheet.Questions.Count} 已确认）。").ConfigureAwait(false);
+        foreach (var question in sheet.Questions)
+        {
+            var mark = sheet.IsAnswered(question.Id) ? "✓" : "…";
+            await stdout.WriteLineAsync($"  {mark} [{question.Id}] {question.Text}").ConfigureAwait(false);
+            if (!string.IsNullOrWhiteSpace(question.DetectedValue))
+            {
+                await stdout.WriteLineAsync($"      探测值：{question.DetectedValue}").ConfigureAwait(false);
+            }
+
+            if (question.Options.Count > 0)
+            {
+                await stdout.WriteLineAsync($"      可选：{string.Join(" / ", question.Options)}").ConfigureAwait(false);
+            }
+
+            if (!string.IsNullOrWhiteSpace(question.Impact))
+            {
+                await stdout.WriteLineAsync($"      影响：{question.Impact}").ConfigureAwait(false);
+            }
+        }
+
+        await stdout.WriteLineAsync("  记录答案：forge clarify --game <目录> --answer <id>=<值>（可重复）；或 --interactive 逐题询问。").ConfigureAwait(false);
+        return await WriteSuccessAsync(
+            commandText,
+            $"澄清表就绪：{answered}/{sheet.Questions.Count} 已确认。",
+            data,
+            stdout,
+            stderr,
+            options.Json).ConfigureAwait(false);
+    }
+
+    private static void ApplyClarificationAnswer(ClarificationSheet sheet, string questionId, string value)
+    {
+        var applied = ClarificationStore.ApplyAnswer(sheet, questionId, value);
+        if (!applied.Ok)
+        {
+            throw new CliFailure(applied.Error!);
+        }
+    }
+
+    private static List<string> BuildClarificationNotes(ClarificationSheet sheet)
+    {
+        var notes = new List<string>
+        {
+            "答案存在 games/<slug>/clarify.json；不确定的答案不会被当成确认。",
+            "标 AffectsAnalysis 的答案会在下次 analyze 时合并；标 ManualTodo 的会出现在 plan 的人工待办里。",
+        };
+        notes.AddRange(ClarificationMerger.BuildDerivedNotes(sheet));
+        return notes;
     }
 
     private static async Task<int> RunPlanAsync(
@@ -3278,6 +3461,15 @@ internal static class PipelineCommands
         }
 
         var analysis = result.Value;
+
+        // 澄清表答案（如果用户/AI 回答过）在每次分析后合并：补充按键、全键盘确认等直接进键盘面；
+        // 文件损坏只忽略，不影响分析本身（clarify 命令会给出明确提示）。
+        var clarification = ClarificationStore.TryLoad(resolved.Workspace, resolved.Slug, out _);
+        if (clarification is not null)
+        {
+            ClarificationMerger.ApplyToAnalysis(analysis, clarification);
+        }
+
         WriteStage(resolved, PipelineStage.Detect, "detect.json", resolved.Detection, options.DryRun);
         WriteStage(resolved, PipelineStage.Analyze, "analysis.json", analysis, options.DryRun);
         if (!options.DryRun)
@@ -3338,6 +3530,11 @@ internal static class PipelineCommands
                 await stdout.WriteLineAsync($"  [tuning 提示] {warning}").ConfigureAwait(false);
             }
         }
+
+        // clarify 的答案里，无法自动处理的项（QTE/避开配音/不能全键盘等）如实写进人工待办；
+        // 未回答的重要问题也在这里提示，避免“静默不知道”。
+        var clarificationSheet = ClarificationStore.TryLoad(resolved.Workspace, resolved.Slug, out _);
+        ClarificationMerger.AddToPlan(plan, clarificationSheet);
 
         WritePlanStage(resolved, options, plan, applied);
         return (plan, applied);

@@ -1,0 +1,233 @@
+{
+  "schemaVersion": 1,
+  "gameSlug": "tyrano-synthetic",
+  "engineFamily": "tyranoscript",
+  "questions": [
+    {
+      "id": "engine-confirmed",
+      "text": "\u6211\u4EEC\u63A2\u6D4B\u5230\u7684\u5F15\u64CE\u662F\u300Ctyranoscript \u7248\u672C\u672A\u8BC6\u522B\uFF08\u7F6E\u4FE1\u5EA6 92%\uFF09\u300D\uFF0C\u5BF9\u5417\uFF1F",
+      "why": "\u5F71\u54CD\u540E\u7EED\u6240\u6709\u9002\u914D\u5668/\u751F\u6210\u5668\u9009\u62E9\uFF1B\u63A2\u6D4B\u9519\u4F1A\u5BFC\u81F4\u6574\u6761\u94FE\u8D70\u9519\u5F15\u64CE\u3002",
+      "options": [
+        "\u662F",
+        "\u4E0D\u662F\uFF08\u8BF7\u8BF4\u660E\u6B63\u786E\u5F15\u64CE\uFF09",
+        "\u4E0D\u786E\u5B9A"
+      ],
+      "detectedValue": "tyranoscript \u7248\u672C\u672A\u8BC6\u522B\uFF08\u7F6E\u4FE1\u5EA6 92%\uFF09",
+      "detectedFrom": "01-analyze/detect.json\uFF08\u89C4\u5219\u547D\u4E2D\u4E0E\u7F6E\u4FE1\u5EA6\uFF09",
+      "defaultValue": "\u662F",
+      "effect": "record_only",
+      "impact": "\u53EA\u8BB0\u5F55\uFF1B\u82E5\u9009\u201C\u4E0D\u662F\u201D\uFF0C\u8BF7\u8865\u5145\u6B63\u786E\u5F15\u64CE\uFF0C\u4EBA\u5DE5\u6362\u9002\u914D\u5668\u3002",
+      "importantForQuality": false,
+      "needsUser": true
+    },
+    {
+      "id": "pure-vn",
+      "text": "\u8FD9\u662F\u7EAF\u89C6\u89C9\u5C0F\u8BF4\u5417\uFF08\u57FA\u672C\u53EA\u6709\u8BFB\u6587\u672C \u002B \u9009\u9879\uFF0C\u6CA1\u6709\u63A2\u7D22/\u6218\u6597/\u5C0F\u6E38\u620F\uFF09\uFF1F",
+      "why": "\u7EAF VN \u53EF\u4EE5\u628A\u751F\u6210\u91CD\u70B9\u653E\u5728\u6B63\u6587/\u9009\u9879/\u56DE\u770B\uFF1B\u975E\u7EAF VN \u9700\u8981\u989D\u5916\u7684\u4EBA\u5DE5\u5BFC\u822A\u4E0E\u6309\u952E\u89C4\u5212\u3002",
+      "options": [
+        "\u662F",
+        "\u5426\uFF08\u6709\u63A2\u7D22/\u6218\u6597/\u5C0F\u6E38\u620F\uFF09",
+        "\u4E0D\u786E\u5B9A"
+      ],
+      "detectedValue": "\u672A\u5224\u65AD\uFF08\u9759\u6001\u5206\u6790\u4E0D\u8BC6\u522B\u73A9\u6CD5\u7ED3\u6784\uFF09",
+      "detectedFrom": "\u65E0\u53EF\u9760\u9759\u6001\u8BC1\u636E",
+      "defaultValue": "\u4E0D\u786E\u5B9A",
+      "effect": "record_only",
+      "impact": "\u53EA\u8BB0\u5F55\uFF0C\u4F9B\u62A5\u544A/\u4E0B\u4E00\u4F4D AI \u5224\u65AD\u5DE5\u4F5C\u91CF\uFF1B\u4E0D\u81EA\u52A8\u6539\u53D8\u751F\u6210\u7269\u3002",
+      "importantForQuality": false,
+      "needsUser": true
+    },
+    {
+      "id": "full-keyboard",
+      "text": "\u6E38\u620F\u672C\u8EAB\u80FD\u4E0D\u80FD\u5168\u7A0B\u53EA\u7528\u952E\u76D8\u5B8C\u6210\uFF08\u4E0D\u4F9D\u8D56\u9F20\u6807/\u89E6\u6478\uFF09\uFF1F",
+      "why": "\u51B3\u5B9A\u70ED\u952E\u662F\u5426\u4E0E\u6E38\u620F\u64CD\u4F5C\u51B2\u7A81\uFF0C\u4EE5\u53CA\u662F\u5426\u9700\u8981\u5728\u62A5\u544A\u91CC\u58F0\u660E\u201C\u5BFC\u822A\u4ECD\u4F9D\u8D56\u9F20\u6807\u201D\u3002",
+      "options": [
+        "\u662F\uFF08\u5B8C\u5168\u952E\u76D8\u53EF\u73A9\uFF09",
+        "\u5426\uFF08\u9700\u8981\u9F20\u6807/\u89E6\u6478\uFF09",
+        "\u4E0D\u786E\u5B9A"
+      ],
+      "detectedValue": "\u4E0D\u786E\u5B9A\uFF08\u6709\u9759\u6001\u4E0D\u53EF\u8BFB\u7684\u6309\u952E\u6765\u6E90\uFF09",
+      "detectedFrom": "analysis.json keyboard\uFF08InputManager / keymap / rpy key \u7B49\uFF09",
+      "defaultValue": "\u4E0D\u786E\u5B9A",
+      "effect": "affects_analysis",
+      "impact": "\u4E0B\u6B21 analyze \u4F1A\u5199\u56DE keyboard.KeyboardOnlyEvidence\uFF0C\u5E76\u52A0\u5165\u952E\u76D8\u9762\u8BF4\u660E\u3002",
+      "importantForQuality": true,
+      "needsUser": true
+    },
+    {
+      "id": "occupied-keys",
+      "text": "\u6E38\u620F\u91CC\u6709\u6CA1\u6709\u6211\u4EEC\u6CA1\u63A2\u6D4B\u5230\u7684\u6309\u952E\u5360\u7528\uFF08\u4F8B\u5982\u67D0\u4E2A\u529F\u80FD\u53EA\u80FD\u7528\u67D0\u952E\u89E6\u53D1\uFF09\uFF1F",
+      "why": "\u65E0\u969C\u788D\u70ED\u952E\u8981\u907F\u5F00\u6E38\u620F\u5DF2\u6709\u6309\u952E\uFF0C\u5426\u5219\u4F1A\u62A2\u952E\uFF1B\u9759\u6001\u626B\u63CF\u8BFB\u4E0D\u5230\u8FD0\u884C\u65F6\u6539\u952E/\u539F\u751F\u8F93\u5165\u3002",
+      "options": [
+        "\u6CA1\u6709\u989D\u5916\u5360\u7528",
+        "\u6709\u989D\u5916\u5360\u7528\uFF08\u8BF7\u8865\u952E\u540D\uFF09",
+        "\u4E0D\u786E\u5B9A"
+      ],
+      "detectedValue": "\u672A\u68C0\u6D4B\u5230\uFF08\u4E0D\u7B49\u4E8E\u6CA1\u6709\uFF09",
+      "detectedFrom": "analysis.json keyboard.bindings / engineDefaults",
+      "defaultValue": "\u4E0D\u786E\u5B9A",
+      "effect": "affects_analysis",
+      "impact": "\u9009\u201C\u6709\u201D\u65F6\u8BF7\u518D\u7B54 occupied-keys-list\uFF1B\u9009\u201C\u6CA1\u6709\u201D\u4F1A\u628A\u8BE5\u786E\u8BA4\u5199\u8FDB\u952E\u76D8\u9762\u8BF4\u660E\u3002",
+      "importantForQuality": true,
+      "needsUser": true
+    },
+    {
+      "id": "occupied-keys-list",
+      "text": "\u5982\u679C\u9700\u8981\u8865\u5145\u6309\u952E\uFF0C\u8BF7\u5217\u51FA\uFF08\u9017\u53F7\u5206\u9694\uFF0C\u4F8B\u5982 F5,Enter,G\uFF09\u3002",
+      "why": "\u628A\u73A9\u5BB6\u5DF2\u77E5\u3001\u9759\u6001\u5206\u6790\u6F0F\u6389\u7684\u6309\u952E\u5E76\u8FDB\u952E\u76D8\u9762\uFF0C\u540E\u7EED\u70ED\u952E\u907F\u8BA9\u4E0E\u7B80\u62A5\u90FD\u4F7F\u7528\u5B83\u3002",
+      "options": [],
+      "detectedFrom": "analysis.json keyboard.occupiedKeys",
+      "effect": "affects_analysis",
+      "impact": "\u4F1A\u4F5C\u4E3A source=user-clarify \u7684\u952E\u76D8\u7ED1\u5B9A\u5199\u5165 analysis.json\uFF0C\u7F6E\u4FE1\u5EA6 1.0\u3002",
+      "importantForQuality": true,
+      "needsUser": false
+    },
+    {
+      "id": "voice-over",
+      "text": "\u6E38\u620F\u6709\u914D\u97F3\u5417\uFF1F",
+      "why": "\u6709\u914D\u97F3\u65F6\uFF0C\u6B63\u6587\u6717\u8BFB\u53EF\u80FD\u4E0E\u914D\u97F3\u91CD\u590D\uFF1B\u9700\u8981\u51B3\u5B9A\u662F\u5426\u8DF3\u8FC7\u5DF2\u914D\u97F3\u53F0\u8BCD\u3002",
+      "options": [
+        "\u6709\u914D\u97F3",
+        "\u65E0\u914D\u97F3",
+        "\u4E0D\u786E\u5B9A"
+      ],
+      "detectedValue": "\u672A\u5224\u65AD\uFF08\u97F3\u9891\u8D44\u6E90\u5B58\u5728\u4E0D\u7B49\u4E8E\u6709\u9010\u53E5\u914D\u97F3\uFF09",
+      "detectedFrom": "\u65E0\u53EF\u9760\u9759\u6001\u8BC1\u636E",
+      "defaultValue": "\u4E0D\u786E\u5B9A",
+      "effect": "record_only",
+      "impact": "\u53EA\u8BB0\u5F55\uFF0C\u4F9B\u62A5\u544A\u4E0E\u4EBA\u5DE5\u51B3\u7B56\uFF1B\u4E0D\u81EA\u52A8\u6539\u751F\u6210\u7269\u3002",
+      "importantForQuality": true,
+      "needsUser": true
+    },
+    {
+      "id": "avoid-voiced-lines",
+      "text": "\u9700\u8981\u907F\u5F00\u5DF2\u914D\u97F3\u7684\u5267\u60C5\u53F0\u8BCD\u3001\u53EA\u6717\u8BFB\u672A\u914D\u97F3\u6587\u672C\u5417\uFF1F",
+      "why": "\u907F\u514D\u201C\u914D\u97F3 \u002B TTS\u201D\u53CC\u91CD\u6717\u8BFB\uFF1B\u8FD9\u901A\u5E38\u9700\u8981\u9010\u53E5\u914D\u97F3\u5143\u6570\u636E\uFF0C\u5DE5\u5177\u76EE\u524D\u4E0D\u80FD\u81EA\u52A8\u5224\u65AD\u3002",
+      "options": [
+        "\u9700\u8981\u907F\u5F00",
+        "\u4E0D\u9700\u8981\uFF08\u5168\u90E8\u6717\u8BFB\uFF09",
+        "\u4E0D\u786E\u5B9A"
+      ],
+      "detectedValue": "\u672A\u5224\u65AD\uFF08\u7F3A\u5C11\u9010\u53E5\u914D\u97F3\u5143\u6570\u636E\uFF09",
+      "detectedFrom": "\u65E0\u53EF\u9760\u9759\u6001\u8BC1\u636E",
+      "defaultValue": "\u4E0D\u786E\u5B9A",
+      "effect": "record_only",
+      "impact": "\u53EA\u8BB0\u5F55\uFF1B\u82E5\u9009\u201C\u9700\u8981\u907F\u5F00\u201D\uFF0Cplan \u4F1A\u751F\u6210\u4EBA\u5DE5\u5F85\u529E\u8BF4\u660E\u9700\u8981\u4EBA\u5DE5/\u989D\u5916\u6570\u636E\u3002",
+      "importantForQuality": true,
+      "needsUser": true
+    },
+    {
+      "id": "multi-language",
+      "text": "\u6E38\u620F\u5B58\u5728\u591A\u8BED\u8A00\u5207\u6362\u5417\uFF1F",
+      "why": "\u591A\u8BED\u8A00\u4F1A\u5F71\u54CD\u6587\u672C\u8BED\u6599/\u5B57\u4F53/\u6717\u8BFB\u8303\u56F4\uFF1B\u9759\u6001\u5206\u6790\u76EE\u524D\u53EA\u628A\u5B83\u8BB0\u6210\u5F85\u786E\u8BA4\u3002",
+      "options": [
+        "\u6709\u591A\u8BED\u8A00",
+        "\u53EA\u6709\u4E00\u79CD\u8BED\u8A00",
+        "\u4E0D\u786E\u5B9A"
+      ],
+      "detectedValue": "\u672A\u5224\u65AD\uFF08\u672A\u626B\u63CF\u8BED\u8A00\u5207\u6362\u8D44\u6E90\uFF09",
+      "detectedFrom": "\u65E0\u53EF\u9760\u9759\u6001\u8BC1\u636E",
+      "defaultValue": "\u4E0D\u786E\u5B9A",
+      "effect": "record_only",
+      "impact": "\u53EA\u8BB0\u5F55\uFF0C\u4F9B\u62A5\u544A\u4E0E\u4EBA\u5DE5\u51B3\u7B56\u3002",
+      "importantForQuality": false,
+      "needsUser": true
+    },
+    {
+      "id": "qte",
+      "text": "\u6E38\u620F\u5B58\u5728\u9700\u8981\u5FEB\u901F\u53CD\u5E94\u7684\u73AF\u8282\uFF08QTE\u3001\u9650\u65F6\u9009\u9879\u7B49\uFF09\u5417\uFF1F",
+      "why": "\u8BFB\u5C4F\u6717\u8BFB\u4F1A\u5360\u7528\u65F6\u95F4\uFF0CQTE \u53EF\u80FD\u65E0\u6CD5\u5B8C\u6210\uFF1B\u9700\u8981\u63D0\u524D\u5217\u5165\u4EBA\u5DE5\u5F85\u529E\u3002",
+      "options": [
+        "\u6709\u5FEB\u901F\u53CD\u5E94\u73AF\u8282",
+        "\u6CA1\u6709",
+        "\u4E0D\u786E\u5B9A"
+      ],
+      "detectedValue": "\u672A\u5224\u65AD\uFF08\u9759\u6001\u5206\u6790\u4E0D\u8BC6\u522B\u9650\u65F6\u4EA4\u4E92\uFF09",
+      "detectedFrom": "\u65E0\u53EF\u9760\u9759\u6001\u8BC1\u636E",
+      "defaultValue": "\u4E0D\u786E\u5B9A",
+      "effect": "manual_todo",
+      "impact": "\u9009\u201C\u6709\u201D\u4F1A\u5199\u5165 plan.json manualTodo\uFF0C\u5982\u5B9E\u8BF4\u660E\u5DE5\u5177\u4E0D\u80FD\u81EA\u52A8\u964D\u4F4E\u96BE\u5EA6\u3002",
+      "importantForQuality": true,
+      "needsUser": true
+    },
+    {
+      "id": "qte-assist",
+      "text": "\u9700\u8981\u5BF9\u5FEB\u901F\u53CD\u5E94\u73AF\u8282\u505A\u96BE\u5EA6\u964D\u4F4E\u5417\uFF1F",
+      "why": "\u5DE5\u5177\u4E0D\u80FD\u4FEE\u6539\u6E38\u620F\u5185\u89C4\u5219\uFF1B\u53EA\u80FD\u5217\u51FA\u4EBA\u5DE5\u65B9\u6848\uFF08\u6539\u914D\u7F6E/\u5916\u6302\u811A\u672C/\u66FF\u4EE3\u64CD\u4F5C\uFF09\u3002",
+      "options": [
+        "\u9700\u8981\u964D\u4F4E\u96BE\u5EA6\uFF08\u4EBA\u5DE5\u5904\u7406\uFF09",
+        "\u4E0D\u9700\u8981",
+        "\u4E0D\u786E\u5B9A"
+      ],
+      "detectedValue": "\u672A\u5224\u65AD",
+      "detectedFrom": "\u65E0\u53EF\u9760\u9759\u6001\u8BC1\u636E",
+      "defaultValue": "\u4E0D\u786E\u5B9A",
+      "effect": "manual_todo",
+      "impact": "\u9009\u201C\u9700\u8981\u201D\u4F1A\u5199\u5165\u4EBA\u5DE5\u5F85\u529E\uFF1B\u672C\u5DE5\u5177\u4E0D\u627F\u8BFA\u81EA\u52A8\u964D\u96BE\u5EA6\u3002",
+      "importantForQuality": true,
+      "needsUser": true
+    }
+  ],
+  "answers": {
+    "engine-confirmed": {
+      "value": "\u662F",
+      "source": "default",
+      "confirmed": false,
+      "answeredAt": "2026-11-25T12:32:07.9924928+00:00"
+    },
+    "pure-vn": {
+      "value": "\u4E0D\u786E\u5B9A",
+      "source": "default",
+      "confirmed": false,
+      "answeredAt": "2026-11-25T12:32:07.992641+00:00"
+    },
+    "full-keyboard": {
+      "value": "\u662F\uFF08\u5B8C\u5168\u952E\u76D8\u53EF\u73A9\uFF09",
+      "source": "user",
+      "confirmed": true,
+      "answeredAt": "2026-11-25T12:32:07.9961242+00:00"
+    },
+    "occupied-keys": {
+      "value": "\u4E0D\u786E\u5B9A",
+      "source": "default",
+      "confirmed": false,
+      "answeredAt": "2026-11-25T12:32:07.9926438+00:00"
+    },
+    "voice-over": {
+      "value": "\u4E0D\u786E\u5B9A",
+      "source": "default",
+      "confirmed": false,
+      "answeredAt": "2026-11-25T12:32:07.9926757+00:00"
+    },
+    "avoid-voiced-lines": {
+      "value": "\u4E0D\u786E\u5B9A",
+      "source": "default",
+      "confirmed": false,
+      "answeredAt": "2026-11-25T12:32:07.9926776+00:00"
+    },
+    "multi-language": {
+      "value": "\u4E0D\u786E\u5B9A",
+      "source": "default",
+      "confirmed": false,
+      "answeredAt": "2026-11-25T12:32:07.9926788+00:00"
+    },
+    "qte": {
+      "value": "\u4E0D\u786E\u5B9A",
+      "source": "default",
+      "confirmed": false,
+      "answeredAt": "2026-11-25T12:32:07.9926801+00:00"
+    },
+    "qte-assist": {
+      "value": "\u4E0D\u786E\u5B9A",
+      "source": "default",
+      "confirmed": false,
+      "answeredAt": "2026-11-25T12:32:07.9926851+00:00"
+    }
+  },
+  "derivedNotes": [
+    "\u7B54\u6848\u5B58\u5728 games/\u003Cslug\u003E/clarify.json\uFF1B\u4E0D\u786E\u5B9A\u7684\u7B54\u6848\u4E0D\u4F1A\u88AB\u5F53\u6210\u786E\u8BA4\u3002",
+    "\u6807 AffectsAnalysis \u7684\u7B54\u6848\u4F1A\u5728\u4E0B\u6B21 analyze \u65F6\u5408\u5E76\uFF1B\u6807 ManualTodo \u7684\u4F1A\u51FA\u73B0\u5728 plan \u7684\u4EBA\u5DE5\u5F85\u529E\u91CC\u3002",
+    "full-keyboard = \u662F\uFF08\u5B8C\u5168\u952E\u76D8\u53EF\u73A9\uFF09"
+  ],
+  "updatedAt": "2026-11-25T12:32:08.0033627+00:00"
+}

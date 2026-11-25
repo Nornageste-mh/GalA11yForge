@@ -20,7 +20,7 @@ internal sealed record McpToolDefinition(string Name, string Title, string Descr
 /// </summary>
 internal static class McpToolCatalog
 {
-    public const int ExpectedToolCount = 18;
+    public const int ExpectedToolCount = 20;
 
     /// <summary>forge_run 的 steps[].tool 允许的步骤工具（不含 forge_run 自身，避免递归）。</summary>
     internal static readonly string[] StepToolNames =
@@ -207,6 +207,24 @@ internal static class McpToolCatalog
                 "侦察工作区",
                 "一次性汇总：引擎识别（有 game 时）、环境自检、工具清单、工作区里各阶段的产物与 tuning 现状。适合开始时先看清局面。",
                 Schema(new JsonObject { ["slug"] = SlugSchema() })),
+            new(
+                "forge_clarify",
+                "读澄清问题清单",
+                "读 games/<slug>/clarify.json 并重新探测生成问题清单（纯 VN、完全键盘、未检测到的占用键、配音/跳过配音台词、多语言、QTE、QTE 降难度等）。每个问题带探测值、默认值、影响范围和生效方式（只记录/影响分析/影响计划/只能变成人工待办）。把问题转述给用户后，用 forge_clarify_answer 记录答案。",
+                Schema(new JsonObject { ["slug"] = SlugSchema() }, includeExtraArgs: false)),
+            new(
+                "forge_clarify_answer",
+                "回答一个澄清问题",
+                "把一条用户答案写入 games/<slug>/clarify.json，并在下一次 analyze/plan 时合并生效（例如补报未检测到的占用键、说明游戏完全键盘可玩）。答案只影响工具真正能映射的字段；其它问题会变成 plan 的人工待办，不会假装已处理。",
+                Schema(
+                    new JsonObject
+                    {
+                        ["id"] = McpSchema.String("问题 id，例如 full-keyboard、occupied-keys-list、qte。"),
+                        ["value"] = McpSchema.String("用户答案（可直接传选项文字，也可传补充的键名列表）。"),
+                    },
+                    includeExtraArgs: false,
+                    "id",
+                    "value")),
         };
     }
 

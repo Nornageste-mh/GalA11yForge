@@ -64,8 +64,13 @@ public sealed class RealGameTests
         Assert.Equal(before, Snapshot(gamePath));
     }
 
+    private static readonly string[] VolatileLogNames = { "a11y_speech.log", "gala11y-speech.log" };
+
     private static string[] Snapshot(string root) => Directory
         .EnumerateFiles(root, "*", SearchOption.AllDirectories)
+        // 无障碍语音日志由游戏/读屏运行时持续追加；它不是本工具写的，排除体积比较，
+        // 否则开着游戏跑测试会把“只读”断言变成环境噪声。
+        .Where(path => !VolatileLogNames.Contains(Path.GetFileName(path), StringComparer.OrdinalIgnoreCase))
         .Select(path => $"{Path.GetRelativePath(root, path)}|{new FileInfo(path).Length}")
         .OrderBy(value => value, StringComparer.Ordinal)
         .ToArray();
