@@ -34,7 +34,7 @@ namespace GalA11yForge.Cli;
 /// 每一步都把结果落到 games/&lt;slug&gt;/0X-stage/*.json，供 GUI 与报告复用。
 /// </para>
 /// </summary>
-internal static class PipelineCommands
+internal static partial class PipelineCommands
 {
     private sealed class CliFailure : Exception
     {
@@ -322,8 +322,10 @@ internal static class PipelineCommands
             //   - 未识别但根目录确实有 exe 的目录（空目录仍按 E_ENGINE_UNSUPPORTED 处理）。
             var hasRootExecutable = Directory.EnumerateFiles(gameDirectory, "*.exe", SearchOption.TopDirectoryOnly).Any();
             // report 允许无适配器解析：只要有之前 analyze --advanced 留下的产物，就能导出报告。
+            // auto 恒允许无适配器解析：它要在能力评估阶段如实报告“没有适配器”，不能在这里直接失败。
             var allowAdapterless = (options.Command == CliCommand.Analyze && options.Advanced)
-                || options.Command == CliCommand.Report;
+                || options.Command == CliCommand.Report
+                || options.Command == CliCommand.Auto;
             // 已识别的引擎但没有适配器：analyze 不必让用户先知道 --advanced，
             // 直接自动改走 Ghidra 高级分析（只读、诚实产出报告），并在 stderr 说明改道。
             if (!options.Advanced
@@ -333,7 +335,9 @@ internal static class PipelineCommands
                 autoAdvanced = true;
             }
 
-            if ((allowAdapterless && (raw.IsKnown || hasRootExecutable)) || autoAdvanced)
+            if (options.Command == CliCommand.Auto
+                || (allowAdapterless && (raw.IsKnown || hasRootExecutable))
+                || autoAdvanced)
             {
                 adapter = new BuiltInAdapter
                 {

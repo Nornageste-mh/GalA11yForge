@@ -20,7 +20,7 @@ internal sealed record McpToolDefinition(string Name, string Title, string Descr
 /// </summary>
 internal static class McpToolCatalog
 {
-    public const int ExpectedToolCount = 20;
+    public const int ExpectedToolCount = 21;
 
     /// <summary>forge_run 的 steps[].tool 允许的步骤工具（不含 forge_run 自身，避免递归）。</summary>
     internal static readonly string[] StepToolNames =
@@ -28,7 +28,7 @@ internal static class McpToolCatalog
         "forge_detect", "forge_analyze", "forge_plan", "forge_generate", "forge_build", "forge_install",
         "forge_verify", "forge_rollback", "forge_diagnose", "forge_brief", "forge_candidates",
         "forge_tuning_get", "forge_override", "forge_tools_list", "forge_tools_selfcheck", "forge_doctor",
-        "forge_recon",
+        "forge_recon", "forge_auto",
     };
 
     public static IReadOnlyList<McpToolDefinition> Tools { get; } = Build();
@@ -225,6 +225,27 @@ internal static class McpToolCatalog
                     includeExtraArgs: false,
                     "id",
                     "value")),
+            new(
+                "forge_auto",
+                "一键流水线",
+                "从游戏目录一键完成：识别→分析→能力评估→策略选择→依赖解析→方案→生成→构建→安装前检查→备份→安装→运行期验证→报告。"
+                + "无法自动处理时停住并返回人工待办（不是假成功）。可用 resume 从断点继续；失败时默认自动回滚。"
+                + "返回的阶段状态、策略、依赖、验证与待办都在 JSON data 里。",
+                Schema(
+                    new JsonObject
+                    {
+                        ["resume"] = McpSchema.Boolean("从 games/<slug>/auto/state.json 的断点继续（默认 false）。", false),
+                        ["confirm"] = McpSchema.Boolean("安装前要求确认；未同时给 yes=true 时停在等待人工（默认 false）。", false),
+                        ["yes"] = McpSchema.Boolean("对需要确认的节点视为已同意（默认 false）。", false),
+                        ["launch"] = McpSchema.Boolean("验证阶段自动启动游戏并等待语音日志（试验性，默认 false）。", false),
+                        ["force"] = McpSchema.Boolean("允许强制重装/覆盖（默认 false）。", false),
+                        ["rollbackOnFailure"] = McpSchema.Boolean("失败后自动回滚已安装补丁（默认 true）。", true),
+                        ["dryRun"] = McpSchema.Boolean("只做到方案，不生成/构建/安装（默认 false）。", false),
+                        ["advanced"] = McpSchema.Boolean("允许调用 Ghidra 等高级后端（默认 false）。", false),
+                        ["speechLog"] = McpSchema.String("验证用语音日志路径（可选）。"),
+                        ["speechRuntime"] = McpSchema.String("Tolk.dll 等语音运行期 DLL 目录（可选）。"),
+                        ["bepInEx"] = McpSchema.String("BepInEx 离线包或目录（可选）。"),
+                    })),
         };
     }
 

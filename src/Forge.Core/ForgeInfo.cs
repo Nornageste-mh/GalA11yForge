@@ -13,5 +13,5 @@ public static class ForgeInfo
     public const string ProductNameChinese = "Gal 无障碍辅助 Demo 快速生成工具";
 
     /// <summary>当前版本（四段式）。</summary>
-    public const string Version = "0.2.89.0";
+    public const string Version = "0.2.90.0";
 }

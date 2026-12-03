@@ -1,5 +1,5 @@
 using GalA11yForge.Core.Models;
-using Xunit.Sdk;
+using Xunit;
 
 namespace GalA11yForge.Adapters.Renpy.Tests;
 
@@ -11,7 +11,7 @@ public sealed class RealGameTests
 {
     private readonly RenpyAdapter _adapter = new();
 
-    [Theory]
+    [SkippableTheory]
     [InlineData(@"D:\Steam\steamapps\common\Doki Doki Literature Club", "6.99.12.4", "real-ddlc")]
     [InlineData(@"D:\Steam\steamapps\common\mei", "8.5.2.26010301", "real-mei")]
     [InlineData(@"D:\Steam\steamapps\common\永恒与星辰与日常", "8.6.0.26032101", "real-obe")]
@@ -20,10 +20,7 @@ public sealed class RealGameTests
         string expectedVersion,
         string slug)
     {
-        if (!Directory.Exists(gamePath))
-        {
-            throw SkipException.ForSkip($"本机未安装该游戏：{gamePath}");
-        }
+        Skip.IfNot(Directory.Exists(gamePath), $"本机未安装该游戏：{gamePath}");
 
         var before = Snapshot(gamePath);
         using var temp = new TempWorkspace(slug);

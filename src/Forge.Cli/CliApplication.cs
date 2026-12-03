@@ -239,9 +239,23 @@ public static class CliApplication
             return ExitCodes.ArgumentError;
         }
 
-        if (options.Rollback && options.Command != CliCommand.Verify)
+        if (options.Command != CliCommand.Auto
+            && (options.Resume || options.Confirm || options.Launch || options.NoRollback))
         {
             WriteError(
+                ForgeError.Create(
+                    ForgeErrorCodes.ArgumentInvalid,
+                    "--resume / --confirm / --launch / --no-rollback 只能和 auto 一起用。",
+                    "例如：forge auto --game <游戏目录> --resume。"),
+                stdout,
+                stderr,
+                options.Json,
+                CommandText(options.Command));
+            return ExitCodes.ArgumentError;
+        }
+
+        if (options.Rollback && options.Command != CliCommand.Verify)
+        {            WriteError(
                 ForgeError.Create(
                     ForgeErrorCodes.ArgumentInvalid,
                     "--rollback 只能和 verify 一起用：install 不会消费这个开关，静默忽略会让人以为已经回滚。",
@@ -279,6 +293,7 @@ public static class CliApplication
                     ? RunToolsAsync(options, stdout, stderr)
                     : ToolsCommand.RunAsync(options, stdout, stderr, cancellationToken)).ConfigureAwait(false),
                 CliCommand.Detect => await RunDetectAsync(options, stdout, stderr, cancellationToken).ConfigureAwait(false),
+                CliCommand.Auto => await PipelineCommands.RunAutoAsync(options, stdout, stderr, cancellationToken).ConfigureAwait(false),
                 CliCommand.Analyze or CliCommand.Plan or CliCommand.Generate
                     or CliCommand.Build or CliCommand.Install or CliCommand.Verify
                     or CliCommand.Report or CliCommand.Clarify
@@ -1156,6 +1171,8 @@ public static class CliApplication
         writer.WriteLine("用法： forge <命令> [选项]");
         writer.WriteLine();
         writer.WriteLine("命令：");
+        writer.WriteLine("  auto     一键流水线：识别→分析→能力评估→策略选择→依赖解析→方案→生成→构建→安装前检查→备份→安装→运行期验证→报告；");
+        writer.WriteLine("           默认自动安装；失败会诊断、在安全范围内重试、必要时回滚。可加 --resume 从断点继续，--dry-run 只到方案，--confirm 要求安装前确认");
         writer.WriteLine("  detect   识别游戏引擎（内置指纹库；只读）");
         writer.WriteLine("  analyze  分析文本管线，产出候选与覆盖声明（只读游戏目录）");
         writer.WriteLine("  clarify  生成/更新澄清表 games/<slug>/clarify.json：列出只有玩家/AI 才知道的问题、自动探测值与保守默认；");
@@ -1199,9 +1216,13 @@ public static class CliApplication
         writer.WriteLine("  --interactive       clarify 用：在终端里逐题询问（空行跳过，s 跳过）");
         writer.WriteLine("  --port <端口>       serve 用：监听端口（默认 30705；只绑定 127.0.0.1，不对外网开放）");
         writer.WriteLine("  --token <令牌>      serve 用：启用 Bearer 鉴权（请求需带 Authorization: Bearer <令牌>）");
-        writer.WriteLine("  --dry-run           只做检查，不写盘（未实现命令仍返回未实现）");
+        writer.WriteLine("  --dry-run           只做检查，不写盘（auto 只做到方案，不生成/构建/安装）");
         writer.WriteLine("  --verbose           输出更多诊断");
         writer.WriteLine("  --advanced          允许调用 Ghidra 等高级后端");
+        writer.WriteLine("  --resume            auto 用：从 games/<slug>/auto/state.json 的断点继续");
+        writer.WriteLine("  --confirm           auto 用：安装前要求确认；未同时给 --yes 时停在“等待人工”，不写游戏目录");
+        writer.WriteLine("  --launch            auto 用：验证阶段自动启动游戏并等待语音日志（试验性；默认不启动）");
+        writer.WriteLine("  --no-rollback       auto 用：失败后不自动回滚（默认自动回滚）");
         writer.WriteLine("  --help, --version   帮助 / 版本（version 加 --json 输出纯 JSON，不混人读文本）");
         writer.WriteLine();
         writer.WriteLine("退出码：0 成功，2 参数错误，3 依赖或能力缺失，4 引擎不支持，5 部分成功（含 E_GENERATE_EDITS /");

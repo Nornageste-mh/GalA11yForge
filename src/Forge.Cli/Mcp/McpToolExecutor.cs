@@ -143,6 +143,25 @@ internal sealed class McpToolExecutor
                     AddFlag(argv, args, "force", "--force");
                     AddPathOption(argv, args, "speechLog", "--speech-log");
                 }).ConfigureAwait(false);
+            case "forge_auto":
+                return await RunPipelineAsync(toolName, args, "auto", requireGame: true, cancellationToken, (argv, _) =>
+                {
+                    AddFlag(argv, args, "resume", "--resume");
+                    AddFlag(argv, args, "confirm", "--confirm");
+                    AddFlag(argv, args, "yes", "--yes");
+                    AddFlag(argv, args, "launch", "--launch");
+                    AddFlag(argv, args, "force", "--force");
+                    AddFlag(argv, args, "dryRun", "--dry-run");
+                    AddFlag(argv, args, "advanced", "--advanced");
+                    if (args.OptionalBool("rollbackOnFailure") == false)
+                    {
+                        argv.Add("--no-rollback");
+                    }
+
+                    AddPathOption(argv, args, "speechLog", "--speech-log");
+                    AddPathOption(argv, args, "speechRuntime", "--speech-runtime");
+                    AddPathOption(argv, args, "bepInEx", "--bepinex");
+                }).ConfigureAwait(false);
             case "forge_diagnose":
                 return await RunPipelineAsync(toolName, args, "diagnose", requireGame: true, cancellationToken,
                     configure: null).ConfigureAwait(false);

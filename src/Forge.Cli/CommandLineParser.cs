@@ -19,6 +19,7 @@ public static class CommandLineParser
     {
         "--json", "--dry-run", "--verbose", "--advanced", "--help", "-h", "--version", "-V", "--rollback", "--force",
         "--reuse", "--reuse-build", "--no-regenerate", "--allow-missing-hook", "--yes", "--apply", "--interactive",
+        "--resume", "--confirm", "--launch", "--no-rollback",
     };
 
     public static CliParseResult Parse(IReadOnlyList<string> args)
@@ -51,6 +52,10 @@ public static class CommandLineParser
         var yes = false;
         var apply = false;
         var interactive = false;
+        var resume = false;
+        var confirm = false;
+        var launch = false;
+        var noRollback = false;
         var help = false;
         var version = false;
         int? servePort = null;
@@ -126,6 +131,18 @@ public static class CommandLineParser
                     case "--interactive":
                         interactive = true;
                         break;
+                    case "--resume":
+                        resume = true;
+                        break;
+                    case "--confirm":
+                        confirm = true;
+                        break;
+                    case "--launch":
+                        launch = true;
+                        break;
+                    case "--no-rollback":
+                        noRollback = true;
+                        break;
                     case "--help":
                     case "-h":
                         help = true;
@@ -141,7 +158,7 @@ public static class CommandLineParser
 
             if (!ValueOptions.Contains(name))
             {
-                return Error($"未知参数：{name}。", "可用参数：--game --out --json --dry-run --verbose --advanced --workspace --bepinex --speech-runtime --speech-log --option --manifest --cache-root --from --port --token --answer --interactive --rollback --force --reuse --reuse-build --no-regenerate --yes --apply --allow-missing-hook --help --version。");
+                return Error($"未知参数：{name}。", "可用参数：--game --out --json --dry-run --verbose --advanced --workspace --bepinex --speech-runtime --speech-log --option --manifest --cache-root --from --port --token --answer --interactive --rollback --force --reuse --reuse-build --no-regenerate --yes --apply --allow-missing-hook --resume --confirm --launch --no-rollback --help --version。");
             }
 
             string value;
@@ -289,7 +306,7 @@ public static class CommandLineParser
         var parsedCommand = ParseCommand(commandText);
         if (parsedCommand == CliCommand.None)
         {
-            return Error($"未知命令：{commandText}。", "可用命令：detect analyze clarify plan generate build install verify report doctor diagnose tools serve。");
+            return Error($"未知命令：{commandText}。", "可用命令：auto detect analyze clarify plan generate build install verify report doctor diagnose tools serve。");
         }
 
         if (help && parsedCommand is not (CliCommand.Help or CliCommand.Version))
@@ -367,6 +384,10 @@ public static class CommandLineParser
                 ServeToken = serveToken,
                 ClarificationAnswers = clarificationAnswers,
                 Interactive = interactive,
+                Resume = resume,
+                Confirm = confirm,
+                Launch = launch,
+                NoRollback = noRollback,
             },
             HelpRequested = help,
             VersionRequested = version,
@@ -376,6 +397,7 @@ public static class CommandLineParser
     public static CliCommand ParseCommand(string text) => text.ToLowerInvariant() switch
     {
         "detect" => CliCommand.Detect,
+        "auto" => CliCommand.Auto,
         "analyze" => CliCommand.Analyze,
         "plan" => CliCommand.Plan,
         "generate" => CliCommand.Generate,

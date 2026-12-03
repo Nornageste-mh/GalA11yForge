@@ -6,18 +6,20 @@
 
 ## 当前版本
 
+- **0.2.90.0（2026-12-03，本机交付）**：一键流水线 `forge auto --game <目录>` —— 识别→分析→能力评估→策略选择→依赖解析→方案→生成→构建→安装前检查→备份→安装→运行期验证→报告，单进程内复用现有阶段实现（不再逐条命令拼接）。新增统一状态机（`games/<slug>/auto/state.json`）、结构化事件（`events.jsonl`）、`--resume` 断点续跑、`--confirm` 人工确认节点、安装后 P0 失败自动按账本回滚、规则式诊断与安全重试、能力评估/策略评分/依赖解析、JSON+Markdown 报告，并把“自动检查通过”与“人工体验验收”分开声明。MCP 新增 `forge_auto`。合成 Ren'Py 夹具上完成 13 阶段安装闭环；Unity/IL2CPP/RPG Maker/Tyrano 的一键链路未在本轮真机复验。详见 `docs/142-一键流水线-审计与改造-v0.md`、`docs/143-发布说明-v0.2.90.md`。
 - **0.2.89.0（2026-11-23，本机交付）**：引擎扩展第二批 —— TyranoScript 适配器（识别/6 钩子/6 件套 JS 注入/`build` 跳过/安装改写 `index.html`+.gala11y 账本/verify 4 项/幂等回滚，合成夹具 E2E 107/107）；工具管理 MVP（`forge tools list/install/prune`，默认离线、`install --yes` 才联网、`prune --apply` 才删、哈希去重；Ghidra 固定版本，BepInEx5/6/Framework 随包校验，dotnet/JDK 只发现；`doctor` 增加工具段）；修 RPG Maker E2E 的二次回滚幂等与坏 `plugins.js` 指引、Tyrano E2E 的 F-1/F-3/F-4/F-5；收口 0.2.87 round7。详见 `docs/141-发布说明-v0.2.89.md`。未真机：RPG Maker、TyranoScript 均只有合成夹具，未在 NW.js/浏览器 + NVDA 实测 `aria-live`；TyranoScript 未真机、无人耳。
 - **0.2.88.0（2026-11-23，本机交付）**：引擎扩展 —— RPG Maker MV/MZ 适配器（识别/分析/规划/生成 6 件套 JS 插件/build 跳过/安装回滚/verify 4 项），复用 MIT 方案（F&H/F&H 核心插件、Craig Brett MV Access），并收口 0.2.87 批评 round7 的 P2/P3。详见 `docs/140-发布说明-v0.2.88.md`。
 - **0.2.87.0（2026-11-22，本机交付）**：AI 微调闭环——`build`/`install --reuse` 保留生成工程改动、`games/<slug>/tuning.json` 微调、`forge diagnose` 修复简报、GUI「复用构建 (Alt+U)」「诊断/修复简报 (Alt+K)」、`doctor` 语音后端检查、Ren'Py 一键跳过构建、改为 生成→安装→自检；发布改为整包 zip（含 `Framework/`）。详见 `docs/139-发布说明-v0.2.87.md`。
 - **0.2.86.0（2026-11-19）**：改名 GalA11y Demo，统一"生成工程 Demo"文案，README 增加 Vibe Coding 警告；行为不变，测试基线见下方说明。
 - 近期版本：0.2.85 校验钩子挂载对账；0.2.84 verify 新增 s-06；0.2.83 同名重载钩子修复；0.2.82 `--speech-log` 相对路径修复；0.2.80 发布包全文件校验清单。
 - 历史版本与发布包见 `releases/`（只保留最新一版）。版本统一按 `0.2.x` 叠加，不设 1.0。
-- 测试数说明：本机完整工作区 `dotnet test` 为 **1435/1435 通过、0 失败 0 跳过**（含 `Framework/`；0 警告 0 错误）。没有 `Framework/` 的干净 clone 里已知 2 个依赖它的 UnityMono 用例失败（原因见 `docs/141` 第 3 节），所以这里不声称「全部通过」。
+- 测试数说明：本机完整工作区 `dotnet test src\GalA11yForge.sln -c Debug` 为 **1588 通过 / 0 失败 / 11 跳过**（含 `Framework/`；0 警告 0 错误）。跳过项全部是需要真实游戏目录或外部工具的用例（`D:\Steam\...`、Ghidra/Python 等），干净 clone 上属正常；`tests/Forge.E2E` 仍不在 sln，需要 `FORGE_E2E=1` 单独跑。**注意**：本轮之前 Ren'Py 真实游戏用例在无游戏的机器上会误报失败（xUnit v2 不支持 `SkipException.ForSkip`），已改用 `Xunit.SkippableFact` 真实跳过。
 
 ## 能力现状（如实）
 
 | 引擎 | 识别 | 分析/生成 | 真机朗读 |
 |---|---|---|---|
+| **一键流水线（0.2.90 起）** | 复用各引擎识别 | 按能力→策略→依赖自动决策；无法自动处理时停在人工待办 | 合成 Ren'Py 夹具完成 install→verify→report；Unity 等未真机复验 |
 | Unity Mono | 已覆盖 | 有（BepInEx5，自动接线朗读；选项+数字键） | **已验证**（《五天一夜》23 句、选项、回滚干净） |
 | Ren'Py | 已覆盖 | 有（覆盖层）；install/rollback 已接 CLI | 可启动、同步朗读已修；DDLC 副本安装/回滚通过；未做人耳验收 |
 | Unity IL2CPP | 已覆盖 | 有（interop/dump.cs，BepInEx6） | **已验证到 19 行**（《硅心》副本）；未逐条比对 |
@@ -35,8 +37,8 @@
 | 位置 | 内容 |
 |---|---|
 | `docs/` | 方案、决策、架构、合规、使用指南、发布说明、阶段证据 |
-| `src/` | Core、CLI、Detection、Build、Verify、Generators、GUI、Ghidra、Renpy/UnityMono/Il2Cpp 适配器、ExternalReader |
-| `tests/` | 11 个测试项目（`Forge.Cli.Tests` 已入 sln）；本机 `dotnet test` 为 **1435/1435 通过**（含 `Framework/`）；干净 clone 有 2 条依赖 `Framework/` 的已知失败，见 `docs/141` 第 3 节；E2E 夹具在 `tests/fixtures/` |
+| `src/` | Core、CLI（含 `auto` 一键流水线）、Detection、Build、Verify、Generators、GUI、Ghidra、Renpy/UnityMono/Il2Cpp 适配器、ExternalReader；一键编排内核在 `src/Forge.Core/Auto/` |
+| `tests/` | 12 个测试工程（`Forge.Cli.Tests` 已入 sln）；本机 `dotnet test` 为 **1588 通过 / 0 失败 / 11 跳过**；E2E 夹具在 `tests/fixtures/` |
 | `research/` | 引擎、语音、OCR、RE、Ghidra、加壳、合规、加载器、真机 E2E 等研究 |
 | `releases/` | 本机发布包与校验和（0.2.87 起为整包 zip，含 `app/`、`gui/`、`Framework/`；只保留最新一版） |
 | `Framework/`、作品目录 | 前期验证框架与作品，只读参考；0.2.87 起 `Framework/` 随发布 zip 分发（生成工程要复制其中的语音平台代码） |
@@ -51,6 +53,25 @@
 3. 不要只拷单个 exe：缺 `Framework/` 时生成阶段会报 `E_DEPENDENCY_MISSING`。本版未签名，SmartScreen/杀软提示请先用 `SHA256SUMS.all.txt` 核对再放行。
 
 ## 快速开始
+
+> **推荐：一键流水线（0.2.90 起）**
+>
+> ```powershell
+> & $forge auto --game $game --workspace $ws
+> # 默认自动安装；失败会诊断、安全重试，验证 P0 失败会自动回滚。
+> # 停在人工待办后，处理好再续跑：
+> & $forge auto --game $game --workspace $ws --resume
+> # 先看方案、不写游戏目录：
+> & $forge auto --game $game --workspace $ws --dry-run
+> # 要求安装前人工确认；验证阶段自动启动游戏（试验性）：
+> & $forge auto --game $game --workspace $ws --confirm
+> & $forge auto --game $game --workspace $ws --launch
+> ```
+>
+> 退出码：0 完成；3 需人工（依赖/确认/能力证据不足）；4 引擎不支持；5 已完成但有人工验收项/已回滚；130 取消。
+> 每次运行的完整状态在 `$ws\games\<slug>\auto\state.json`，事件在 `auto\events.jsonl`，报告在 `$ws\reports\<slug>\auto-report.{json,md}`。
+
+仍保留分阶段命令（排障/调试用，语义与以前一致）：
 
 详见 `docs/18-使用指南-v0.md` 或发布包内 README。最短路径：
 

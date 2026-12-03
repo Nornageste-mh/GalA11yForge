@@ -1,0 +1,354 @@
+using System.Text;
+using System.Text.Json;
+using GalA11yForge.Cli;
+
+namespace GalA11yForge.Cli.Tests;
+
+/// <summary>
+/// forge auto 的一键流水线测试：全部用合成 Ren'Py 夹具（不是真实游戏），覆盖
+/// dry-run、完整安装、重复执行幂等、人工确认节点与续跑、未知引擎、JSON 契约、取消。
+/// 游戏目录只放在临时目录，绝不触碰 Steam。
+/// </summary>
+public sealed class AutoCommandTests : IDisposable
+{
+    private readonly List<string> _roots = new();
+
+    [Fact]
+    public void Parser_AutoFlags_AreAccepted()
+    {
+        var parsed = CommandLineParser.Parse(new[]
+        {
+            "auto", "--game", @"D:\games\g", "--resume", "--confirm", "--launch", "--no-rollback", "--yes", "--dry-run",
+        });
+
+        Assert.Null(parsed.Error);
+        Assert.NotNull(parsed.Options);
+        Assert.Equal(CliCommand.Auto, parsed.Options!.Command);
+        Assert.True(parsed.Options.Resume);
+        Assert.True(parsed.Options.Confirm);
+        Assert.True(parsed.Options.Launch);
+        Assert.True(parsed.Options.NoRollback);
+        Assert.True(parsed.Options.Yes);
+        Assert.True(parsed.Options.DryRun);
+    }
+
+    [Fact]
+    public async Task Auto_WithoutGame_ReturnsArgumentError()
+    {
+        var (exit, stdout, _) = await RunForgeAsync("auto", "--json");
+
+        Assert.Equal(2, exit);
+        var json = ParseSingleJsonLine(stdout);
+        Assert.False(json.GetProperty("ok").GetBoolean());
+        Assert.Contains("--game", json.GetProperty("message").GetString());
+    }
+
+    [Fact]
+    public async Task Auto_DryRun_DoesNotWriteGameDirectory()
+    {
+        var fixture = NewRenpyFixture();
+        var before = SnapshotFiles(fixture.GameDirectory);
+
+        var (exit, stdout, stderr) = await RunForgeAsync(
+            "auto", "--game", fixture.GameDirectory, "--workspace", fixture.Workspace, "--dry-run");
+
+        Assert.Equal(0, exit);
+        Assert.Contains("dry-run", stdout, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(before, SnapshotFiles(fixture.GameDirectory));
+
+        var statePath = Path.Combine(fixture.Workspace, "games", fixture.Slug, "auto", "state.json");
+        Assert.True(File.Exists(statePath));
+        using var state = JsonDocument.Parse(File.ReadAllText(statePath));
+        Assert.Equal("dry_run_completed", state.RootElement.GetProperty("status").GetString());
+        Assert.True(state.RootElement.GetProperty("dryRun").GetBoolean());
+
+        var report = Path.Combine(fixture.Workspace, "reports", fixture.Slug, "auto-report.md");
+        Assert.True(File.Exists(report));
+        Assert.Contains("一键无障碍补丁流水线报告", File.ReadAllText(report));
+        Assert.DoesNotContain("EXCEPTION", stderr, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Auto_FullRun_InstallsAndReportsHumanAcceptance()
+    {
+        var fixture = NewRenpyFixture();
+
+        var (exit, stdout, stderr) = await RunForgeAsync(
+            "auto", "--game", fixture.GameDirectory, "--workspace", fixture.Workspace);
+
+        Assert.True(exit is 0 or 5, $"exit={exit}; stdout={stdout}; stderr={stderr}");
+        Assert.True(
+            Directory.Exists(Path.Combine(fixture.GameDirectory, "game", "a11y_platform"))
+            || Directory.Exists(Path.Combine(fixture.GameDirectory, "game", "a11y_game")),
+            "补丁覆盖层应已安装到 game/ 下。");
+
+        var statePath = Path.Combine(fixture.Workspace, "games", fixture.Slug, "auto", "state.json");
+        using var state = JsonDocument.Parse(File.ReadAllText(statePath));
+        Assert.Equal("completed_with_todos", state.RootElement.GetProperty("status").GetString());
+        Assert.Equal("succeeded", StageStatus(state.RootElement, "install"));
+        Assert.Equal("succeeded", StageStatus(state.RootElement, "verify"));
+        Assert.Equal(5, exit);
+
+        var report = File.ReadAllText(Path.Combine(fixture.Workspace, "reports", fixture.Slug, "auto-report.md"));
+        Assert.Contains("人工体验验收", report);
+        Assert.Contains("自动通过 ≠ 玩家实际可读", report);
+    }
+
+    [Fact]
+    public async Task Auto_SecondRun_IsIdempotentAndSkipsReinstall()
+    {
+        var fixture = NewRenpyFixture();
+        var first = await RunForgeAsync("auto", "--game", fixture.GameDirectory, "--workspace", fixture.Workspace);
+        Assert.True(first.Exit is 0 or 5);
+
+        var (exit, _, _) = await RunForgeAsync("auto", "--game", fixture.GameDirectory, "--workspace", fixture.Workspace);
+        Assert.True(exit is 0 or 5);
+
+        var statePath = Path.Combine(fixture.Workspace, "games", fixture.Slug, "auto", "state.json");
+        using var state = JsonDocument.Parse(File.ReadAllText(statePath));
+        Assert.Equal("skipped", StageStatus(state.RootElement, "install"));
+        var install = state.RootElement.GetProperty("stages").EnumerateArray()
+            .First(s => s.GetProperty("stage").GetString() == "install");
+        Assert.Equal("already-installed", install.GetProperty("data").GetProperty("reason").GetString());
+
+        // 第二跑仍必须真正验证，而不是把“跳过安装”当成“通过”。
+        Assert.Equal("succeeded", StageStatus(state.RootElement, "verify"));
+    }
+
+    [Fact]
+    public async Task Auto_ConfirmGate_StopsThenResumes()
+    {
+        var fixture = NewRenpyFixture();
+
+        var (exit, stdout, _) = await RunForgeAsync(
+            "auto", "--game", fixture.GameDirectory, "--workspace", fixture.Workspace, "--confirm");
+        Assert.Equal(3, exit);
+        Assert.Contains("确认", stdout);
+        Assert.False(Directory.Exists(Path.Combine(fixture.GameDirectory, "game", "a11y_platform")));
+
+        var (resumeExit, _, resumeStderr) = await RunForgeAsync(
+            "auto", "--game", fixture.GameDirectory, "--workspace", fixture.Workspace, "--resume", "--yes");
+        Assert.True(resumeExit is 0 or 5, $"exit={resumeExit}; stderr={resumeStderr}");
+
+        var statePath = Path.Combine(fixture.Workspace, "games", fixture.Slug, "auto", "state.json");
+        using var state = JsonDocument.Parse(File.ReadAllText(statePath));
+        Assert.Equal(1, state.RootElement.GetProperty("resumeCount").GetInt32());
+        Assert.Equal("succeeded", StageStatus(state.RootElement, "install"));
+    }
+
+    [Fact]
+    public async Task Auto_ResumeWithoutState_ReturnsArgumentError()
+    {
+        var fixture = NewRenpyFixture();
+
+        var (exit, stdout, _) = await RunForgeAsync(
+            "auto", "--game", fixture.GameDirectory, "--workspace", fixture.Workspace, "--resume", "--json");
+
+        Assert.Equal(2, exit);
+        var json = ParseSingleJsonLine(stdout);
+        Assert.Contains("没有可恢复", json.GetProperty("message").GetString());
+    }
+
+    [Fact]
+    public async Task Auto_UnknownEngine_ReportsHumanPathWithoutInstalling()
+    {
+        var root = NewTempRoot();
+        var game = Path.Combine(root, "MysteryGame");
+        Directory.CreateDirectory(game);
+        File.WriteAllBytes(Path.Combine(game, "mystery.exe"), new byte[64]);
+        var workspace = Path.Combine(root, "workspace");
+
+        var (exit, stdout, _) = await RunForgeAsync("auto", "--game", game, "--workspace", workspace);
+
+        // 有 Ghidra 时可给出“人工分析兜底”路径（退出码 3）；没有时是 E_ENGINE_UNSUPPORTED（4）。
+        Assert.True(exit is 3 or 4, $"未知引擎必须是需要人工或不支持，实际 exit={exit}; stdout={stdout}");
+        var report = Path.Combine(workspace, "reports", "mysterygame", "auto-report.md");
+        Assert.True(File.Exists(report), "未知引擎也必须给出完整报告与人工路径。");
+        var markdown = File.ReadAllText(report);
+        Assert.Contains("需要人工处理", markdown);
+        Assert.Contains("没有内置适配器", markdown);
+        Assert.Empty(Directory.GetFiles(game, "*", SearchOption.AllDirectories).Where(p => p.Contains("BepInEx", StringComparison.OrdinalIgnoreCase)));
+    }
+
+    [Fact]
+    public async Task Auto_JsonMode_StdoutIsSingleJsonEnvelope()
+    {
+        var fixture = NewRenpyFixture();
+
+        var (exit, stdout, _) = await RunForgeAsync(
+            "auto", "--game", fixture.GameDirectory, "--workspace", fixture.Workspace, "--dry-run", "--json");
+
+        Assert.Equal(0, exit);
+        var json = ParseSingleJsonLine(stdout);
+        Assert.True(json.GetProperty("ok").GetBoolean());
+        Assert.Equal("auto", json.GetProperty("command").GetString());
+        var data = json.GetProperty("data");
+        Assert.Equal(13, data.GetProperty("stages").GetArrayLength());
+        Assert.Equal("dry_run_completed", data.GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task Auto_Cancelled_Returns130AndMarksState()
+    {
+        var fixture = NewRenpyFixture();
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        var (exit, _, _) = await RunForgeAsync(
+            cts.Token,
+            "auto", "--game", fixture.GameDirectory, "--workspace", fixture.Workspace);
+
+        Assert.Equal(130, exit);
+        var statePath = Path.Combine(fixture.Workspace, "games", fixture.Slug, "auto", "state.json");
+        using var state = JsonDocument.Parse(File.ReadAllText(statePath));
+        Assert.Equal("cancelled", state.RootElement.GetProperty("status").GetString());
+    }
+
+    // ---------- helpers ----------
+
+    private async Task<(int Exit, string Stdout, string Stderr)> RunForgeAsync(params string[] args)
+        => await RunForgeAsync(CancellationToken.None, args);
+
+    private static async Task<(int Exit, string Stdout, string Stderr)> RunForgeAsync(
+        CancellationToken cancellationToken,
+        params string[] args)
+    {
+        var stdout = new StringWriter();
+        var stderr = new StringWriter();
+        var exit = await CliApplication.RunAsync(args, stdout, stderr, cancellationToken);
+        return (exit, stdout.ToString(), stderr.ToString());
+    }
+
+    private static JsonElement ParseSingleJsonLine(string stdout)
+    {
+        var lines = stdout.Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        Assert.Single(lines);
+        using var document = JsonDocument.Parse(lines[0]);
+        return document.RootElement.Clone();
+    }
+
+    private static string StageStatus(JsonElement state, string stage)
+        => state.GetProperty("stages").EnumerateArray()
+            .First(s => s.GetProperty("stage").GetString() == stage)
+            .GetProperty("status")
+            .GetString()!;
+
+    private static string[] SnapshotFiles(string directory)
+        => Directory.Exists(directory)
+            ? Directory.GetFiles(directory, "*", SearchOption.AllDirectories)
+                .Select(path => Path.GetRelativePath(directory, path))
+                .OrderBy(path => path, StringComparer.Ordinal)
+                .ToArray()
+            : Array.Empty<string>();
+
+    private string NewTempRoot()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "forge-auto-cli-tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        _roots.Add(root);
+        return root;
+    }
+
+    private RenpyTestFixture NewRenpyFixture()
+    {
+        var root = NewTempRoot();
+        var fixture = new RenpyTestFixture(root);
+        fixture.Create();
+        return fixture;
+    }
+
+    public void Dispose()
+    {
+        foreach (var root in _roots)
+        {
+            try
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, recursive: true);
+                }
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
+    }
+
+    /// <summary>合成 Ren'Py 安装目录（与 Forge.Adapters.Renpy.Tests 的夹具同构，不依赖真实游戏）。</summary>
+    private sealed class RenpyTestFixture
+    {
+        private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
+
+        public RenpyTestFixture(string root)
+        {
+            Root = root;
+            GameDirectory = Path.Combine(root, "installed", "SyntheticGal");
+            Workspace = Path.Combine(root, "workspace");
+        }
+
+        public string Root { get; }
+
+        public string GameDirectory { get; }
+
+        public string Workspace { get; }
+
+        public string Slug => "syntheticgal";
+
+        public void Create()
+        {
+            Directory.CreateDirectory(Path.Combine(GameDirectory, "renpy"));
+            Directory.CreateDirectory(Path.Combine(GameDirectory, "game"));
+            Directory.CreateDirectory(Path.Combine(GameDirectory, "lib", "windows-i686"));
+            Directory.CreateDirectory(Workspace);
+
+            Write(Path.Combine(GameDirectory, "SyntheticGal.exe"), string.Empty);
+            Write(Path.Combine(GameDirectory, "renpy", "vc_version.py"), "vc_version = 2187\n");
+            Write(Path.Combine(GameDirectory, "renpy", "__init__.py"),
+                """
+                from renpy.vc_version import vc_version
+
+                version_tuple = (6, 99, 12, 4, vc_version)
+                version_name = "We get the job done."
+
+                def version_only():
+                    return ".".join(str(i) for i in version_tuple[:4])
+
+                version = "Ren'Py " + version_only()
+                """);
+            Write(Path.Combine(GameDirectory, "lib", "windows-i686", "pythonw.exe"), string.Empty);
+            Write(Path.Combine(GameDirectory, "renpy", "ast.py"),
+                """
+                class Say:
+                    def execute(self):
+                        if renpy.config.say_menu_text_filter:
+                            filtered = renpy.config.say_menu_text_filter(text)
+                        return filtered
+                """);
+            Write(Path.Combine(GameDirectory, "renpy", "config.py"),
+                "say_menu_text_filter = None\ntts_function = None\nperiodic_callbacks = []\n");
+            Write(Path.Combine(GameDirectory, "renpy", "display", "focus.py"), "focus_list = []\n");
+            Write(Path.Combine(GameDirectory, "game", "script.rpy"),
+                "label start:\n    \"synthetic line\"\n    return\n");
+
+            var bytes = new byte[4096];
+            var header = Encoding.ASCII.GetBytes("RPA-3.0 0000000000000000 00000000\n");
+            header.CopyTo(bytes, 0);
+            File.WriteAllBytes(Path.Combine(GameDirectory, "game", "archive.rpa"), bytes);
+        }
+
+        private static void Write(string path, string text)
+        {
+            var directory = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            File.WriteAllText(path, text.Replace("\r\n", "\n", StringComparison.Ordinal), Utf8NoBom);
+        }
+    }
+}

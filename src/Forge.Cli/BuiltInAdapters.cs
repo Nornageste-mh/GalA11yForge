@@ -3,6 +3,7 @@ using GalA11yForge.Adapters.Renpy;
 using GalA11yForge.Adapters.UnityMono;
 using GalA11yForge.Build;
 using GalA11yForge.Core.Abstractions;
+using GalA11yForge.Core.Auto;
 using GalA11yForge.Core.Workspaces;
 using GalA11yForge.Detection.RpgMaker;
 using GalA11yForge.Detection.Tyrano;
@@ -44,6 +45,18 @@ internal sealed class BuiltInAdapter
     /// 为 true 时 CLI 在 build 前做前置检查，缺失返回 E_DEPENDENCY_MISSING 并给出可执行指引。
     /// </summary>
     public bool RequiresIl2CppInterop { get; init; }
+
+    /// <summary>生成器需要随包/上层的 Framework（语音平台代码）。</summary>
+    public bool RequiresFramework { get; init; }
+
+    /// <summary>纯 JS 插件/注入：没有 dotnet 构建步骤。</summary>
+    public bool SkipsBuild { get; init; }
+
+    /// <summary>该引擎路线当前的证据等级（决定一键流水线是否强制人工验收）。</summary>
+    public EngineEvidenceLevel Evidence { get; init; } = EngineEvidenceLevel.Unknown;
+
+    /// <summary>已知限制，会原样进入能力评估与报告。</summary>
+    public List<string> KnownLimitations { get; init; } = new();
 }
 
 internal static class BuiltInAdapters
@@ -78,6 +91,12 @@ internal static class BuiltInAdapters
                 Analyzer = unityMono,
                 Planner = unityMono,
                 Generator = unityMono,
+                RequiresFramework = true,
+                Evidence = EngineEvidenceLevel.RealGameVerified,
+                KnownLimitations =
+                {
+                    "真实游戏验证集中在少量样本（五天一夜/妹控计划等）；不同文本管线仍可能只覆盖部分界面。",
+                },
             },
             [Il2CppAdapter.EngineId] = new BuiltInAdapter
             {
@@ -87,7 +106,14 @@ internal static class BuiltInAdapters
                 Analyzer = il2cpp,
                 Planner = il2cpp,
                 Generator = il2cpp,
+                RequiresFramework = true,
                 RequiresIl2CppInterop = true,
+                Evidence = EngineEvidenceLevel.RealGamePartial,
+                KnownLimitations =
+                {
+                    "需要先用 BepInEx 6 启动一次游戏生成 interop；未在全部 IL2CPP 布局上验证。",
+                    "真机朗读只验证到少量行，未逐条比对台词。",
+                },
                 DeployerFactory = (workspace, deploymentOptions) => new Il2CppPluginDeployer(workspace, deploymentOptions),
             },
             [RenpyAdapter.EngineId] = new BuiltInAdapter
@@ -99,6 +125,13 @@ internal static class BuiltInAdapters
                 Planner = renpy,
                 Generator = renpy,
                 Verifier = renpy,
+                SkipsBuild = true,
+                Evidence = EngineEvidenceLevel.RealGamePartial,
+                KnownLimitations =
+                {
+                    "覆盖层安装与回滚已在真实副本验证，但未完成人耳验收。",
+                    "Ren'Py 版本跨度大，旧版（6.x）与新版本事件路径可能不同。",
+                },
             },
             [RpgMakerHookCatalog.MvEngine] = new BuiltInAdapter
             {
@@ -108,6 +141,12 @@ internal static class BuiltInAdapters
                 Analyzer = rpgMaker,
                 Planner = rpgMaker,
                 Generator = rpgMaker,
+                SkipsBuild = true,
+                Evidence = EngineEvidenceLevel.SyntheticOnly,
+                KnownLimitations =
+                {
+                    "RPG Maker 只有合成夹具证据，未在真实游戏 + NVDA 上验证 aria-live 朗读。",
+                },
             },
             [RpgMakerHookCatalog.MzEngine] = new BuiltInAdapter
             {
@@ -117,6 +156,12 @@ internal static class BuiltInAdapters
                 Analyzer = rpgMaker,
                 Planner = rpgMaker,
                 Generator = rpgMaker,
+                SkipsBuild = true,
+                Evidence = EngineEvidenceLevel.SyntheticOnly,
+                KnownLimitations =
+                {
+                    "RPG Maker 只有合成夹具证据，未在真实游戏 + NVDA 上验证 aria-live 朗读。",
+                },
             },
             [RpgMakerHookCatalog.ConflictEngine] = new BuiltInAdapter
             {
@@ -126,6 +171,12 @@ internal static class BuiltInAdapters
                 Analyzer = rpgMakerConflict,
                 Planner = rpgMakerConflict,
                 Generator = rpgMakerConflict,
+                SkipsBuild = true,
+                Evidence = EngineEvidenceLevel.SyntheticOnly,
+                KnownLimitations =
+                {
+                    "MV/MZ 指纹冲突：必须先确认具体版本才可继续，当前不会自动猜测。",
+                },
             },
             [TyranoHookCatalog.EngineId] = new BuiltInAdapter
             {
@@ -135,6 +186,12 @@ internal static class BuiltInAdapters
                 Analyzer = tyrano,
                 Planner = tyrano,
                 Generator = tyrano,
+                SkipsBuild = true,
+                Evidence = EngineEvidenceLevel.SyntheticOnly,
+                KnownLimitations =
+                {
+                    "TyranoScript 只有合成夹具证据，未在 NW.js/浏览器 + NVDA 上验证 aria-live。",
+                },
             },
         };
 

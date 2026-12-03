@@ -60,6 +60,7 @@ public enum CliCommand
     Diagnose,
     Tools,
     Serve,
+    Auto,
     Help,
     Version,
 }
@@ -158,6 +159,18 @@ public sealed class CliOptions
 
     /// <summary>clarify --interactive：在终端里逐题询问（可跳过）。</summary>
     public bool Interactive { get; init; }
+
+    /// <summary>auto --resume：从 games/&lt;slug&gt;/auto/state.json 的断点继续。</summary>
+    public bool Resume { get; init; }
+
+    /// <summary>auto --confirm：安装前必须显式确认；未同时给 --yes 时停在等待人工。</summary>
+    public bool Confirm { get; init; }
+
+    /// <summary>auto --launch：验证阶段自动启动游戏并等待语音日志（试验性）。</summary>
+    public bool Launch { get; init; }
+
+    /// <summary>auto --no-rollback：失败后不自动回滚（默认自动回滚）。</summary>
+    public bool NoRollback { get; init; }
 }
 
 public sealed class CliParseResult
