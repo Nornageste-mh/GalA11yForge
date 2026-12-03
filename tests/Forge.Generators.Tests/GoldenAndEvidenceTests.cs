@@ -1,3 +1,4 @@
+using GalA11yForge.Core;
 using GalA11yForge.Core.Models;
 using GalA11yForge.Generators;
 
@@ -52,6 +53,6 @@ public sealed class GoldenAndEvidenceTests : GeneratorTestBase
         Assert.True(result.Ok, result.Error?.Message);
 
         var plugin = ReadText(Path.Combine(OutDir, "Plugin.cs"));
-        Assert.Contains("internal const string Version = \"0.2.89.0\";", plugin, StringComparison.Ordinal);
+        Assert.Contains($"internal const string Version = \"{ForgeInfo.Version}\";", plugin, StringComparison.Ordinal);
     }
 }

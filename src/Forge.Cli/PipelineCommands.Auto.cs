@@ -711,6 +711,11 @@ internal static partial class PipelineCommands
 
                 var manifestPath = InstallManifestStore.DefaultPath(_resolved.Workspace, _resolved.Slug);
                 AlreadyInstalled = IsPatchInstalled(_resolved, manifestPath);
+                if (!AlreadyInstalled && (IsRpgMaker(_resolved) || IsTyrano(_resolved)))
+                {
+                    // RPG Maker / Tyrano 的账本在游戏目录 .gala11y/，不在工作区 05-deploy。
+                    AlreadyInstalled = File.Exists(RpgMakerManifestPath());
+                }
 
                 var loader = LoaderCompatProbe.Probe(_resolved.GameDirectory);
                 if (loader.Verdict == LoaderCompatProbe.VerdictUnsupported)
@@ -980,6 +985,15 @@ internal static partial class PipelineCommands
             }
 
             var report = verify.Value;
+            if (_options.LaunchGame)
+            {
+                var improved = await TryLaunchAndReVerifyAsync(report, cancellationToken).ConfigureAwait(false);
+                if (improved is not null)
+                {
+                    report = improved;
+                }
+            }
+
             var writer = new VerifyReportWriter(_resolved.GameDirectory);
             var write = await writer.WriteAsync(
                 report,
@@ -988,15 +1002,6 @@ internal static partial class PipelineCommands
             if (write.Ok && write.Value is not null)
             {
                 await _stdout.WriteLineAsync($"  验证报告：{write.Value.MarkdownPath}").ConfigureAwait(false);
-            }
-
-            if (_options.LaunchGame)
-            {
-                var improved = await TryLaunchAndReVerifyAsync(report, cancellationToken).ConfigureAwait(false);
-                if (improved is not null)
-                {
-                    report = improved;
-                }
             }
 
             return report;
