@@ -9,6 +9,7 @@ using GalA11yForge.Core.Models;
 using GalA11yForge.Core.Results;
 using GalA11yForge.Core.Serialization;
 using GalA11yForge.Core.Tools;
+using GalA11yForge.Core.Transactions;
 using GalA11yForge.Core.Workspaces;
 using GalA11yForge.Detection.RpgMaker;
 using GalA11yForge.Detection.Tyrano;
@@ -79,6 +80,32 @@ internal static partial class PipelineCommands
         }
     }
 
+    /// <summary>安装/回滚入口的公共前置：如果上次安装被中断，先用 WAL 事务恢复，绝不叠加写入。</summary>
+    private static bool TryRecoverOpenInstallTransactions(Resolved resolved, TextWriter stdout, TextWriter stderr)
+    {
+        var open = InstallTransaction.FindOpenForGame(resolved.Workspace, resolved.GameDirectory);
+        if (open.Count == 0)
+        {
+            return true;
+        }
+
+        var recovered = InstallTransactionRecovery.RecoverForGame(resolved.Workspace, resolved.GameDirectory);
+        if (!recovered.Ok || recovered.Value is null)
+        {
+            stderr.WriteLine($"[错误] 上次未完成安装事务恢复失败：{recovered.Error?.Message}");
+            return false;
+        }
+
+        foreach (var report in recovered.Value)
+        {
+            stdout.WriteLine(
+                $"[恢复] 检测到上次未完成安装事务 {report.TransactionId}：还原 {report.RestoredCount}、"
+                + $"删除 {report.DeletedCount}、冲突 {report.ConflictCount}。");
+        }
+
+        return !recovered.Value.Any(report => report.ConflictCount > 0);
+    }
+
     private static async Task<int> RunAutoCoreAsync(
         CliOptions options,
         TextWriter humanOut,
@@ -99,7 +126,13 @@ internal static partial class PipelineCommands
         var resolved = Resolve(options);
         var workspace = resolved.Workspace;
         var autoDirectory = Path.Combine(workspace.GameRoot(resolved.Slug), "auto");
-        var store = new FileAutoRunStore(autoDirectory);
+        using var store = new FileAutoRunStore(autoDirectory);
+        var runLock = store.TryAcquireRunLock();
+        if (!runLock.Ok)
+        {
+            throw new CliFailure(runLock.Error!);
+        }
+
         var now = DateTimeOffset.UtcNow;
 
         var pipelineOptions = BuildAutoOptions(options, resolved);
@@ -113,6 +146,28 @@ internal static partial class PipelineCommands
                     ForgeErrorCodes.ArgumentInvalid,
                     $"没有可恢复的一键运行：{store.StatePath}",
                     "先运行一次 forge auto --game <游戏目录>；或用新的运行而不是 --resume。"));
+            }
+
+            // 恢复必须仍是同一游戏、同一模式：跨游戏 resume 会拿旧账本回滚错游戏；
+            // dry-run 与真实运行混用会把“跳过的写盘阶段”当成已完成。
+            var sameGame = string.Equals(
+                Path.TrimEndingDirectorySeparator(Path.GetFullPath(loaded.GamePath)),
+                Path.TrimEndingDirectorySeparator(Path.GetFullPath(resolved.GameDirectory)),
+                StringComparison.OrdinalIgnoreCase);
+            if (!sameGame)
+            {
+                throw new CliFailure(ForgeError.Create(
+                    ForgeErrorCodes.ArgumentInvalid,
+                    $"续跑的游戏与上次不一致：上次 {loaded.GamePath}，本次 {resolved.GameDirectory}。",
+                    "用与上次相同的 --game 续跑；或不用 --resume 开始新运行。"));
+            }
+
+            if (loaded.DryRun != options.DryRun)
+            {
+                throw new CliFailure(ForgeError.Create(
+                    ForgeErrorCodes.ArgumentInvalid,
+                    $"续跑模式与上次不一致：上次{(loaded.DryRun ? "是" : "不是")} dry-run，本次{(options.DryRun ? "是" : "不是")}。",
+                    "用与上次相同的 --dry-run 设置续跑；或不用 --resume 开始新的完整运行。"));
             }
 
             state = loaded;
@@ -143,7 +198,7 @@ internal static partial class PipelineCommands
             store.Save(state);
         }
 
-        state.DryRun = options.DryRun;
+        state.EventSequence = Math.Max(state.EventSequence, 0);
         pipelineOptions.Resume = options.Resume;
         var host = new AutoPipelineHost(resolved, options, pipelineOptions, store, state, humanOut, stderr);
         var runner = new AutoPipelineRunner(
@@ -196,7 +251,10 @@ internal static partial class PipelineCommands
 
             if (state.Status is AutoRunStatus.NeedsHuman or AutoRunStatus.Failed or AutoRunStatus.Cancelled)
             {
-                await humanOut.WriteLineAsync($"  继续：forge auto --game \"{state.GamePath}\" --resume").ConfigureAwait(false);
+                // 确认门仍是阻断项时，续跑必须显式带 --yes，否则会原地再停一次。
+                var needsYes = state.Todos.Any(t => t.Blocking && t.Id == "PF-01");
+                await humanOut.WriteLineAsync(
+                    $"  继续：forge auto --game \"{state.GamePath}\" --resume{(needsYes ? " --yes" : string.Empty)}").ConfigureAwait(false);
             }
         }
 
@@ -212,7 +270,16 @@ internal static partial class PipelineCommands
                 return;
             }
 
-            var directory = Path.Combine(store.DirectoryPath, "runs", previousRunId);
+            // runId 来自旧状态文件，必须消毒后再拼路径，避免恶意/损坏 runId 造成目录逃逸。
+            var safeRunId = new string(previousRunId
+                .Select(ch => char.IsLetterOrDigit(ch) || ch is '-' or '_' or '.' ? ch : '-')
+                .ToArray()).Trim('-', '.');
+            if (safeRunId.Length == 0)
+            {
+                safeRunId = "previous-run";
+            }
+
+            var directory = Path.Combine(store.DirectoryPath, "runs", safeRunId[..Math.Min(64, safeRunId.Length)]);
             Directory.CreateDirectory(directory);
             File.Move(store.EventsPath, Path.Combine(directory, "events.jsonl"), overwrite: true);
         }
@@ -525,11 +592,13 @@ internal static partial class PipelineCommands
         private Task<AutoStageResult> DependenciesAsync(AutoStageContext context, CancellationToken cancellationToken)
             => GuardAsync(async () =>
             {
+                // 断点续跑时 Bag 是空的：从 state 里回落上次的能力/策略结论，否则必报 E_INTERNAL 永久卡死。
+                Capability ??= _state.Capability;
                 if (_state.Strategy is null || Capability is null)
                 {
                     return AutoStageResult.Failed(ForgeError.Create(
                         ForgeErrorCodes.Internal,
-                        "依赖解析缺少策略或能力结果。",
+                        "依赖解析缺少策略或能力结果（state 里也没有可恢复的结论）。",
                         "这是流水线缺陷，请提交日志。"));
                 }
 
@@ -694,7 +763,11 @@ internal static partial class PipelineCommands
             => GuardAsync(async () =>
             {
                 var todos = new List<AutoTodo>();
-                if (_options.ConfirmBeforeInstall && !_options.Yes)
+                // --confirm 必须跨续跑保持：否则“第一次停住→按提示 --resume”就会绕过确认直接安装。
+                var confirmRequired = _options.ConfirmBeforeInstall
+                    || (_state.Options.TryGetValue("confirmBeforeInstall", out var persistedConfirm)
+                        && string.Equals(persistedConfirm, "true", StringComparison.OrdinalIgnoreCase));
+                if (confirmRequired && !_options.Yes)
                 {
                     return AutoStageResult.WaitingForHuman(
                         "安装前需要确认：已启用 --confirm。",
@@ -710,13 +783,52 @@ internal static partial class PipelineCommands
                         });
                 }
 
-                var manifestPath = InstallManifestStore.DefaultPath(_resolved.Workspace, _resolved.Slug);
-                AlreadyInstalled = IsPatchInstalled(_resolved, manifestPath);
-                if (!AlreadyInstalled && (IsRpgMaker(_resolved) || IsTyrano(_resolved)))
+                // 上次安装如果中断，先用 WAL 事务日志恢复/回滚，再判断“是否已安装”，绝不叠加写入。
+                var openTransactions = InstallTransaction.FindOpenForGame(_resolved.Workspace, _resolved.GameDirectory);
+                if (openTransactions.Count > 0)
                 {
-                    // RPG Maker / Tyrano 的账本在游戏目录 .gala11y/，不在工作区 05-deploy。
-                    AlreadyInstalled = File.Exists(RpgMakerManifestPath());
+                    var recovered = InstallTransactionRecovery.RecoverForGame(_resolved.Workspace, _resolved.GameDirectory);
+                    if (!recovered.Ok || recovered.Value is null)
+                    {
+                        return AutoStageResult.WaitingForHuman(
+                            "检测到上次未完成的安装事务，自动恢复失败；为避免损坏游戏，先停住。",
+                            new[]
+                            {
+                                AutoTodo.Create(
+                                    "PF-06",
+                                    "恢复上次未完成安装",
+                                    recovered.Error?.Message ?? "事务恢复失败。",
+                                    AutoTodoCategory.Install,
+                                    blocking: true,
+                                    suggestedCommand: $"forge verify --rollback --game \"{_resolved.GameDirectory}\""),
+                            });
+                    }
+
+                    foreach (var report in recovered.Value)
+                    {
+                        todos.Add(AutoTodo.Create(
+                            "PF-07",
+                            $"已恢复上次未完成安装事务 {report.TransactionId}",
+                            $"还原 {report.RestoredCount} 个、删除 {report.DeletedCount} 个；"
+                            + (report.ConflictCount == 0 ? "无冲突。" : $"冲突 {report.ConflictCount} 个，见恢复报告。"),
+                            AutoTodoCategory.Install,
+                            blocking: report.ConflictCount > 0,
+                            suggestedAction: report.ReportPath));
+                    }
+
+                    if (recovered.Value.Any(report => report.ConflictCount > 0))
+                    {
+                        return AutoStageResult.WaitingForHuman(
+                            "上次安装事务恢复存在文件冲突（可能被用户改过），需要人工确认。",
+                            todos.Where(todo => todo.Blocking).ToList());
+                    }
+
+                    await _stdout.WriteLineAsync(
+                        $"[恢复] 已用事务日志恢复上次未完成安装（{recovered.Value.Count} 个事务）。").ConfigureAwait(false);
                 }
+
+                var manifestPath = InstallManifestStore.DefaultPath(_resolved.Workspace, _resolved.Slug);
+                AlreadyInstalled = ComputeAlreadyInstalled(manifestPath);
 
                 var loader = LoaderCompatProbe.Probe(_resolved.GameDirectory);
                 if (loader.Verdict == LoaderCompatProbe.VerdictUnsupported)
@@ -728,8 +840,9 @@ internal static partial class PipelineCommands
                 }
 
                 // Ren'Py 覆盖层：第三方旧补丁必须先行卸载，否则两套覆盖层共用 game/a11y_platform 会混装崩溃。
-                // 注意排除“本工具自己装的覆盖层”（账本仍在），否则第二次运行会把自己的补丁当旧补丁。
-                if (IsRenpy(_resolved) && !_options.Force && !AlreadyInstalled)
+                // 注意排除“本工具自己装的覆盖层”：账本存在时（即使文件不完整）不是旧补丁，
+                // 交给 Install 阶段的 PF-08 半装流程处理，避免误让用户删掉自己的安装。
+                if (IsRenpy(_resolved) && !_options.Force && !AlreadyInstalled && ExistingManifestPath() is null)
                 {
                     var legacy = FindLegacyRenpyOverlay(_resolved.GameDirectory);
                     if (legacy is not null)
@@ -781,6 +894,40 @@ internal static partial class PipelineCommands
                         });
                 }
 
+                if (!_options.DryRun)
+                {
+                    if (!TryProbeWorkspaceWritable())
+                    {
+                        return AutoStageResult.WaitingForHuman(
+                            "工作区不可写：无法保存安装事务日志与备份，安装前先停住。",
+                            new[]
+                            {
+                                AutoTodo.Create(
+                                    "PF-09",
+                                    "修复工作区权限/磁盘",
+                                    $"工作区：{_resolved.Workspace.RootPath}",
+                                    AutoTodoCategory.Environment,
+                                    blocking: true),
+                            });
+                    }
+
+                    var workspaceFree = TryGetFreeSpace(_resolved.Workspace.RootPath);
+                    if (workspaceFree is { } workspaceBytes && workspaceBytes < 100L * 1024 * 1024)
+                    {
+                        return AutoStageResult.WaitingForHuman(
+                            $"工作区所在磁盘剩余空间不足：{workspaceBytes / (1024 * 1024)} MB（事务备份至少建议 100 MB）。",
+                            new[]
+                            {
+                                AutoTodo.Create(
+                                    "PF-10",
+                                    "工作区磁盘空间不足",
+                                    "清理工作区/备份后 --resume；事务 WAL 需要保存安装前字节。",
+                                    AutoTodoCategory.Environment,
+                                    blocking: true),
+                            });
+                    }
+                }
+
                 if (AlreadyInstalled && !_options.Force)
                 {
                     todos.Add(AutoTodo.Create(
@@ -791,7 +938,11 @@ internal static partial class PipelineCommands
                         blocking: false));
                 }
 
-                TryEnsureBackupRoot();
+                if (!_options.DryRun)
+                {
+                    TryEnsureBackupRoot();
+                }
+
                 var result = AutoStageResult.Succeeded(AlreadyInstalled
                     ? "安装前检查通过；检测到已安装，本次不重复写入游戏目录。"
                     : "安装前检查通过：游戏未运行、空间充足、加载器兼容。");
@@ -801,6 +952,123 @@ internal static partial class PipelineCommands
                 await Task.CompletedTask.ConfigureAwait(false);
                 return result;
             });
+
+        /// <summary>
+        /// 严格判断“补丁是否完整安装”：账本存在、未回滚、每个文件在位且哈希一致。
+        /// 不能用“任一文件存在”判已装——半装/旧版本会被跳过安装，随后验证失败得很隐蔽。
+        /// </summary>
+        private bool ComputeAlreadyInstalled(string workspaceManifestPath)
+        {
+            try
+            {
+                if (IsRpgMaker(_resolved))
+                {
+                    var manifest = TryLoadRpgMakerManifest(RpgMakerDeployer.DefaultManifestPath(_resolved.GameDirectory));
+                    if (manifest is null || manifest.RolledBack || manifest.Files.Count == 0)
+                    {
+                        return false;
+                    }
+
+                    foreach (var file in manifest.Files)
+                    {
+                        if (!FileMatches(ResolveGamePath(_resolved.GameDirectory, file.RelativePath), file.Sha256After))
+                        {
+                            return false;
+                        }
+                    }
+
+                    return true;
+                }
+
+                if (IsTyrano(_resolved))
+                {
+                    var manifest = TryLoadTyranoManifest(TyranoDeployer.DefaultManifestPath(_resolved.GameDirectory));
+                    if (manifest is null || manifest.RolledBack)
+                    {
+                        return false;
+                    }
+
+                    if (!FileMatches(
+                            ResolveGamePath(_resolved.GameDirectory, TyranoDeployer.IndexHtmlRelativePath),
+                            manifest.IndexHtmlShaAfter))
+                    {
+                        return false;
+                    }
+
+                    foreach (var file in manifest.NewFiles)
+                    {
+                        if (!FileMatches(ResolveGamePath(_resolved.GameDirectory, file.RelativePath), file.Sha256))
+                        {
+                            return false;
+                        }
+                    }
+
+                    return manifest.NewFiles.Count > 0;
+                }
+
+                var loaded = InstallManifestStore.Load(_resolved.Workspace, workspaceManifestPath);
+                if (!loaded.Ok || loaded.Value is null)
+                {
+                    return false;
+                }
+
+                var installManifest = loaded.Value;
+                if (installManifest.RolledBack || installManifest.DryRun || installManifest.Files.Count == 0)
+                {
+                    return false;
+                }
+
+                foreach (var file in installManifest.Files)
+                {
+                    var target = ResolveGamePath(_resolved.GameDirectory, file.RelativePath);
+                    if (file.Action == DeployFileAction.Remove)
+                    {
+                        if (File.Exists(target) || Directory.Exists(target))
+                        {
+                            return false;
+                        }
+
+                        continue;
+                    }
+
+                    if (!FileMatches(target, file.Sha256After))
+                    {
+                        return false;
+                    }
+                }
+
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return false;
+            }
+        }
+
+        private bool TryProbeWorkspaceWritable()
+        {
+            try
+            {
+                var directory = Path.Combine(_store.DirectoryPath, "artifacts");
+                Directory.CreateDirectory(directory);
+                var probe = Path.Combine(directory, ".write-probe-" + Guid.NewGuid().ToString("N")[..8]);
+                using (File.Create(probe))
+                {
+                }
+
+                File.Delete(probe);
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return false;
+            }
+        }
+
+        private static bool FileMatches(string path, string? sha256)
+            => !string.IsNullOrWhiteSpace(sha256)
+               && File.Exists(path)
+               && string.Equals(FileHashes.Sha256File(path), sha256, StringComparison.OrdinalIgnoreCase);
 
         private Task<AutoStageResult> BackupAsync(AutoStageContext context, CancellationToken cancellationToken)
             => GuardAsync(async () =>
@@ -838,6 +1106,24 @@ internal static partial class PipelineCommands
                     Deployment = TryLoadDeployResult();
                     _state.InstallTransactionId = Deployment?.Manifest.DeploymentId;
                     return AutoStageResult.Skipped("补丁已安装：跳过重复写入，直接进入验证。", "already-installed");
+                }
+
+                // 账本在、但文件不完整/哈希不符：这是“半装”而不是“未装”。
+                // 直接让部署器重装会被它拒绝（已有账本），必须说清楚让人决定 --force 还是先回滚。
+                if (!AlreadyInstalled && !_options.Force && ExistingManifestPath() is { } existingManifest)
+                {
+                    return AutoStageResult.WaitingForHuman(
+                        "检测到已有安装账本，但补丁文件不完整或哈希不一致（半装/被改动）。",
+                        new[]
+                        {
+                            AutoTodo.Create(
+                                "PF-08",
+                                "处理不完整的安装",
+                                $"安装账本：{existingManifest}。建议先回滚再重装；确认要覆盖现有安装时加 --force。",
+                                AutoTodoCategory.Install,
+                                blocking: true,
+                                suggestedCommand: $"forge auto --game \"{_resolved.GameDirectory}\" --resume --force"),
+                        });
                 }
 
                 Plan ??= TryReadStage<PatchPlan>(_resolved, PipelineStage.Plan, "plan.json")
@@ -1017,7 +1303,17 @@ internal static partial class PipelineCommands
             }
 
             var speechLog = _options.SpeechLogPath ?? GuessSpeechLogPath();
-            var before = speechLog is not null && File.Exists(speechLog) ? new FileInfo(speechLog).Length : 0;
+            if (speechLog is null)
+            {
+                await _stderr.WriteLineAsync(
+                    "[注意] --launch 没有可用的语音日志路径：无法自动确认是否朗读；保持离线验证结论。"
+                    + "请用 --speech-log 指定日志，或人工听测。").ConfigureAwait(false);
+                return null;
+            }
+
+            var before = File.Exists(speechLog) ? new FileInfo(speechLog).Length : 0;
+            var observed = false;
+            var exitedEarly = false;
             try
             {
                 await _stdout.WriteLineAsync($"[运行期] 启动游戏等待语音证据（最多 45 秒）：{exe}").ConfigureAwait(false);
@@ -1031,18 +1327,34 @@ internal static partial class PipelineCommands
                 while (DateTime.UtcNow < deadline)
                 {
                     await Task.Delay(TimeSpan.FromSeconds(3), cancellationToken).ConfigureAwait(false);
-                    if (speechLog is not null && File.Exists(speechLog) && new FileInfo(speechLog).Length > before)
+                    if (File.Exists(speechLog) && new FileInfo(speechLog).Length > before)
                     {
+                        observed = true;
+                        break;
+                    }
+
+                    if (process is { HasExited: true })
+                    {
+                        exitedEarly = true;
                         break;
                     }
                 }
-
-                await _stdout.WriteLineAsync("  已观察到语音日志变化，重新执行离线验证。").ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
             {
                 await _stderr.WriteLineAsync($"[警告] 自动启动游戏失败：{ex.Message}；保持离线验证结论。").ConfigureAwait(false);
                 return null;
+            }
+
+            if (!observed)
+            {
+                await _stderr.WriteLineAsync(exitedEarly
+                    ? "  游戏启动后很快退出，未观察到语音日志增长；保持离线验证结论。"
+                    : "  等待超时，未观察到语音日志增长（游戏可能停在标题/未进入剧情）；保持离线验证结论。").ConfigureAwait(false);
+            }
+            else
+            {
+                await _stdout.WriteLineAsync("  已观察到语音日志变化，重新执行离线验证。").ConfigureAwait(false);
             }
 
             var manifestPath = InstallManifestStore.DefaultPath(_resolved.Workspace, _resolved.Slug);
@@ -1142,16 +1454,22 @@ internal static partial class PipelineCommands
         /// <summary>安装后失败时按账本回滚（复用 verify --rollback 的实现路径）。</summary>
         public async Task<AutoStageResult> RollbackAsync(AutoStageContext context, CancellationToken cancellationToken)
         {
-            var manifestPath = InstallManifestStore.DefaultPath(_resolved.Workspace, _resolved.Slug);
+            // 每个部署器的账本位置不同：Unity/Ren'Py 在工作区，RPG Maker/Tyrano 在游戏目录 .gala11y/。
+            var manifestPath = IsRpgMaker(_resolved)
+                ? RpgMakerDeployer.DefaultManifestPath(_resolved.GameDirectory)
+                : IsTyrano(_resolved)
+                    ? TyranoDeployer.DefaultManifestPath(_resolved.GameDirectory)
+                    : InstallManifestStore.DefaultPath(_resolved.Workspace, _resolved.Slug);
             if (!File.Exists(manifestPath))
             {
                 return AutoStageResult.Failed(ForgeError.Create(
                     ForgeErrorCodes.ArtifactMissing,
                     "找不到安装账本，无法自动回滚。",
-                    "按 workspace/backup/ 手工恢复。"));
+                    "若安装曾被中断，运行 forge auto 时会先用事务日志恢复；或按 workspace/backup/ 手工恢复。"));
             }
 
-            var rollbackOptions = new RollbackOptions { Force = true };
+            // 默认不用 Force：部署器会拒绝覆盖“安装后被用户改过”的文件；只有显式 --force 才强制。
+            var rollbackOptions = new RollbackOptions { Force = _options.Force };
             var deploymentOptions = new DeploymentOptions
             {
                 BepInExPackagePath = _cli.BepInExPath,
@@ -1166,17 +1484,21 @@ internal static partial class PipelineCommands
             GalA11yForge.Core.Results.ForgeResult<RollbackReport> rolled;
             try
             {
-                rolled = IsRenpy(_resolved)
-                    ? await new OverlayDeployer(_resolved.Workspace)
-                        .RollbackFromFileAsync(_resolved.Context, manifestPath, rollbackOptions, cancellationToken)
-                        .ConfigureAwait(false)
-                    : IsUnityIl2Cpp(_resolved)
-                        ? await new Il2CppPluginDeployer(_resolved.Workspace, deploymentOptions)
-                            .RollbackFromFileAsync(_resolved.Context, manifestPath, rollbackOptions, cancellationToken)
-                            .ConfigureAwait(false)
-                        : await new PluginDeployer(_resolved.Workspace, deploymentOptions)
-                            .RollbackFromFileAsync(_resolved.Context, manifestPath, rollbackOptions, cancellationToken)
-                            .ConfigureAwait(false);
+                rolled = IsRpgMaker(_resolved)
+                    ? new RpgMakerDeployer().RollbackFromFile(_resolved.Context, manifestPath, rollbackOptions)
+                    : IsTyrano(_resolved)
+                        ? TyranoDeployer.RollbackFromFile(_resolved.Context, manifestPath, rollbackOptions)
+                        : IsRenpy(_resolved)
+                            ? await new OverlayDeployer(_resolved.Workspace)
+                                .RollbackFromFileAsync(_resolved.Context, manifestPath, rollbackOptions, cancellationToken)
+                                .ConfigureAwait(false)
+                            : IsUnityIl2Cpp(_resolved)
+                                ? await new Il2CppPluginDeployer(_resolved.Workspace, deploymentOptions)
+                                    .RollbackFromFileAsync(_resolved.Context, manifestPath, rollbackOptions, cancellationToken)
+                                    .ConfigureAwait(false)
+                                : await new PluginDeployer(_resolved.Workspace, deploymentOptions)
+                                    .RollbackFromFileAsync(_resolved.Context, manifestPath, rollbackOptions, cancellationToken)
+                                    .ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -1189,13 +1511,21 @@ internal static partial class PipelineCommands
             if (!rolled.Ok || rolled.Value is null)
             {
                 return AutoStageResult.Failed(rolled.Error ?? ForgeError.Create(
-                    ForgeErrorCodes.Partial,
-                    "回滚失败但没有错误信息。",
-                    "按 workspace/backup/ 手工恢复。"));
+                    ForgeErrorCodes.RollbackConflict,
+                    "回滚失败：可能存在安装后被用户修改的文件。",
+                    "确认要覆盖这些改动时加 --force 重新运行；否则按备份人工核对。"));
             }
 
             var report = rolled.Value;
             WriteStage(_resolved, PipelineStage.Verify, "rollback.json", report, _options.DryRun);
+            if (!report.Ok || report.HashMismatches.Count > 0 || report.Errors.Count > 0)
+            {
+                return AutoStageResult.Failed(ForgeError.Create(
+                    ForgeErrorCodes.RollbackConflict,
+                    $"回滚不完整：哈希不一致 {report.HashMismatches.Count}，错误 {report.Errors.Count}。",
+                    "按 workspace/backup/ 与事务备份人工核对；不要启动游戏。"));
+            }
+
             return AutoStageResult.Succeeded(
                 $"已回滚：还原 {report.RestoredFiles.Count} / 删除 {report.DeletedFiles.Count}，哈希不一致 {report.HashMismatches.Count}。");
         }
@@ -1459,6 +1789,17 @@ internal static partial class PipelineCommands
 
         private string RpgMakerManifestPath()
             => Path.Combine(_resolved.GameDirectory, ".gala11y", "install-manifest.json");
+
+        /// <summary>当前引擎已有账本的路径（不存在则 null）。</summary>
+        private string? ExistingManifestPath()
+        {
+            var path = IsRpgMaker(_resolved)
+                ? RpgMakerDeployer.DefaultManifestPath(_resolved.GameDirectory)
+                : IsTyrano(_resolved)
+                    ? TyranoDeployer.DefaultManifestPath(_resolved.GameDirectory)
+                    : InstallManifestStore.DefaultPath(_resolved.Workspace, _resolved.Slug);
+            return File.Exists(path) ? path : null;
+        }
 
         private string? GuessSpeechLogPath()
         {

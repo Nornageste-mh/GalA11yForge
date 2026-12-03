@@ -95,6 +95,140 @@ public sealed class AutoCommandTests : IDisposable
     }
 
     [Fact]
+    public async Task Auto_ResumeAfterDryRun_RejectsModeMismatch()
+    {
+        var fixture = NewRenpyFixture();
+        var dry = await RunForgeAsync("auto", "--game", fixture.GameDirectory, "--workspace", fixture.Workspace, "--dry-run", "--json");
+        Assert.Equal(0, dry.Exit);
+
+        var (exit, stdout, _) = await RunForgeAsync(
+            "auto", "--game", fixture.GameDirectory, "--workspace", fixture.Workspace, "--resume", "--json");
+
+        Assert.Equal(2, exit);
+        var json = ParseSingleJsonLine(stdout);
+        Assert.Contains("模式", json.GetProperty("message").GetString());
+    }
+
+    [Fact]
+    public async Task Auto_ResumeWithDifferentGame_IsRejected()
+    {
+        var fixture = NewRenpyFixture();
+        Assert.Equal(0, (await RunForgeAsync(
+            "auto", "--game", fixture.GameDirectory, "--workspace", fixture.Workspace, "--dry-run")).Exit);
+
+        var statePath = Path.Combine(fixture.Workspace, "games", fixture.Slug, "auto", "state.json");
+        var state = File.ReadAllText(statePath);
+        state = state.Replace(fixture.GameDirectory.Replace("\\", "\\\\", StringComparison.Ordinal), "D:\\\\games\\\\other", StringComparison.Ordinal);
+        File.WriteAllText(statePath, state);
+
+        var (exit, stdout, _) = await RunForgeAsync(
+            "auto", "--game", fixture.GameDirectory, "--workspace", fixture.Workspace, "--resume", "--json");
+
+        Assert.Equal(2, exit);
+        Assert.Contains("游戏与上次不一致", ParseSingleJsonLine(stdout).GetProperty("message").GetString());
+    }
+
+    [Fact]
+    public async Task Auto_ConfirmGate_ResumeWithoutYes_StillStops()
+    {
+        var fixture = NewRenpyFixture();
+        var first = await RunForgeAsync(
+            "auto", "--game", fixture.GameDirectory, "--workspace", fixture.Workspace, "--confirm");
+        Assert.Equal(3, first.Exit);
+
+        var second = await RunForgeAsync(
+            "auto", "--game", fixture.GameDirectory, "--workspace", fixture.Workspace, "--resume");
+        Assert.Equal(3, second.Exit);
+        Assert.False(Directory.Exists(Path.Combine(fixture.GameDirectory, "game", "a11y_platform")));
+
+        var third = await RunForgeAsync(
+            "auto", "--game", fixture.GameDirectory, "--workspace", fixture.Workspace, "--resume", "--yes");
+        Assert.True(third.Exit is 0 or 5, $"exit={third.Exit}; stderr={third.Stderr}");
+    }
+
+    [Fact]
+    public async Task Auto_DependencyFailure_ThenResumeContinues()
+    {
+        var fixture = NewRenpyFixture();
+        var exe = Path.Combine(fixture.GameDirectory, "SyntheticGal.exe");
+        File.Delete(exe);
+
+        var failed = await RunForgeAsync("auto", "--game", fixture.GameDirectory, "--workspace", fixture.Workspace);
+        Assert.Equal(3, failed.Exit); // 依赖阶段 WaitingForHuman
+
+        File.WriteAllText(exe, string.Empty);
+        var resumed = await RunForgeAsync(
+            "auto", "--game", fixture.GameDirectory, "--workspace", fixture.Workspace, "--resume");
+
+        Assert.True(resumed.Exit is 0 or 5, $"exit={resumed.Exit}; stdout={resumed.Stdout}; stderr={resumed.Stderr}");
+    }
+
+    [Fact]
+    public async Task Auto_PartialInstall_StopsForHumanInsteadOfSkipping()
+    {
+        var fixture = NewRenpyFixture();
+        Assert.True((await RunForgeAsync(
+            "auto", "--game", fixture.GameDirectory, "--workspace", fixture.Workspace)).Exit is 0 or 5);
+
+        // 删除一个已安装的覆盖层文件 = 半装/被改动（只动补丁目录，不碰原游戏脚本）。
+        var overlayDir = Path.Combine(fixture.GameDirectory, "game", "a11y_platform");
+        Assert.True(Directory.Exists(overlayDir), "补丁覆盖层目录应已安装。");
+        var overlayFile = Directory.GetFiles(overlayDir, "*", SearchOption.AllDirectories).First();
+        File.Delete(overlayFile);
+
+        var (exit, stdout, _) = await RunForgeAsync(
+            "auto", "--game", fixture.GameDirectory, "--workspace", fixture.Workspace);
+
+        Assert.Equal(3, exit);
+        Assert.Contains("PF-08", stdout);
+        Assert.Contains("不完整", stdout);
+    }
+
+    [Fact]
+    public async Task Auto_RecoversInterruptedInstallTransactionBeforeReinstall()
+    {
+        var fixture = NewRenpyFixture();
+        var workspace = new GalA11yForge.Core.Workspaces.ForgeWorkspace(fixture.Workspace, fixture.GameDirectory);
+        workspace.EnsureCreated();
+        var relative = "game/txn-recovery-probe.rpy";
+        var bytes = "这是崩溃前写了一半的文件"u8.ToArray();
+        var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant();
+        var begin = GalA11yForge.Core.Transactions.InstallTransaction.Begin(
+            workspace,
+            fixture.GameDirectory,
+            "renpy",
+            "dep-interrupted",
+            null,
+            new[]
+            {
+                new GalA11yForge.Core.Transactions.InstallTransactionEntry
+                {
+                    RelativePath = relative,
+                    Action = GalA11yForge.Core.Models.DeployFileAction.Add,
+                    ExistedBefore = false,
+                    Sha256After = hash,
+                    SizeAfter = bytes.LongLength,
+                },
+            });
+        Assert.True(begin.Ok, begin.Error?.Message);
+        var handle = begin.Value!;
+        handle.BeforeWrite(relative);
+        var target = Path.Combine(fixture.GameDirectory, relative.Replace('/', Path.DirectorySeparatorChar));
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        File.WriteAllBytes(target, bytes);
+        handle.AfterWrite(relative, hash);
+        handle.Dispose();
+
+        var (exit, stdout, stderr) = await RunForgeAsync(
+            "auto", "--game", fixture.GameDirectory, "--workspace", fixture.Workspace);
+
+        Assert.True(exit is 0 or 5, $"exit={exit}; stdout={stdout}; stderr={stderr}");
+        Assert.False(File.Exists(target), "中断事务留下的新增文件应在预检时被恢复流程删除。");
+        Assert.Empty(GalA11yForge.Core.Transactions.InstallTransaction.FindOpenForGame(workspace, fixture.GameDirectory));
+        Assert.Contains("恢复", stdout);
+    }
+
+    [Fact]
     public async Task Auto_SecondRun_IsIdempotentAndSkipsReinstall()
     {
         var fixture = NewRenpyFixture();

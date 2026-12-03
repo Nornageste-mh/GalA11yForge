@@ -58,6 +58,8 @@ public sealed class MainFormA11yTests
             Assert.Contains("ButtonBuildReuse", names);
             Assert.Contains("ButtonDiagnose", names);
             Assert.Contains("ButtonOneClick", names);
+            Assert.Contains("ButtonAuto", names);
+            Assert.Contains("ButtonAutoResume", names);
 
             // 0.2.90 新增的「工具与 AI 接口」页控件：名字同样要稳定，UIA 脚本和验收清单都按这些名字找。
             Assert.Contains("ToolsOutputBox", names);

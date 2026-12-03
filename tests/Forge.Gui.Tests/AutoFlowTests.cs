@@ -195,6 +195,22 @@ public sealed class AutoFlowTests
     }
 
     [Fact]
+    public void Announcement_ResumeWithoutState_HintsAltWInsteadOfSilentError()
+    {
+        var outcome = ForgeRunOutcome.Completed(
+            2,
+            "forge auto --game D:\\G --resume --json",
+            "{\"ok\":false,\"command\":\"auto\",\"code\":\"E_ARG_INVALID\",\"message\":\"没有可恢复的一键运行\"}",
+            null,
+            TimeSpan.Zero);
+
+        var text = AutoFlow.Announcement(outcome);
+
+        Assert.Contains("按 Alt+W", text);
+        Assert.Contains("按 Alt+Z 续跑", text);
+    }
+
+    [Fact]
     public void Announcement_UsesWorkspaceAndSlugWhenReportPathMissing()
     {
         const string json = """

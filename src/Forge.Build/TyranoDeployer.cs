@@ -5,6 +5,7 @@ using GalA11yForge.Core;
 using GalA11yForge.Core.Models;
 using GalA11yForge.Core.Results;
 using GalA11yForge.Core.Serialization;
+using GalA11yForge.Core.Transactions;
 using GalA11yForge.Core.Workspaces;
 
 namespace GalA11yForge.Build;
@@ -20,6 +21,9 @@ public sealed class TyranoDeployOptions
 
     /// <summary>写入账本的插件版本；缺省用 ForgeInfo.Version。</summary>
     public string? PluginVersion { get; set; }
+
+    /// <summary>可选：每写成功一个文件时回调（测试注入崩溃；正常流程为 null）。</summary>
+    public IDeploymentObserver? Observer { get; set; }
 }
 
 /// <summary>账本里的新增文件条目。</summary>
@@ -158,6 +162,7 @@ public static class TyranoDeployer
     {
         options ??= new TyranoDeployOptions();
         var warnings = new List<string>();
+        InstallTransaction? transaction = null;
         try
         {
             var gameDirectory = EnsureGameDirectory(context.GameDirectory);
@@ -361,6 +366,46 @@ public static class TyranoDeployer
             string? archivedPluginFull = null;
             string? previousArchiveFull = null;
 
+            // 0.2.90 WAL：写游戏目录前先持久化计划与安装前字节；崩溃后不依赖账本也能还原。
+            var pluginShaBeforeCurrent = pluginExisted ? FileHashes.Sha256File(pluginFull) : null;
+            var transactionWorkspace = new ForgeWorkspace(context.WorkspaceRoot, gameDirectory);
+            var transactionResult = InstallTransactionBridge.Begin(
+                transactionWorkspace,
+                gameDirectory,
+                "tyranoscript",
+                deploymentId,
+                manifestFull,
+                new[]
+                {
+                    new InstallTransactionEntry
+                    {
+                        RelativePath = IndexHtmlRelativePath,
+                        Action = DeployFileAction.Replace,
+                        ExistedBefore = true,
+                        Sha256Before = shaBefore,
+                        Sha256After = shaAfter,
+                        SizeBefore = indexBytes.LongLength,
+                        SizeAfter = injectedBytes.LongLength,
+                    },
+                    new InstallTransactionEntry
+                    {
+                        RelativePath = PluginRelativePath,
+                        Action = pluginExisted ? DeployFileAction.Replace : DeployFileAction.Add,
+                        ExistedBefore = pluginExisted,
+                        Sha256Before = pluginShaBeforeCurrent,
+                        Sha256After = sourceSha,
+                        SizeBefore = pluginExisted ? new FileInfo(pluginFull).Length : 0,
+                        SizeAfter = sourceSize,
+                    },
+                },
+                null);
+            if (!transactionResult.Ok || transactionResult.Value is null)
+            {
+                return Failure<TyranoDeploymentOutcome>(transactionResult.Error!);
+            }
+
+            transaction = transactionResult.Value;
+
             try
             {
                 previousArchiveFull = ArchivePreviousManifest(manifestFull, warnings);
@@ -370,6 +415,7 @@ public static class TyranoDeployer
                     var backupResult = EnsureIndexBackup(backupFull, indexBytes, shaBefore, options.Force, warnings);
                     if (!backupResult.Ok)
                     {
+                        InstallTransactionBridge.MarkAfterRollback(transaction, true, "index.html 备份失败");
                         return Failure<TyranoDeploymentOutcome>(backupResult.Error!);
                     }
 
@@ -385,13 +431,19 @@ public static class TyranoDeployer
 
                 if (!pluginSame)
                 {
+                    transaction.BeforeWrite(PluginRelativePath);
                     WriteAtomic(pluginFull, File.ReadAllBytes(sourceFull));
+                    transaction.AfterWrite(PluginRelativePath, sourceSha);
+                    options.Observer?.OnFileWritten(PluginRelativePath, sourceSha, 1, 2);
                     pluginWritten = true;
                 }
 
                 if (!string.Equals(shaAfter, shaBefore, StringComparison.OrdinalIgnoreCase) || !File.Exists(indexFull))
                 {
+                    transaction.BeforeWrite(IndexHtmlRelativePath);
                     WriteAtomic(indexFull, injectedBytes);
+                    transaction.AfterWrite(IndexHtmlRelativePath, shaAfter);
+                    options.Observer?.OnFileWritten(IndexHtmlRelativePath, shaAfter, 2, 2);
                     indexWritten = true;
                 }
 
@@ -412,6 +464,7 @@ public static class TyranoDeployer
                     warnings.Add($"安装失败后还原旧账本失败：{restoreEx.Message}，原账本在 {previousArchiveFull}");
                 }
 
+                var warningsBeforeRestore = warnings.Count;
                 RestoreAfterFailedInstall(
                     indexFull,
                     backupFull,
@@ -422,10 +475,23 @@ public static class TyranoDeployer
                     backupCreated,
                     manifestWritten,
                     warnings);
+                InstallTransactionBridge.MarkAfterRollback(
+                    transaction,
+                    warnings.Count == warningsBeforeRestore,
+                    $"写入 TyranoScript 部署文件失败：{ex.Message}");
                 return Failure<TyranoDeploymentOutcome>(
                     ForgeErrorCodes.Io,
                     $"写入 TyranoScript 部署文件失败：{ex.Message}",
                     "已尽力还原 index.html 与插件；请检查目录权限后重试。");
+            }
+
+            var commitError = InstallTransactionBridge.Commit(
+                transaction,
+                manifestFull,
+                null);
+            if (commitError is not null)
+            {
+                return Failure<TyranoDeploymentOutcome>(commitError);
             }
 
             return ForgeResult<TyranoDeploymentOutcome>.Success(new TyranoDeploymentOutcome
@@ -440,14 +506,20 @@ public static class TyranoDeployer
         }
         catch (ForgePathException ex)
         {
+            transaction?.MarkNeedsManual("路径异常：" + ex.Error.Message);
             return Failure<TyranoDeploymentOutcome>(ex.Error);
         }
         catch (Exception ex) when (IsIo(ex))
         {
+            transaction?.MarkNeedsManual("部署异常：" + ex.Message);
             return Failure<TyranoDeploymentOutcome>(
                 ForgeErrorCodes.Io,
                 $"TyranoScript 部署失败：{ex.Message}",
                 "检查游戏目录权限与磁盘空间后重试。");
+        }
+        finally
+        {
+            transaction?.Dispose();
         }
     }
 

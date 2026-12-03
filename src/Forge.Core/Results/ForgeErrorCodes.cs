@@ -26,5 +26,11 @@ public static class ForgeErrorCodes
     /// <summary>--reuse 时 plan 指纹与生成工程记录的不一致（或旧工程没有指纹）。</summary>
     public const string GenerateStale = "E_GENERATE_STALE";
 
+    /// <summary>同一游戏存在未完成的安装事务（上次安装中断）：先恢复/回滚，禁止叠加写入。</summary>
+    public const string TransactionOpen = "E_TRANSACTION_OPEN";
+
+    /// <summary>回滚/恢复遇到冲突：目标文件在安装后被修改，拒绝覆盖。</summary>
+    public const string RollbackConflict = "E_ROLLBACK_CONFLICT";
+
     public const string Internal = "E_INTERNAL";
 }

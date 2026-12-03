@@ -1,4 +1,5 @@
 using System.Text.Json;
+using GalA11yForge.Core.Results;
 using GalA11yForge.Core.Serialization;
 
 namespace GalA11yForge.Core.Auto;
@@ -25,9 +26,10 @@ public interface IAutoRunStore
     void Archive(AutoRunState state);
 }
 
-public sealed class FileAutoRunStore : IAutoRunStore
+public sealed class FileAutoRunStore : IAutoRunStore, IDisposable
 {
     private readonly object _gate = new();
+    private FileStream? _runLock;
 
     public FileAutoRunStore(string directoryPath)
     {
@@ -40,6 +42,46 @@ public sealed class FileAutoRunStore : IAutoRunStore
     public string StatePath => Path.Combine(DirectoryPath, "state.json");
 
     public string EventsPath => Path.Combine(DirectoryPath, "events.jsonl");
+
+    public string LockPath => Path.Combine(DirectoryPath, ".run.lock");
+
+    /// <summary>
+    /// 进程级互斥：同一工作区的同一游戏同时只允许一个 auto。
+    /// 文件句柄随进程退出自动释放（崩溃也不会留下死锁），因此不需要陈旧锁清理。
+    /// </summary>
+    public ForgeResult<bool> TryAcquireRunLock()
+    {
+        if (_runLock is not null)
+        {
+            return ForgeResult<bool>.Success(true);
+        }
+
+        try
+        {
+            _runLock = new FileStream(LockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            return ForgeResult<bool>.Success(true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return ForgeResult<bool>.Failure(ForgeError.Create(
+                ForgeErrorCodes.Io,
+                $"另一个 forge auto 正在处理该游戏（运行锁被占用）：{ex.Message}",
+                "等它结束；如果确认没有其他进程，删除 auto/.run.lock 后重试。"));
+        }
+    }
+
+    public void Dispose()
+    {
+        var lockStream = _runLock;
+        _runLock = null;
+        try
+        {
+            lockStream?.Dispose();
+        }
+        catch (Exception ex) when (ex is IOException or ObjectDisposedException)
+        {
+        }
+    }
 
     /// <summary>最近一次 Load 的告警（state.json 损坏时不为 null，调用方应提示并允许新开跑）。</summary>
     public string? LastLoadWarning { get; private set; }

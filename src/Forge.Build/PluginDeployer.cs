@@ -673,6 +673,25 @@ public sealed class PluginDeployer : IDeployer
             return ForgeResult<DeploymentOutcome>.Failure(backupResult.Error!);
         }
 
+        // 0.2.90 WAL：写游戏目录之前先把“计划 + 安装前字节 + 哈希”持久化，
+        // 这样进程在任意写入点被杀，下次都能用事务日志还原，而不是靠“账本最后写”赌命。
+        var transactionResult = InstallTransactionBridge.Begin(
+            _workspace,
+            state.GameDirectory,
+            "unity_mono",
+            plan.DeploymentId,
+            plan.ManifestPath,
+            InstallTransactionBridge.Entries(plan.Operations),
+            _logger);
+        if (!transactionResult.Ok || transactionResult.Value is null)
+        {
+            return ForgeResult<DeploymentOutcome>.Failure(transactionResult.Error!);
+        }
+
+        using var transaction = transactionResult.Value;
+        var writeIndex = 0;
+        var writeTotal = plan.Operations.Count;
+
         var applied = new List<DeploymentOperation>();
         try
         {
@@ -702,6 +721,7 @@ public sealed class PluginDeployer : IDeployer
 
                 if (operation.Action == DeployFileAction.Remove)
                 {
+                    transaction.BeforeWrite(operation.RelativePath);
                     File.Delete(target);
                 }
                 else
@@ -713,6 +733,7 @@ public sealed class PluginDeployer : IDeployer
                         throw new InvalidOperationException($"待写入内容的哈希与计划不一致：{operation.RelativePath}");
                     }
 
+                    transaction.BeforeWrite(operation.RelativePath);
                     WriteAtomic(target, bytes);
                 }
 
@@ -721,6 +742,10 @@ public sealed class PluginDeployer : IDeployer
                 {
                     throw new InvalidOperationException($"写入后哈希校验失败：{operation.RelativePath}");
                 }
+
+                transaction.AfterWrite(operation.RelativePath, operation.Sha256After);
+                transaction.MarkVerified(operation.RelativePath);
+                _options.Observer?.OnFileWritten(operation.RelativePath, operation.Sha256After, ++writeIndex, writeTotal);
             }
 
             var verification = VerifyAll(state.GameDirectory, plan);
@@ -728,6 +753,8 @@ public sealed class PluginDeployer : IDeployer
             {
                 var verificationError = verification.Error!;
                 var rollback = AutoRollback(state, plan, applied);
+                InstallTransactionBridge.MarkAfterRollback(
+                    transaction, rollback.Count == 0, "部署后校验失败：" + verificationError.Message);
                 return rollback.Count == 0
                     ? Failure<DeploymentOutcome>(ForgeErrorCodes.ArtifactInvalid,
                         $"部署后校验失败：{verificationError.Message}",
@@ -773,6 +800,8 @@ public sealed class PluginDeployer : IDeployer
             {
                 var saveError = save.Error!;
                 var rollback = AutoRollback(state, plan, applied);
+                InstallTransactionBridge.MarkAfterRollback(
+                    transaction, rollback.Count == 0, "账本保存失败：" + saveError.Message);
                 return rollback.Count == 0
                     ? Failure<DeploymentOutcome>(ForgeErrorCodes.Io,
                         $"部署已写入，但账本保存失败：{saveError.Message}",
@@ -802,6 +831,8 @@ public sealed class PluginDeployer : IDeployer
                 {
                     var baselineError = baselineSave.Error!;
                     var rollback = AutoRollback(state, plan, applied);
+                    InstallTransactionBridge.MarkAfterRollback(
+                        transaction, rollback.Count == 0, "基线保存失败：" + baselineError.Message);
                     if (rollback.Count == 0)
                     {
                         if (!hadExistingManifest)
@@ -828,6 +859,12 @@ public sealed class PluginDeployer : IDeployer
 
             TryWriteBackupManifest(state.BackupDirectory, manifest, plan.Warnings);
 
+            var commitError = InstallTransactionBridge.Commit(transaction, savedManifestPath, null);
+            if (commitError is not null)
+            {
+                return ForgeResult<DeploymentOutcome>.Failure(commitError);
+            }
+
             _logger.Log(FlowLogLevel.Info, Stage, "部署完成并已写账本。", new Dictionary<string, string>
             {
                 ["deploymentId"] = plan.DeploymentId,
@@ -847,6 +884,7 @@ public sealed class PluginDeployer : IDeployer
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ForgePathException)
         {
             var rollback = AutoRollback(state, plan, applied);
+            InstallTransactionBridge.MarkAfterRollback(transaction, rollback.Count == 0, "部署异常回滚：" + ex.Message);
             if (rollback.Count == 0)
             {
                 return Failure<DeploymentOutcome>(ForgeErrorCodes.Io,
@@ -868,37 +906,47 @@ public sealed class PluginDeployer : IDeployer
 
     private ForgeResult<bool> PreflightGameState(string gameDirectory, DeploymentPlan plan)
     {
-        foreach (var operation in plan.Operations)
+        try
         {
-            var target = PathGuard.ResolveGameRelative(gameDirectory, operation.RelativePath);
-            if (Directory.Exists(target))
+            foreach (var operation in plan.Operations)
             {
-                return Failure<bool>(ForgeErrorCodes.ArtifactInvalid, $"目标路径是目录：{operation.RelativePath}", "移除同名目录后重试。");
-            }
-
-            if (operation.Action == DeployFileAction.Add)
-            {
-                if (File.Exists(target))
+                var target = PathGuard.ResolveGameRelative(gameDirectory, operation.RelativePath);
+                if (Directory.Exists(target))
                 {
-                    return Failure<bool>(ForgeErrorCodes.ArtifactInvalid, $"计划新增的文件已存在：{operation.RelativePath}", "游戏目录在计划后发生变化，请重新运行 dry-run。");
+                    return Failure<bool>(ForgeErrorCodes.ArtifactInvalid, $"目标路径是目录：{operation.RelativePath}", "移除同名目录后重试。");
                 }
 
-                continue;
+                if (operation.Action == DeployFileAction.Add)
+                {
+                    if (File.Exists(target))
+                    {
+                        return Failure<bool>(ForgeErrorCodes.ArtifactInvalid, $"计划新增的文件已存在：{operation.RelativePath}", "游戏目录在计划后发生变化，请重新运行 dry-run。");
+                    }
+
+                    continue;
+                }
+
+                if (!File.Exists(target))
+                {
+                    return Failure<bool>(ForgeErrorCodes.ArtifactInvalid, $"计划替换/删除的文件不存在：{operation.RelativePath}", "游戏目录在计划后发生变化，请重新运行 dry-run。");
+                }
+
+                if (!string.IsNullOrWhiteSpace(operation.Sha256Before)
+                    && !FileHashes.MatchesFile(target, operation.Sha256Before))
+                {
+                    return Failure<bool>(ForgeErrorCodes.ArtifactInvalid, $"目标文件哈希与计划不一致：{operation.RelativePath}", "游戏文件被改动；重新运行计划并确认变更来源。");
+                }
             }
 
-            if (!File.Exists(target))
-            {
-                return Failure<bool>(ForgeErrorCodes.ArtifactInvalid, $"计划替换/删除的文件不存在：{operation.RelativePath}", "游戏目录在计划后发生变化，请重新运行 dry-run。");
-            }
-
-            if (!string.IsNullOrWhiteSpace(operation.Sha256Before)
-                && !FileHashes.MatchesFile(target, operation.Sha256Before))
-            {
-                return Failure<bool>(ForgeErrorCodes.ArtifactInvalid, $"目标文件哈希与计划不一致：{operation.RelativePath}", "游戏文件被改动；重新运行计划并确认变更来源。");
-            }
+            return ForgeResult<bool>.Success(true);
         }
-
-        return ForgeResult<bool>.Success(true);
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return Failure<bool>(
+                ForgeErrorCodes.Io,
+                $"预检读取目标文件失败（被占用/权限不足）：{ex.Message}",
+                "关闭占用该文件的游戏/编辑器/杀软扫描后重试；未写入任何文件。");
+        }
     }
 
     private ForgeResult<bool> PrepareBackups(

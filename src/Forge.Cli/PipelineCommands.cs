@@ -14,6 +14,7 @@ using GalA11yForge.Core.Reports;
 using GalA11yForge.Core.Results;
 using GalA11yForge.Core.Serialization;
 using GalA11yForge.Core.Tuning;
+using GalA11yForge.Core.Transactions;
 using GalA11yForge.Core.Workspaces;
 using GalA11yForge.Detection;
 using GalA11yForge.Detection.Fingerprints;
@@ -1034,6 +1035,15 @@ internal static partial class PipelineCommands
             return await WriteSuccessAsync(commandText, "dry-run 完成，未部署。", dryData, stdout, stderr, options.Json).ConfigureAwait(false);
         }
 
+        // 上次安装如果中断，先用 WAL 事务恢复，再继续新的安装（否则会叠写半装现场）。
+        if (!TryRecoverOpenInstallTransactions(resolved, stdout, stderr))
+        {
+            throw new CliFailure(ForgeError.Create(
+                ForgeErrorCodes.RollbackConflict,
+                "上次未完成安装事务恢复存在冲突，需要人工确认后才能安装。",
+                "按事务目录 recovery.json 与 backup/ 人工核对后重试。"));
+        }
+
         if (IsRpgMaker(resolved))
         {
             return await RunRpgMakerInstallAsync(resolved, options, plan, commandText, stdout, stderr, cancellationToken).ConfigureAwait(false);
@@ -1364,6 +1374,26 @@ internal static partial class PipelineCommands
         TextWriter stderr,
         CancellationToken cancellationToken)
     {
+        // verify 也要先识别“上次安装中途崩溃”：事务日志能恢复时先恢复；dry-run 则只报错不写盘。
+        if (InstallTransaction.FindOpenForGame(resolved.Workspace, resolved.GameDirectory).Count > 0)
+        {
+            if (options.DryRun)
+            {
+                throw new CliFailure(ForgeError.Create(
+                    ForgeErrorCodes.TransactionOpen,
+                    "检测到上次未完成的安装事务；dry-run 不写盘，无法自动恢复。",
+                    "去掉 --dry-run 重新运行 verify（或 forge auto）以先用事务日志恢复。"));
+            }
+
+            if (!TryRecoverOpenInstallTransactions(resolved, stdout, stderr))
+            {
+                throw new CliFailure(ForgeError.Create(
+                    ForgeErrorCodes.RollbackConflict,
+                    "上次未完成安装事务恢复存在冲突，需要人工确认。",
+                    "按事务目录 recovery.json 与 backup/ 人工核对后重试。"));
+            }
+        }
+
         var manifestPath = InstallManifestStore.DefaultPath(resolved.Workspace, resolved.Slug);
         var mode = options.Rollback ? VerifyMode.Rollback : VerifyMode.Install;
         var isRenpy = IsRenpy(resolved);

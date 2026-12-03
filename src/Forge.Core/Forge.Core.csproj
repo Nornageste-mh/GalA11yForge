@@ -10,4 +10,8 @@
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Forge.Core.Tests" />
+  </ItemGroup>
+
 </Project>

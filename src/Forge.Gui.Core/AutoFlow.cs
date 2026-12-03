@@ -96,6 +96,12 @@ public static class AutoFlow
 
         if (status is null)
         {
+            if (IsResume(outcome.CommandLine))
+            {
+                return "续跑失败：没有可恢复的一键流水线状态（或状态文件损坏）。"
+                       + "先按 Alt+W 跑一次一键流水线，再按 Alt+Z 续跑；详情在结果区。";
+            }
+
             var headline = ForgeResultTextBuilder.BuildHeadline(outcome);
             return outcome.IsGood
                 ? headline

@@ -41,9 +41,10 @@ public static class AutoStages
         AutoStage.Strategy,
         AutoStage.Dependencies,
         AutoStage.Plan,
+        // 安装前检查前移到生成/构建之前：游戏是否在跑、空间、旧覆盖层冲突都应在耗时工作前发现。
+        AutoStage.Preflight,
         AutoStage.Generate,
         AutoStage.Build,
-        AutoStage.Preflight,
         AutoStage.Backup,
         AutoStage.Install,
         AutoStage.Verify,
@@ -396,6 +397,9 @@ public sealed class AutoRunState
 
     public string? ReportMarkdownPath { get; set; }
 
+    /// <summary>事件序号游标；续跑后从上次继续，保证 events.jsonl 的 sequence 单调。</summary>
+    public long EventSequence { get; set; }
+
     /// <summary>本次运行实际生效的关键选项快照（不含敏感信息）。</summary>
     public Dictionary<string, string> Options { get; set; } = new(StringComparer.Ordinal);
 
@@ -443,6 +447,7 @@ public sealed class AutoRunState
             state.Options["advanced"] = options.Advanced ? "true" : "false";
             state.Options["allowNetwork"] = options.AllowNetwork ? "true" : "false";
             state.Options["launchGame"] = options.LaunchGame ? "true" : "false";
+            state.Options["confirmBeforeInstall"] = options.ConfirmBeforeInstall ? "true" : "false";
         }
 
         return state;

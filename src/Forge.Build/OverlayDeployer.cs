@@ -24,6 +24,9 @@ public sealed class OverlayDeployOptions
 
     /// <summary>自定义账本路径；必须在工作区内，默认 05-deploy/install-manifest.json。</summary>
     public string? ManifestPath { get; set; }
+
+    /// <summary>可选：每写成功一个文件时回调（测试注入崩溃；正常流程为 null）。</summary>
+    public IDeploymentObserver? Observer { get; set; }
 }
 
 /// <summary>覆盖层部署计划中的一步；dry-run 只输出这个对象，不写盘。</summary>
@@ -541,49 +544,59 @@ public sealed class OverlayDeployer : IDeployer
         // 写盘前复核计划里的每一项，避免“计划后目录被改过”导致半装。
         foreach (var operation in plan.Operations)
         {
-            string target;
-            string source;
             try
             {
-                target = PathGuard.ResolveGameRelative(game, operation.RelativePath);
-                source = SourcePath(plan.GenerationDirectory, operation.RelativePath);
-            }
-            catch (ForgePathException ex)
-            {
-                return ForgeResult<DeployResult>.Failure(ex.Error);
-            }
+                string target;
+                string source;
+                try
+                {
+                    target = PathGuard.ResolveGameRelative(game, operation.RelativePath);
+                    source = SourcePath(plan.GenerationDirectory, operation.RelativePath);
+                }
+                catch (ForgePathException ex)
+                {
+                    return ForgeResult<DeployResult>.Failure(ex.Error);
+                }
 
-            if (Directory.Exists(target))
+                if (Directory.Exists(target))
+                {
+                    return Failure<DeployResult>(
+                        ForgeErrorCodes.ArtifactInvalid,
+                        $"目标位置被目录占用：{operation.RelativePath}",
+                        "移走该目录后重试。");
+                }
+
+                if (File.Exists(target) != operation.ExistedBefore)
+                {
+                    return Failure<DeployResult>(
+                        ForgeErrorCodes.ArtifactInvalid,
+                        $"目标文件状态在计划后发生变化：{operation.RelativePath}",
+                        "重新运行 install 生成新计划。");
+                }
+
+                if (operation.ExistedBefore
+                    && !FileHashes.MatchesFile(target, operation.Sha256Before!))
+                {
+                    return Failure<DeployResult>(
+                        ForgeErrorCodes.ArtifactInvalid,
+                        $"目标文件在计划后被改动：{operation.RelativePath}",
+                        "确认改动来源；重新运行 install 生成新计划。");
+                }
+
+                if (!File.Exists(source) || !FileHashes.MatchesFile(source, operation.Sha256After))
+                {
+                    return Failure<DeployResult>(
+                        ForgeErrorCodes.ArtifactInvalid,
+                        $"生成物在计划后发生变化：{operation.RelativePath}",
+                        "重新运行 forge generate 与 install。");
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 return Failure<DeployResult>(
-                    ForgeErrorCodes.ArtifactInvalid,
-                    $"目标位置被目录占用：{operation.RelativePath}",
-                    "移走该目录后重试。");
-            }
-
-            if (File.Exists(target) != operation.ExistedBefore)
-            {
-                return Failure<DeployResult>(
-                    ForgeErrorCodes.ArtifactInvalid,
-                    $"目标文件状态在计划后发生变化：{operation.RelativePath}",
-                    "重新运行 install 生成新计划。");
-            }
-
-            if (operation.ExistedBefore
-                && !FileHashes.MatchesFile(target, operation.Sha256Before!))
-            {
-                return Failure<DeployResult>(
-                    ForgeErrorCodes.ArtifactInvalid,
-                    $"目标文件在计划后被改动：{operation.RelativePath}",
-                    "确认改动来源；重新运行 install 生成新计划。");
-            }
-
-            if (!File.Exists(source) || !FileHashes.MatchesFile(source, operation.Sha256After))
-            {
-                return Failure<DeployResult>(
-                    ForgeErrorCodes.ArtifactInvalid,
-                    $"生成物在计划后发生变化：{operation.RelativePath}",
-                    "重新运行 forge generate 与 install。");
+                    ForgeErrorCodes.Io,
+                    $"读取目标/生成物失败（文件可能被占用或权限不足）：{operation.RelativePath}：{ex.Message}",
+                    "关闭占用该文件的程序（游戏/编辑器/杀软扫描）后重试；未写入任何文件。");
             }
         }
 
@@ -621,6 +634,24 @@ public sealed class OverlayDeployer : IDeployer
 
         var applied = new List<OverlayOperation>();
         var warnings = new List<string>(plan.Warnings);
+
+        // 0.2.90 WAL：写游戏目录前先持久化计划与安装前字节；崩溃后不依赖账本也能还原。
+        var transactionResult = InstallTransactionBridge.Begin(
+            _workspace,
+            game,
+            "renpy",
+            plan.DeploymentId,
+            manifestPath,
+            InstallTransactionBridge.Entries(plan.Operations),
+            null);
+        if (!transactionResult.Ok || transactionResult.Value is null)
+        {
+            return ForgeResult<DeployResult>.Failure(transactionResult.Error!);
+        }
+
+        using var transaction = transactionResult.Value;
+        var writeIndex = 0;
+        var writeTotal = plan.Operations.Count;
         try
         {
             Directory.CreateDirectory(backupDirectory);
@@ -653,18 +684,24 @@ public sealed class OverlayDeployer : IDeployer
 
                 applied.Add(operation);
                 var source = SourcePath(plan.GenerationDirectory, operation.RelativePath);
+                transaction.BeforeWrite(operation.RelativePath);
                 WriteAtomic(target, File.ReadAllBytes(source));
                 if (!FileHashes.MatchesFile(target, operation.Sha256After)
                     || new FileInfo(target).Length != operation.SizeAfter)
                 {
                     throw new IOException($"写入后校验失败：{operation.RelativePath}");
                 }
+
+                transaction.AfterWrite(operation.RelativePath, operation.Sha256After);
+                transaction.MarkVerified(operation.RelativePath);
+                _options.Observer?.OnFileWritten(operation.RelativePath, operation.Sha256After, ++writeIndex, writeTotal);
             }
 
             var baselineSave = DeploymentBaseline.Save(_workspace, plan.Slug, baselineCapture.Value!);
             if (!baselineSave.Ok)
             {
                 AutoRollback(game, backupDirectory, plan, applied, warnings);
+                InstallTransactionBridge.MarkAfterRollback(transaction, true, "基线保存失败：" + baselineSave.Error?.Message);
                 RestoreBaseline(baselinePath, previousBaseline);
                 return ForgeResult<DeployResult>.Failure(baselineSave.Error!);
             }
@@ -680,8 +717,15 @@ public sealed class OverlayDeployer : IDeployer
             if (!save.Ok)
             {
                 AutoRollback(game, backupDirectory, plan, applied, warnings);
+                InstallTransactionBridge.MarkAfterRollback(transaction, true, "账本保存失败：" + save.Error?.Message);
                 RestoreBaseline(baselinePath, previousBaseline);
                 return ForgeResult<DeployResult>.Failure(save.Error!);
+            }
+
+            var commitError = InstallTransactionBridge.Commit(transaction, manifestPath, null);
+            if (commitError is not null)
+            {
+                return ForgeResult<DeployResult>.Failure(commitError);
             }
 
             return ForgeResult<DeployResult>.Success(new DeployResult
@@ -693,6 +737,7 @@ public sealed class OverlayDeployer : IDeployer
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ForgePathException)
         {
             AutoRollback(game, backupDirectory, plan, applied, warnings);
+            InstallTransactionBridge.MarkAfterRollback(transaction, true, "覆盖层写入失败：" + ex.Message);
             RestoreBaseline(baselinePath, previousBaseline);
             return Failure<DeployResult>(
                 ForgeErrorCodes.Io,

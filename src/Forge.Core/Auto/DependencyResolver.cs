@@ -1,4 +1,5 @@
 using GalA11yForge.Core.Results;
+using GalA11yForge.Core.Tools;
 
 namespace GalA11yForge.Core.Auto;
 
@@ -43,6 +44,15 @@ public sealed class DependencyRequirement
 
     /// <summary>是否允许在 --yes 下联网下载补齐。</summary>
     public bool Downloadable { get; set; }
+
+    /// <summary>下载来源（https）。只有同时固定版本与 sha256 才允许自动下载。</summary>
+    public string? SourceUrl { get; set; }
+
+    /// <summary>固定版本号（不接受 latest/范围）。</summary>
+    public string? PinnedVersion { get; set; }
+
+    /// <summary>固定 sha256（自动下载必须提供）。</summary>
+    public string? Sha256 { get; set; }
 
     public string? License { get; set; }
 
@@ -92,6 +102,9 @@ public sealed class DependencyItem
     public string? Remediation { get; set; }
 
     public bool Blocking { get; set; }
+
+    /// <summary>若通过联网自动补齐：策略判定摘要（来源/版本/sha/许可）；未尝试下载时为空。</summary>
+    public string? DownloadDecision { get; set; }
 
     public string? Detail { get; set; }
 }
@@ -160,7 +173,29 @@ public static class DependencyResolver
             }
             else if (requirement.Downloadable && allowNetwork)
             {
-                item.Status = DependencyStatus.AutoInstallable;
+                // 联网自动补齐前先过来源策略：版本固定、sha256 固定、许可已知、官方域名、用户已授权。
+                var decision = DependencySourcePolicy.Evaluate(
+                    new DependencySourceDefinition
+                    {
+                        Id = requirement.Id,
+                        Version = requirement.PinnedVersion,
+                        SourceUrl = requirement.SourceUrl,
+                        Sha256 = requirement.Sha256,
+                        License = requirement.License,
+                    },
+                    allowNetwork: true,
+                    userAuthorized: true,
+                    offlineMode: false);
+                item.DownloadDecision = decision.Summary;
+                if (decision.Allowed)
+                {
+                    item.Status = DependencyStatus.AutoInstallable;
+                }
+                else
+                {
+                    item.Status = DependencyStatus.ManualRequired;
+                    item.Remediation = decision.Summary + " " + (decision.Remediation ?? string.Empty);
+                }
             }
             else
             {
@@ -252,6 +287,9 @@ public static class DependencyResolver
                     AutoInstallable = true,
                     Downloadable = true,
                     License = "LGPL-2.1",
+                    // 来源/版本/sha256 的权威值在 Forge.Build 的 BepInExPackage / tools-manifest 里；
+                    // Core 不复制这些常量，避免两处事实漂移。未接线前策略会因“缺少固定 sha256”拒绝自动下载。
+                    PinnedVersion = "5.4.23.5",
                     SourceHint = "工作区缓存或 forge.exe 旁 bepinex/，或用 --bepinex <zip> 指定",
                     Remediation = "把 BepInEx_win_x64_5.4.23.5.zip 放进工作区缓存或 forge.exe 旁 bepinex\\ 目录。",
                 });

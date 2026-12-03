@@ -74,6 +74,10 @@ public sealed class DependencyAndReportTests
     {
         var requirement = Req("bepinex5", required: true);
         requirement.Downloadable = true;
+        requirement.License = "LGPL-2.1";
+        requirement.PinnedVersion = "5.4.23.5";
+        requirement.SourceUrl = "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.5/x.zip";
+        requirement.Sha256 = new string('a', 64);
 
         var report = DependencyResolver.Resolve(
             new[] { requirement },
@@ -236,6 +240,98 @@ public sealed class DependencyAndReportTests
 
         Assert.False(diagnosis.CanAutoRepair);
         Assert.Contains(diagnosis.HumanTodos, t => t.Id == "X-EDITS" && t.Blocking);
+    }
+
+    [Fact]
+    public void DependencySourcePolicy_TrustedPinnedHttps_IsAllowed()
+    {
+        var decision = GalA11yForge.Core.Tools.DependencySourcePolicy.Evaluate(
+            new GalA11yForge.Core.Tools.DependencySourceDefinition
+            {
+                Id = "ghidra",
+                Version = "12.2",
+                SourceUrl = "https://github.com/NationalSecurityAgency/ghidra/releases/download/x/ghidra.zip",
+                Sha256 = new string('a', 64),
+                License = "Apache-2.0",
+            },
+            allowNetwork: true,
+            userAuthorized: true,
+            offlineMode: false);
+
+        Assert.True(decision.Allowed);
+        Assert.Contains("受信任", decision.Summary);
+    }
+
+    [Theory]
+    [InlineData(null, "12.2", "https://github.com/x/y.zip", "缺少固定 sha256")]
+    [InlineData("latest", "latest", "https://github.com/x/y.zip", "版本未固定")]
+    [InlineData("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "1.0", "http://github.com/x/y.zip", "不是 https")]
+    [InlineData("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "1.0", "https://evil.example.com/x.zip", "不在受信任清单")]
+    public void DependencySourcePolicy_Unsatisfied_IsBlockedWithReason(
+        string? sha, string version, string url, string expectedReason)
+    {
+        var decision = GalA11yForge.Core.Tools.DependencySourcePolicy.Evaluate(
+            new GalA11yForge.Core.Tools.DependencySourceDefinition
+            {
+                Id = "tool",
+                Version = version,
+                SourceUrl = url,
+                Sha256 = sha,
+                License = "MIT",
+            },
+            allowNetwork: true,
+            userAuthorized: true,
+            offlineMode: false);
+
+        Assert.False(decision.Allowed);
+        Assert.Contains(decision.Reasons, reason => reason.Contains(expectedReason, StringComparison.Ordinal));
+        Assert.False(string.IsNullOrWhiteSpace(decision.Remediation));
+    }
+
+    [Fact]
+    public void DependencySourcePolicy_OfflineOrUnauthorized_IsBlocked()
+    {
+        var definition = new GalA11yForge.Core.Tools.DependencySourceDefinition
+        {
+            Id = "tool",
+            Version = "1.0",
+            SourceUrl = "https://github.com/x/y.zip",
+            Sha256 = new string('a', 64),
+            License = "MIT",
+        };
+
+        Assert.False(GalA11yForge.Core.Tools.DependencySourcePolicy.Evaluate(
+            definition, allowNetwork: true, userAuthorized: true, offlineMode: true).Allowed);
+        Assert.False(GalA11yForge.Core.Tools.DependencySourcePolicy.Evaluate(
+            definition, allowNetwork: false, userAuthorized: true, offlineMode: false).Allowed);
+    }
+
+    [Fact]
+    public void Resolve_DownloadableWithoutPinnedSha_IsManualRequiredNotAuto()
+    {
+        var requirement = new DependencyRequirement
+        {
+            Id = "ghidra",
+            DisplayName = "Ghidra",
+            Required = true,
+            Downloadable = true,
+            License = "Apache-2.0",
+            PinnedVersion = "12.2",
+            SourceUrl = "https://github.com/x/y.zip",
+            // 故意不给 sha256：策略必须拒绝自动下载。
+        };
+
+        var report = DependencyResolver.Resolve(
+            new[] { requirement },
+            new Dictionary<string, DependencyProbeResult>(),
+            allowAutoInstall: false,
+            allowNetwork: true);
+
+        Assert.False(report.Ready);
+        var item = Assert.Single(report.Items);
+        Assert.Equal(DependencyStatus.ManualRequired, item.Status);
+        Assert.Contains("sha256", item.DownloadDecision ?? item.Remediation ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(report.Todos, todo => todo.Id == "D-ghidra" && todo.Blocking);
     }
 
     private static DependencyRequirement Req(string id, bool required)

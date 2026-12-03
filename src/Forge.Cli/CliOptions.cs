@@ -24,12 +24,13 @@ public static class ExitCodes
             ForgeErrorCodes.ArgumentInvalid or ForgeErrorCodes.PathUnsafe or ForgeErrorCodes.ProfileInvalid
                 => ArgumentError,
             ForgeErrorCodes.DependencyMissing or ForgeErrorCodes.NotImplemented or ForgeErrorCodes.AdapterNotFound
-                or ForgeErrorCodes.AdapterInvalid or ForgeErrorCodes.Io
+                or ForgeErrorCodes.AdapterInvalid or ForgeErrorCodes.Io or ForgeErrorCodes.TransactionOpen
                 => DependencyMissing,
             ForgeErrorCodes.EngineUnsupported => EngineUnsupported,
             CliErrorCodes.NotInstalled => DependencyMissing,
             ForgeErrorCodes.Partial or ForgeErrorCodes.ArtifactMissing or ForgeErrorCodes.ArtifactInvalid
                 or ForgeErrorCodes.GenerateEdits or ForgeErrorCodes.GenerateStale
+                or ForgeErrorCodes.RollbackConflict
                 => PartialSuccess,
             ForgeErrorCodes.GameWriteDenied => ArgumentError,
             _ => InternalError,

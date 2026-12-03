@@ -5,6 +5,7 @@ using GalA11yForge.Core.Deploy;
 using GalA11yForge.Core.Logging;
 using GalA11yForge.Core.Models;
 using GalA11yForge.Core.Results;
+using GalA11yForge.Core.Transactions;
 using GalA11yForge.Core.Workspaces;
 
 namespace GalA11yForge.Build;
@@ -364,32 +365,43 @@ public sealed class Il2CppPluginDeployer : IDeployer
                 "插件 DLL 与 BepInEx 包内文件不能同名；重命名插件或改用 --option。");
         }
 
-        // 计算动作与备份需求。
+        // 计算动作与备份需求（读取目标哈希；文件被占用时要给出可执行错误，而不是抛到外层变成内部错误）。
         foreach (var file in planned)
         {
-            var target = PathGuard.ResolveGameRelative(gameDirectory, file.RelativePath);
-            file.ExistedBefore = File.Exists(target);
-            if (file.ExistedBefore)
+            PlannedFile current = file;
+            try
             {
-                file.Sha256Before = FileHashes.Sha256File(target);
-                file.SizeBefore = new FileInfo(target).Length;
-            }
-
-            if (file.ActionOverride == DeployFileAction.Remove)
-            {
-                file.Action = DeployFileAction.Remove;
-                file.Sha256After = null;
-                file.SizeAfter = 0;
-                if (!file.ExistedBefore)
+                var target = PathGuard.ResolveGameRelative(gameDirectory, current.RelativePath);
+                current.ExistedBefore = File.Exists(target);
+                if (current.ExistedBefore)
                 {
-                    warnings.Add($"要删除的文件本来就不存在：{file.RelativePath}");
+                    current.Sha256Before = FileHashes.Sha256File(target);
+                    current.SizeBefore = new FileInfo(target).Length;
+                }
+
+                if (current.ActionOverride == DeployFileAction.Remove)
+                {
+                    current.Action = DeployFileAction.Remove;
+                    current.Sha256After = null;
+                    current.SizeAfter = 0;
+                    if (!current.ExistedBefore)
+                    {
+                        warnings.Add($"要删除的文件本来就不存在：{current.RelativePath}");
+                    }
+                }
+                else
+                {
+                    current.Action = current.ExistedBefore ? DeployFileAction.Replace : DeployFileAction.Add;
+                    current.Sha256After = FileHashes.Sha256Bytes(current.Bytes);
+                    current.SizeAfter = current.Bytes.LongLength;
                 }
             }
-            else
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                file.Action = file.ExistedBefore ? DeployFileAction.Replace : DeployFileAction.Add;
-                file.Sha256After = FileHashes.Sha256Bytes(file.Bytes);
-                file.SizeAfter = file.Bytes.LongLength;
+                return Fail(
+                    ForgeErrorCodes.Io,
+                    $"读取目标文件失败（被占用/权限不足）：{current.RelativePath}：{ex.Message}",
+                    "关闭占用该文件的游戏/编辑器/杀软扫描后重试；未写入任何文件。");
             }
         }
 
@@ -421,6 +433,33 @@ public sealed class Il2CppPluginDeployer : IDeployer
 
         var bepInExBaseline = CaptureBepInExBaseline(gameDirectory);
 
+        // 0.2.90 WAL：写游戏目录前先持久化计划与安装前字节；崩溃后不依赖账本也能还原。
+        var transactionResult = InstallTransactionBridge.Begin(
+            _workspace,
+            gameDirectory,
+            "unity_il2cpp",
+            deploymentId,
+            manifestPath,
+            planned.Select(file => new InstallTransactionEntry
+            {
+                RelativePath = file.RelativePath,
+                Action = file.Action,
+                ExistedBefore = file.ExistedBefore,
+                Sha256Before = file.Sha256Before,
+                Sha256After = file.Sha256After,
+                SizeBefore = file.SizeBefore,
+                SizeAfter = file.SizeAfter,
+            }),
+            _logger);
+        if (!transactionResult.Ok || transactionResult.Value is null)
+        {
+            return ForgeResult<DeployResult>.Failure(transactionResult.Error!);
+        }
+
+        using var transaction = transactionResult.Value;
+        var writeIndex = 0;
+        var writeTotal = planned.Count;
+
         // 备份 + 写入。任何一步失败都自动回滚已写文件，不留半装状态。
         var written = new List<PlannedFile>();
         try
@@ -446,6 +485,7 @@ public sealed class Il2CppPluginDeployer : IDeployer
                 cancellationToken.ThrowIfCancellationRequested();
                 var target = PathGuard.ResolveGameRelative(gameDirectory, file.RelativePath);
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                transaction.BeforeWrite(file.RelativePath);
                 if (file.Action == DeployFileAction.Remove)
                 {
                     if (File.Exists(target))
@@ -459,6 +499,9 @@ public sealed class Il2CppPluginDeployer : IDeployer
                 }
 
                 written.Add(file);
+                transaction.AfterWrite(file.RelativePath, file.Sha256After);
+                _options.Observer?.OnFileWritten(
+                    file.RelativePath, file.Sha256After, ++writeIndex, writeTotal);
             }
 
             foreach (var file in planned.Where(file => file.Action != DeployFileAction.Remove))
@@ -468,11 +511,17 @@ public sealed class Il2CppPluginDeployer : IDeployer
                 {
                     throw new IOException($"安装后校验失败：{file.RelativePath}");
                 }
+
+                transaction.MarkVerified(file.RelativePath);
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             var rolledBack = UndoWrites(gameDirectory, backupRoot, written);
+            InstallTransactionBridge.MarkAfterRollback(
+                transaction,
+                rolledBack >= written.Count,
+                $"写入游戏目录失败：{ex.Message}；已回滚 {rolledBack}/{written.Count}");
             return Fail(
                 ForgeErrorCodes.Io,
                 $"写入游戏目录失败：{ex.Message}；已自动回滚 {rolledBack} 个文件。",
@@ -521,10 +570,20 @@ public sealed class Il2CppPluginDeployer : IDeployer
         if (!saved.Ok)
         {
             var rolledBack = UndoWrites(gameDirectory, backupRoot, written);
+            InstallTransactionBridge.MarkAfterRollback(
+                transaction,
+                rolledBack >= written.Count,
+                $"安装账本写入失败：{saved.Error?.Message}");
             return Fail(
                 ForgeErrorCodes.Io,
                 $"安装账本写入失败：{saved.Error?.Message}；已自动回滚 {rolledBack} 个文件。",
                 "检查工作区磁盘空间与权限。");
+        }
+
+        var commitError = InstallTransactionBridge.Commit(transaction, saved.Value ?? manifestPath, null);
+        if (commitError is not null)
+        {
+            return ForgeResult<DeployResult>.Failure(commitError);
         }
 
         if (speechCollect.Value.Count == 0)

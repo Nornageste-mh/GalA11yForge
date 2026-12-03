@@ -58,6 +58,7 @@ public sealed class AutoPipelineRunner
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(options);
         var now = _clock();
+        _sequence = Math.Max(_sequence, state.EventSequence);
 
         if (options.Resume && state.Status is not (AutoRunStatus.NotStarted or AutoRunStatus.Running))
         {
@@ -261,7 +262,10 @@ public sealed class AutoPipelineRunner
             if (!last.Retryable)
             {
                 var diagnosis = AutoDiagnosisEngine.Diagnose(stage, last.Error, context.State);
-                if (!diagnosis.CanAutoRepair)
+                // 只有“重试/重新探测依赖”属于可自动执行的修复；回滚/重启游戏等动作不能靠循环重试冒充。
+                var repairable = diagnosis.SafeRepairs.Any(repair =>
+                    repair.Safe && repair.Kind is AutoRepairKind.RetryStage or AutoRepairKind.RefreshDependencies);
+                if (!repairable)
                 {
                     return last;
                 }
@@ -286,9 +290,13 @@ public sealed class AutoPipelineRunner
         CancellationToken cancellationToken)
     {
         var installed = state.Stage(AutoStage.Install).Status == AutoStageStatus.Succeeded;
-        if (installed && options.RollbackOnFailure && stage >= AutoStage.Verify && _rollback is not null)
+        // 只有“安装后的验证失败”才需要回滚；报告阶段写工作区失败不能把已成功的补丁卸掉。
+        if (installed
+            && options.RollbackOnFailure
+            && stage == AutoStage.Verify
+            && _rollback is not null)
         {
-            Emit(AutoEventKind.RollbackStarted, state, stage, message: "安装后失败，尝试回滚。");
+            Emit(AutoEventKind.RollbackStarted, state, stage, message: "安装后验证失败，尝试回滚。");
             try
             {
                 var rolled = await _rollback.RollbackAsync(context, cancellationToken).ConfigureAwait(false);
@@ -296,6 +304,12 @@ public sealed class AutoPipelineRunner
                 {
                     state.Status = AutoRunStatus.RolledBack;
                     state.Message = "失败后已按安装账本回滚：" + rolled.Summary;
+                    // 回滚后安装已不存在：把 Install 阶段重置为 Pending，resume 时才会重装而不是直接验证。
+                    var installRecord = state.Stage(AutoStage.Install);
+                    installRecord.Status = AutoStageStatus.Pending;
+                    installRecord.Summary = "已回滚（" + rolled.Summary + "）";
+                    installRecord.Data["rolledBack"] = "true";
+                    state.InstallTransactionId = null;
                     Emit(AutoEventKind.RollbackFinished, state, stage, "succeeded", rolled.Summary);
                     return Finish(state, AutoRunStatus.RolledBack, state.Message);
                 }
@@ -397,7 +411,7 @@ public sealed class AutoPipelineRunner
     }
 
     private static bool IsMutatingStage(AutoStage stage)
-        => stage is AutoStage.Generate or AutoStage.Build or AutoStage.Preflight
+        => stage is AutoStage.Generate or AutoStage.Build
             or AutoStage.Backup or AutoStage.Install or AutoStage.Verify;
 
     private static CancellationTokenSource CreateAttemptTokenSource(AutoPipelineOptions options, CancellationToken outer)
@@ -500,6 +514,7 @@ public sealed class AutoPipelineRunner
             Status = status,
             Message = message ?? string.Empty,
         };
+        state.EventSequence = _sequence;
 
         try
         {

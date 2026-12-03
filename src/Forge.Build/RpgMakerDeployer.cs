@@ -5,6 +5,7 @@ using GalA11yForge.Core;
 using GalA11yForge.Core.Models;
 using GalA11yForge.Core.Results;
 using GalA11yForge.Core.Serialization;
+using GalA11yForge.Core.Transactions;
 using GalA11yForge.Core.Workspaces;
 
 namespace GalA11yForge.Build;
@@ -20,6 +21,9 @@ public sealed class RpgMakerDeployOptions
 
     /// <summary>写入账本的插件版本；缺省用 ForgeInfo.Version。</summary>
     public string? PluginVersion { get; set; }
+
+    /// <summary>可选：每写成功一个文件时回调（测试注入崩溃；正常流程为 null）。</summary>
+    public IDeploymentObserver? Observer { get; set; }
 }
 
 /// <summary>写入 plugins.js 的注册项。</summary>
@@ -481,26 +485,16 @@ public sealed class RpgMakerDeployer
             pluginSizeBefore = new FileInfo(pluginBackupFull).Length;
         }
 
-        // ---- 写 plugins.js（先解析成功后再改）----
+        // 先算“写后哈希”（纯计算，不写盘），随后用 WAL 事务记录计划再开始写。
         string pluginsShaAfter;
         long pluginsSizeAfter;
+        byte[]? newPluginsBytes = null;
         if (needsPluginsChange)
         {
             var newPluginsText = InsertRegistration(pluginsText, parsedPlugins);
-            var newPluginsBytes = EncodeUtf8(newPluginsText, pluginsHadBom);
+            newPluginsBytes = EncodeUtf8(newPluginsText, pluginsHadBom);
             pluginsShaAfter = FileHashes.Sha256Bytes(newPluginsBytes);
             pluginsSizeAfter = newPluginsBytes.LongLength;
-            try
-            {
-                WriteAtomic(pluginsFull, newPluginsBytes);
-            }
-            catch (Exception ex) when (IsIo(ex))
-            {
-                return Failure<RpgMakerDeploymentOutcome>(
-                    ForgeErrorCodes.Io,
-                    $"写入 {layout.PluginsRelativePath} 失败：{ex.Message}",
-                    "检查文件是否被游戏或编辑器占用、是否有写权限后重试。");
-            }
         }
         else
         {
@@ -508,9 +502,77 @@ public sealed class RpgMakerDeployer
             pluginsSizeAfter = originalPluginsSize;
         }
 
+        var deploymentId = string.IsNullOrWhiteSpace(options.DeploymentId)
+            ? "rpgmaker-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)
+            : options.DeploymentId!.Trim();
+
+        // 0.2.90 WAL：写游戏目录前先持久化计划与安装前字节；崩溃后不依赖账本也能还原。
+        var transactionWorkspace = new ForgeWorkspace(context.WorkspaceRoot, gameDirectory);
+        var transactionResult = InstallTransactionBridge.Begin(
+            transactionWorkspace,
+            gameDirectory,
+            normalizedFamily,
+            deploymentId,
+            manifestFull,
+            new[]
+            {
+                new InstallTransactionEntry
+                {
+                    RelativePath = layout.PluginsRelativePath,
+                    Action = DeployFileAction.Replace,
+                    ExistedBefore = true,
+                    // 注意：事务恢复的目标是“本次安装前”的字节（--force 重装时就是已安装状态），
+                    // 不是账本里最初安装前的基线；基线仍由 manifest 单独保存。
+                    Sha256Before = originalPluginsHash,
+                    Sha256After = pluginsShaAfter,
+                    SizeBefore = originalPluginsSize,
+                    SizeAfter = pluginsSizeAfter,
+                },
+                new InstallTransactionEntry
+                {
+                    RelativePath = layout.PluginRelativePath,
+                    Action = pluginExistedBefore ? DeployFileAction.Replace : DeployFileAction.Add,
+                    ExistedBefore = pluginExistedBefore,
+                    Sha256Before = pluginExistedBefore ? FileHashes.Sha256File(pluginFull) : null,
+                    Sha256After = sourceHash,
+                    SizeBefore = pluginExistedBefore ? new FileInfo(pluginFull).Length : 0,
+                    SizeAfter = sourceBytes.LongLength,
+                },
+            },
+            null);
+        if (!transactionResult.Ok || transactionResult.Value is null)
+        {
+            return ForgeResult<RpgMakerDeploymentOutcome>.Failure(transactionResult.Error!);
+        }
+
+        using var transaction = transactionResult.Value;
+
+        // ---- 写 plugins.js（先解析成功后再改）----
+        if (needsPluginsChange)
+        {
+            transaction.BeforeWrite(layout.PluginsRelativePath);
+            try
+            {
+                WriteAtomic(pluginsFull, newPluginsBytes!);
+            }
+            catch (Exception ex) when (IsIo(ex))
+            {
+                InstallTransactionBridge.MarkAfterRollback(transaction, true, $"写入 plugins.js 失败：{ex.Message}");
+                return Failure<RpgMakerDeploymentOutcome>(
+                    ForgeErrorCodes.Io,
+                    $"写入 {layout.PluginsRelativePath} 失败：{ex.Message}",
+                    "检查文件是否被游戏或编辑器占用、是否有写权限后重试。");
+            }
+
+            transaction.AfterWrite(layout.PluginsRelativePath, pluginsShaAfter);
+            options.Observer?.OnFileWritten(layout.PluginsRelativePath, pluginsShaAfter, 1, 2);
+        }
+
         // ---- 写插件文件 ----
         if (needsPluginChange)
         {
+            transaction.BeforeWrite(layout.PluginRelativePath);
+            var warningsBeforePluginWrite = warnings.Count;
             try
             {
                 WriteAtomic(pluginFull, sourceBytes);
@@ -524,17 +586,21 @@ public sealed class RpgMakerDeployer
                     pluginExistedBefore ? pluginBackupFull : null,
                     pluginExistedBefore,
                     warnings);
+                InstallTransactionBridge.MarkAfterRollback(
+                    transaction,
+                    warnings.Count == warningsBeforePluginWrite,
+                    $"写入插件文件失败：{ex.Message}");
                 return Failure<RpgMakerDeploymentOutcome>(
                     ForgeErrorCodes.Io,
                     $"写入 {layout.PluginRelativePath} 失败：{ex.Message}",
                     "检查文件占用/权限；本次安装已尽力还原，请确认 textures/plugins.js 与插件文件状态。");
             }
+
+            transaction.AfterWrite(layout.PluginRelativePath, sourceHash);
+            options.Observer?.OnFileWritten(layout.PluginRelativePath, sourceHash, 2, 2);
         }
 
         // ---- 写账本 ----
-        var deploymentId = string.IsNullOrWhiteSpace(options.DeploymentId)
-            ? "rpgmaker-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)
-            : options.DeploymentId!.Trim();
 
         var manifest = new RpgMakerManifest
         {
@@ -582,6 +648,7 @@ public sealed class RpgMakerDeployer
         }
         catch (Exception ex) when (IsIo(ex))
         {
+            var warningsBeforeRestore = warnings.Count;
             RestoreAfterFailedInstall(
                 pluginsFull,
                 needsPluginsChange ? pluginsBackupFull : null,
@@ -589,10 +656,20 @@ public sealed class RpgMakerDeployer
                 pluginExistedBefore ? pluginBackupFull : null,
                 pluginExistedBefore,
                 warnings);
+            InstallTransactionBridge.MarkAfterRollback(
+                transaction,
+                warnings.Count == warningsBeforeRestore,
+                "写入部署账本失败：" + ex.Message);
             return Failure<RpgMakerDeploymentOutcome>(
                 ForgeErrorCodes.Io,
                 $"写入部署账本失败：{ex.Message}",
                 "检查 .gala11y 目录写权限；本次安装已尽力还原。");
+        }
+
+        var commitError = InstallTransactionBridge.Commit(transaction, manifestFull, null);
+        if (commitError is not null)
+        {
+            return ForgeResult<RpgMakerDeploymentOutcome>.Failure(commitError);
         }
 
         return ForgeResult<RpgMakerDeploymentOutcome>.Success(

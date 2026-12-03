@@ -177,13 +177,15 @@ public sealed class AutoPipelineRunnerTests
         Assert.Equal(0, installCalls);
         foreach (var stage in new[]
                  {
-                     AutoStage.Generate, AutoStage.Build, AutoStage.Preflight, AutoStage.Backup,
+                     AutoStage.Generate, AutoStage.Build, AutoStage.Backup,
                      AutoStage.Install, AutoStage.Verify,
                  })
         {
             Assert.Equal(AutoStageStatus.Skipped, state.Stage(stage).Status);
         }
 
+        // 安装前检查是只读的：dry-run 也要执行，才能提前发现“游戏在跑/旧覆盖层/空间不足”。
+        Assert.Equal(AutoStageStatus.Succeeded, state.Stage(AutoStage.Preflight).Status);
         Assert.Equal(AutoStageStatus.Succeeded, state.Stage(AutoStage.Plan).Status);
         Assert.Equal(AutoStageStatus.Succeeded, state.Stage(AutoStage.Report).Status);
     }
@@ -334,6 +336,90 @@ public sealed class AutoPipelineRunnerTests
         File.WriteAllText(store.StatePath, "{not-json");
         Assert.Null(store.Load());
         Assert.NotNull(store.LastLoadWarning);
+    }
+
+    [Fact]
+    public async Task Run_ReportFails_DoesNotRollbackInstalledPatch()
+    {
+        var store = new MemoryStore();
+        var rollbackCalls = 0;
+        var handlers = AllHandlers();
+        handlers[AutoStage.Report] = Handler(AutoStage.Report, AutoStageResult.Failed(
+            ForgeError.Create(ForgeErrorCodes.Io, "报告目录只读。", null)));
+        var runner = new AutoPipelineRunner(
+            handlers.Values,
+            store,
+            new FakeRollback(() =>
+            {
+                rollbackCalls++;
+                return AutoStageResult.Succeeded("rolled");
+            }),
+            () => FixedNow);
+        var state = NewState();
+
+        var result = await runner.RunAsync(state, Options(state));
+
+        Assert.Equal(AutoRunStatus.Failed, result.State.Status);
+        Assert.Equal(0, rollbackCalls);
+        Assert.Equal(AutoStageStatus.Succeeded, state.Stage(AutoStage.Install).Status);
+        Assert.Equal(AutoStageStatus.Failed, state.Stage(AutoStage.Report).Status);
+    }
+
+    [Fact]
+    public async Task Run_ResumeAfterRollback_ResetsInstallStageSoItReinstalls()
+    {
+        var store = new MemoryStore();
+        var handlers = AllHandlers();
+        handlers[AutoStage.Verify] = Handler(AutoStage.Verify, AutoStageResult.Failed(
+            ForgeError.Create(ForgeErrorCodes.ArtifactInvalid, "验证失败。", null)));
+        var rollback = new FakeRollback(() => AutoStageResult.Succeeded("已回滚"));
+        var runner = new AutoPipelineRunner(handlers.Values, store, rollback, () => FixedNow);
+        var state = NewState();
+
+        var result = await runner.RunAsync(state, Options(state));
+
+        Assert.Equal(AutoRunStatus.RolledBack, result.State.Status);
+        Assert.Equal(AutoStageStatus.Pending, state.Stage(AutoStage.Install).Status);
+        Assert.Null(state.InstallTransactionId);
+    }
+
+    [Fact]
+    public async Task Run_Resume_KeepsEventSequenceMonotonic()
+    {
+        var store = new MemoryStore();
+        var handlers = AllHandlers();
+        var failBuild = true;
+        handlers[AutoStage.Build] = new FakeStage(AutoStage.Build, (_, _) => Task.FromResult(failBuild
+            ? AutoStageResult.Failed(ForgeError.Create(ForgeErrorCodes.ArtifactInvalid, "构建失败。", null))
+            : AutoStageResult.Succeeded("构建成功")));
+        var runner = new AutoPipelineRunner(handlers.Values, store, clock: () => FixedNow);
+        var state = NewState();
+        await runner.RunAsync(state, Options(state));
+        var firstMax = store.Events.Max(e => e.Sequence);
+
+        failBuild = false;
+        await runner.RunAsync(state, Options(state, o => o.Resume = true));
+
+        var resumedEvents = store.Events.Where(e => e.Sequence > firstMax).ToList();
+        Assert.NotEmpty(resumedEvents);
+        Assert.Equal(resumedEvents.Max(e => e.Sequence), state.EventSequence);
+        Assert.Equal(1, store.Events.Count(e => e.Kind == AutoEventKind.RunResumed));
+    }
+
+    [Fact]
+    public void FileStore_RunLock_IsExclusivePerStore()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "forge-auto-lock", Guid.NewGuid().ToString("N"));
+        using var first = new FileAutoRunStore(directory);
+        using var second = new FileAutoRunStore(directory);
+
+        Assert.True(first.TryAcquireRunLock().Ok);
+        var blocked = second.TryAcquireRunLock();
+        Assert.False(blocked.Ok);
+        Assert.Equal("E_IO", blocked.Error!.Code);
+
+        first.Dispose();
+        Assert.True(second.TryAcquireRunLock().Ok);
     }
 
     private static AutoRunState NewState()

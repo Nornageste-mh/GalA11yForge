@@ -5,6 +5,15 @@ using GalA11yForge.Core.Serialization;
 
 namespace GalA11yForge.Build;
 
+/// <summary>
+/// 部署进度观察者。正常产品流程不使用；测试通过它注入“第 N 个文件写完后模拟崩溃”，
+/// 也便于未来把安装进度接到 CLI/GUI。实现抛异常时会被视为进程级中断（部署器不会吞掉）。
+/// </summary>
+public interface IDeploymentObserver
+{
+    void OnFileWritten(string relativePath, string? sha256, int index, int total);
+}
+
 /// <summary>部署选项。默认只装 BepInEx + 本次插件，不主动删除用户已有插件。</summary>
 public sealed class DeploymentOptions
 {
@@ -49,9 +58,11 @@ public sealed class DeploymentOptions
     /// </summary>
     public bool PlaceNvdaClientInGameRoot { get; set; } = true;
 
+    /// <summary>可选：每写成功一个文件时回调（测试可注入崩溃；正常流程为 null）。</summary>
+    public IDeploymentObserver? Observer { get; set; }
+
     public DeploymentOptions Validate()
-    {
-        if (string.IsNullOrWhiteSpace(BepInExVersion))
+    {        if (string.IsNullOrWhiteSpace(BepInExVersion))
         {
             throw new ArgumentException("BepInEx 版本不能为空。", nameof(BepInExVersion));
         }
