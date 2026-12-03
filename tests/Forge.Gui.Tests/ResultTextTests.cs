@@ -166,6 +166,8 @@ public sealed class ResultTextTests
     [InlineData("forge verify --game D:\\G --rollback --json", "回滚补丁")]
     [InlineData("forge verify --game D:\\G --json", "安装后自检")]
     [InlineData("forge doctor --json", "环境自检")]
+    [InlineData("forge auto --game D:\\G --json", "一键流水线")]
+    [InlineData("forge auto --game D:\\G --resume --json", "续跑流水线")]
     [InlineData("", "forge")]
     [InlineData("something-else", "forge")]
     public void TitleOfMapsCommandLineTokens(string commandLine, string expected)

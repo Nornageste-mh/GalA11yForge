@@ -133,9 +133,19 @@ public static class ForgeResultTextBuilder
                 {
                     // 回滚复用 verify，而 Verify 在枚举里排在 Rollback 前面；
                     // 只有看参数里有没有 --rollback 才能把两者区分开。
-                    return IsRollback(tokens) && descriptor.Kind == ForgeCommandKind.Verify
-                        ? ForgeCommands.Rollback.Title
-                        : descriptor.Title;
+                    if (IsRollback(tokens) && descriptor.Kind == ForgeCommandKind.Verify)
+                    {
+                        return ForgeCommands.Rollback.Title;
+                    }
+
+                    // auto 与 auto --resume 共用 CliName，靠 --resume 区分。
+                    if (descriptor.Kind == ForgeCommandKind.Auto
+                        && tokens.Any(item => string.Equals(item, "--resume", StringComparison.OrdinalIgnoreCase)))
+                    {
+                        return ForgeCommands.AutoResume.Title;
+                    }
+
+                    return descriptor.Title;
                 }
             }
         }
@@ -153,7 +163,9 @@ public static class ForgeResultTextBuilder
             return;
         }
 
-        var lines = ForgeDataNarrator.Narrate(outcome.Envelope.Data);
+        var lines = AutoFlow.IsAuto(outcome.CommandLine)
+            ? AutoFlow.Narrate(outcome.Envelope.Data)
+            : ForgeDataNarrator.Narrate(outcome.Envelope.Data);
         if (lines.Count == 0)
         {
             return;

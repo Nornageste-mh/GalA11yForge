@@ -53,16 +53,51 @@ public sealed class CommandsTests
             ForgeCommandKind.Diagnose,
             ForgeCommandKind.Doctor,
             ForgeCommandKind.Rollback,
+            ForgeCommandKind.Auto,
+            ForgeCommandKind.AutoResume,
         };
 
         Assert.Equal(expected, ForgeCommands.AllOrdered.Select(descriptor => descriptor.Kind));
-        Assert.Equal(11, ForgeCommands.AllOrdered.Count);
+        Assert.Equal(13, ForgeCommands.AllOrdered.Count);
+    }
+
+    [Fact]
+    public void Auto_UsesAutoCliAndInstallsAfterConfirmation()
+    {
+        var descriptor = ForgeCommands.Of(ForgeCommandKind.Auto);
+
+        Assert.Equal("auto", descriptor.CliName);
+        Assert.Equal("一键流水线", descriptor.Title);
+        Assert.Empty(descriptor.FixedArguments);
+        Assert.True(descriptor.RequiresGame);
+        Assert.True(descriptor.WritesToGame);
+        Assert.True(descriptor.RequiresConfirmation);
+        Assert.True(descriptor.SupportsForce);
+        Assert.Contains("Alt 加 W", descriptor.AccessibleDescription, StringComparison.Ordinal);
+        Assert.DoesNotContain("鼠标", descriptor.AccessibleDescription, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AutoResume_ReusesAutoCliWithResumeFlag()
+    {
+        var descriptor = ForgeCommands.Of(ForgeCommandKind.AutoResume);
+
+        Assert.Equal("auto", descriptor.CliName);
+        Assert.Equal("续跑流水线", descriptor.Title);
+        Assert.Equal(new[] { "--resume" }, descriptor.FixedArguments);
+        Assert.True(descriptor.WritesToGame);
+        Assert.True(descriptor.RequiresConfirmation);
+        Assert.Contains("Alt 加 Z", descriptor.AccessibleDescription, StringComparison.Ordinal);
+        Assert.DoesNotContain("鼠标", descriptor.AccessibleDescription, StringComparison.Ordinal);
     }
 
     [Fact]
     public void NewCommands_HaveReadableNameAndShortcutInWriting()
     {
-        foreach (var descriptor in new[] { ForgeCommands.BuildReuse, ForgeCommands.Diagnose })
+        foreach (var descriptor in new[]
+                 {
+                     ForgeCommands.BuildReuse, ForgeCommands.Diagnose, ForgeCommands.Auto, ForgeCommands.AutoResume,
+                 })
         {
             Assert.False(string.IsNullOrWhiteSpace(descriptor.Title), descriptor.Kind.ToString());
             Assert.False(string.IsNullOrWhiteSpace(descriptor.Description), descriptor.Title);
@@ -76,6 +111,8 @@ public sealed class CommandsTests
 
         Assert.Equal('U', ForgeShortcuts.MnemonicOf(ForgeCommandKind.BuildReuse));
         Assert.Equal('K', ForgeShortcuts.MnemonicOf(ForgeCommandKind.Diagnose));
+        Assert.Equal('W', ForgeShortcuts.MnemonicOf(ForgeCommandKind.Auto));
+        Assert.Equal('Z', ForgeShortcuts.MnemonicOf(ForgeCommandKind.AutoResume));
     }
 
     [Fact]

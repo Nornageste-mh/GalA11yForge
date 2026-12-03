@@ -75,9 +75,11 @@ public static class ForgeArgumentBuilder
             args.Add(bepInEx);
         }
 
-        // verify 与 diagnose 接受 --speech-log；其它命令带上会被 CLI 当成未知参数。
+        // verify / diagnose / auto 接受 --speech-log；其它命令带上会被 CLI 当成未知参数。
         var speechLog = Clean(request.SpeechLogPath);
-        if (speechLog is not null && request.Command is ForgeCommandKind.Verify or ForgeCommandKind.Diagnose)
+        if (speechLog is not null
+            && request.Command is ForgeCommandKind.Verify or ForgeCommandKind.Diagnose
+                or ForgeCommandKind.Auto or ForgeCommandKind.AutoResume)
         {
             args.Add("--speech-log");
             args.Add(speechLog);
@@ -88,15 +90,16 @@ public static class ForgeArgumentBuilder
             args.Add(fixedArgument);
         }
 
-        // 只有 analyze 用得到 --advanced（CLI 的其它命令不接受该语义）；避免 GUI 里误加。
-        if (request.Advanced && request.Command == ForgeCommandKind.Analyze)
+        // analyze 与 auto 接受 --advanced（调用 Ghidra 原生静态分析）；其它命令不接受该语义。
+        if (request.Advanced && request.Command is ForgeCommandKind.Analyze or ForgeCommandKind.Auto or ForgeCommandKind.AutoResume)
         {
             args.Add("--advanced");
         }
 
-        // 只有 analyze 用得到 ghidra.executablePath；显式指定后 Ghidra 不再自动挑 exe。
+        // analyze 与 auto 用得到 ghidra.executablePath；显式指定后 Ghidra 不再自动挑 exe。
         var ghidraExe = Clean(request.GhidraExecutablePath);
-        if (ghidraExe is not null && request.Command == ForgeCommandKind.Analyze)
+        if (ghidraExe is not null
+            && request.Command is ForgeCommandKind.Analyze or ForgeCommandKind.Auto or ForgeCommandKind.AutoResume)
         {
             args.Add("--option");
             args.Add("ghidra.executablePath=" + ghidraExe);

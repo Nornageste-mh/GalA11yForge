@@ -253,6 +253,7 @@ internal static partial class PipelineCommands
         {
             ["runId"] = state.RunId,
             ["status"] = state.Status,
+            ["slug"] = state.GameSlug,
             ["dryRun"] = state.DryRun,
             ["resumeCount"] = state.ResumeCount,
             ["game"] = state.GamePath,

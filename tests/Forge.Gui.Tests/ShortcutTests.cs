@@ -78,10 +78,13 @@ public sealed class ShortcutTests
     {
         var writing = ForgeCommands.AllOrdered.Where(descriptor => descriptor.WritesToGame).ToList();
 
-        Assert.Equal(2, writing.Count);
+        // 0.2.90：一键流水线与续跑流水线会自动安装，也属于写游戏目录的命令。
+        Assert.Equal(4, writing.Count);
         Assert.All(writing, descriptor => Assert.True(descriptor.RequiresConfirmation, descriptor.Title));
         Assert.Contains(ForgeCommands.Install, writing);
         Assert.Contains(ForgeCommands.Rollback, writing);
+        Assert.Contains(ForgeCommands.Auto, writing);
+        Assert.Contains(ForgeCommands.AutoResume, writing);
     }
 
     [Fact]
@@ -111,6 +114,8 @@ public sealed class ShortcutTests
         var all = ForgeShortcuts.AllMnemonics();
         Assert.Equal(1, all.Count(mnemonic => mnemonic == 'U'));
         Assert.Equal(1, all.Count(mnemonic => mnemonic == 'K'));
+        Assert.Equal(1, all.Count(mnemonic => mnemonic == 'W'));
+        Assert.Equal(1, all.Count(mnemonic => mnemonic == 'Z'));
         Assert.Equal(all.Count, all.Distinct().Count());
     }
 

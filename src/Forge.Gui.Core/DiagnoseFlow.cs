@@ -72,6 +72,12 @@ public static class DiagnoseFlow
             return DiagnoseAnnouncement(outcome, workspacePath);
         }
 
+        // 一键流水线有独立的一句话结论（阶段/待办/报告/续跑），不再套用通用错误播报。
+        if (AutoFlow.IsAutoOutcome(outcome))
+        {
+            return AutoFlow.Announcement(outcome, workspacePath);
+        }
+
         var headline = ForgeResultTextBuilder.BuildHeadline(outcome);
         if (outcome.IsGood)
         {

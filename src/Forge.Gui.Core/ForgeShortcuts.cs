@@ -40,6 +40,8 @@ public static class ForgeShortcuts
         new CommandShortcut(ForgeCommandKind.Diagnose, 'K', "诊断/修复简报（Alt+K，失败后定位问题，只写工作区）"),
         new CommandShortcut(ForgeCommandKind.Doctor, 'V', "环境自检（Alt+V，不需要游戏目录）"),
         new CommandShortcut(ForgeCommandKind.Rollback, 'R', "回滚补丁（Alt+R，会写入游戏目录）"),
+        new CommandShortcut(ForgeCommandKind.Auto, 'W', "一键流水线（Alt+W，自动完成识别到报告；会写入游戏目录）"),
+        new CommandShortcut(ForgeCommandKind.AutoResume, 'Z', "续跑流水线（Alt+Z，从上次断点继续，不重跑已完成阶段）"),
     };
 
     /// <summary>输入控件已有 Alt+1..Alt+9（语音日志 Alt+5、演练模式 Alt+6、高级分析 Alt+7、分析程序 Alt+8、允许强制 Alt+9），命令按钮不得与其冲突。</summary>

@@ -361,4 +361,68 @@ public sealed class ArgumentBuilderTests
         Assert.DoesNotContain("--advanced", args);
         Assert.DoesNotContain("--force", args);
     }
+
+    [Fact]
+    public void Auto_BuildsGameWorkspaceAndJson()
+    {
+        var args = ForgeArgumentBuilder.Build(new ForgeRequest
+        {
+            Command = ForgeCommandKind.Auto,
+            GamePath = Game,
+            WorkspacePath = @"D:\工作 区",
+        });
+
+        Assert.Equal(new[] { "auto", "--game", Game, "--workspace", @"D:\工作 区", "--json" }, args);
+    }
+
+    [Fact]
+    public void AutoResume_AppendsResumeAfterWorkspace()
+    {
+        var args = ForgeArgumentBuilder.Build(new ForgeRequest
+        {
+            Command = ForgeCommandKind.AutoResume,
+            GamePath = Game,
+        });
+
+        Assert.Equal(new[] { "auto", "--game", Game, "--resume", "--json" }, args);
+    }
+
+    [Fact]
+    public void Auto_SupportsDryRunForceSpeechLogAdvancedAndBepInEx()
+    {
+        var args = ForgeArgumentBuilder.Build(new ForgeRequest
+        {
+            Command = ForgeCommandKind.Auto,
+            GamePath = Game,
+            BepInExPath = @"D:\pkg\BepInEx.zip",
+            SpeechLogPath = @"D:\log.txt",
+            GhidraExecutablePath = @"D:\game.exe",
+            DryRun = true,
+            Force = true,
+            Advanced = true,
+        });
+
+        Assert.Equal(
+            new[]
+            {
+                "auto", "--game", Game, "--bepinex", @"D:\pkg\BepInEx.zip", "--speech-log", @"D:\log.txt",
+                "--advanced", "--option", @"ghidra.executablePath=D:\game.exe", "--dry-run", "--force", "--json",
+            },
+            args);
+    }
+
+    [Fact]
+    public void AutoResume_CarriesResumeFlagAndNotRollback()
+    {
+        var args = ForgeArgumentBuilder.Build(new ForgeRequest
+        {
+            Command = ForgeCommandKind.AutoResume,
+            GamePath = Game,
+            DryRun = true,
+        });
+
+        Assert.Contains("--resume", args);
+        Assert.Contains("--dry-run", args);
+        Assert.DoesNotContain("--rollback", args);
+    }
 }

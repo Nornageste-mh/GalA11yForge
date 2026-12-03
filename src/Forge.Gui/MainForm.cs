@@ -498,6 +498,11 @@ public sealed partial class MainForm : Form
         _toolTip.SetToolTip(_clearButton, "清空结果区文本（执行记录保留）。Alt+L");
         grid.Controls.Add(_clearButton, 1, 2);
 
+        // 0.2.90：一键流水线（CLI `auto`）与续跑。与旧「一键」并列保留：
+        // 旧一键仍是分步命令序列，新的两个按钮直接呈现 CLI 的统一流水线状态。
+        AddActionButton(grid, ForgeCommandKind.Auto, 2, 2, ref tabIndex);
+        AddActionButton(grid, ForgeCommandKind.AutoResume, 3, 2, ref tabIndex);
+
         group.Controls.Add(grid);
         return group;
     }

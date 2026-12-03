@@ -20,6 +20,12 @@ public enum ForgeCommandKind
 
     /// <summary>0.2.87：失败后生成修复简报（CLI `diagnose`）。</summary>
     Diagnose = 10,
+
+    /// <summary>0.2.90：一键流水线（CLI `auto`），自动完成识别到报告的全部阶段。</summary>
+    Auto = 11,
+
+    /// <summary>0.2.90：从上次断点继续一键流水线（CLI `auto --resume`）。</summary>
+    AutoResume = 12,
 }
 
 /// <summary>一条命令的可读描述与安全属性。WritesToGame 决定是否需要二次确认。</summary>
@@ -39,6 +45,7 @@ public sealed record ForgeCommandDescriptor(
     {
         ForgeCommandKind.Rollback => new[] { "--rollback" },
         ForgeCommandKind.BuildReuse => new[] { "--reuse" },
+        ForgeCommandKind.AutoResume => new[] { "--resume" },
         _ => Array.Empty<string>(),
     };
 }
@@ -159,6 +166,32 @@ public static class ForgeCommands
         Description: "检查运行时、工作区可写性与适配器注册表；不需要游戏目录。",
         AccessibleDescription: "环境自检：检查 .NET 运行时、工作区与适配器，不需要游戏目录。Alt 加 V。");
 
+    /// <summary>0.2.90：一键流水线。会写游戏目录（自动安装），所以必须二次确认。</summary>
+    public static readonly ForgeCommandDescriptor Auto = new(
+        ForgeCommandKind.Auto,
+        "auto",
+        "一键流水线",
+        RequiresGame: true,
+        WritesToGame: true,
+        RequiresConfirmation: true,
+        SupportsForce: true,
+        Description: "一条命令完成：识别→分析→能力评估→策略→依赖→方案→生成→构建→安装前检查→备份→安装→验证→报告；自动决策，搞不定时停下给人工待办。",
+        AccessibleDescription:
+            "一键流水线：自动完成识别到结果报告的全部阶段；会写入游戏目录，执行前需要确认。失败时会自动回滚并给出报告。Alt 加 W。");
+
+    /// <summary>0.2.90：从上次停住的地方继续（CLI `auto --resume`），不会重跑已完成阶段。</summary>
+    public static readonly ForgeCommandDescriptor AutoResume = new(
+        ForgeCommandKind.AutoResume,
+        "auto",
+        "续跑流水线",
+        RequiresGame: true,
+        WritesToGame: true,
+        RequiresConfirmation: true,
+        SupportsForce: true,
+        Description: "从上次一键流水线的断点继续：已完成阶段跳过，只重跑未完成阶段；不会从头再来。",
+        AccessibleDescription:
+            "续跑流水线：从上次停住或失败的位置继续，已完成的阶段不会重跑；可能写入游戏目录，执行前需要确认。Alt 加 Z。");
+
     public static readonly ForgeCommandDescriptor Rollback = new(
         ForgeCommandKind.Rollback,
         "verify",
@@ -170,7 +203,7 @@ public static class ForgeCommands
         Description: "按安装清单从游戏目录移除补丁并还原备份。",
         AccessibleDescription: "回滚补丁：会改写游戏目录，执行前需要确认。Alt 加 R。");
 
-    /// <summary>界面按钮顺序（与 Tab 顺序一致）：第一行识别→分析→生成→构建→复用构建→报告；第二行安装→自检→诊断→环境自检→回滚。</summary>
+    /// <summary>界面按钮顺序（与 Tab 顺序一致）：第一行识别→分析→生成→构建→复用构建→报告；第二行安装→自检→诊断→环境自检→回滚；第三行一键流水线→续跑流水线。</summary>
     public static IReadOnlyList<ForgeCommandDescriptor> AllOrdered { get; } = new[]
     {
         Detect,
@@ -184,6 +217,8 @@ public static class ForgeCommands
         Diagnose,
         Doctor,
         Rollback,
+        Auto,
+        AutoResume,
     };
 
     /// <summary>「一键」只跑不写游戏目录的四步，避免误装。</summary>
@@ -272,6 +307,8 @@ public static class ForgeCommands
         ForgeCommandKind.Rollback => Rollback,
         ForgeCommandKind.BuildReuse => BuildReuse,
         ForgeCommandKind.Diagnose => Diagnose,
+        ForgeCommandKind.Auto => Auto,
+        ForgeCommandKind.AutoResume => AutoResume,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "未知命令。"),
     };
 }

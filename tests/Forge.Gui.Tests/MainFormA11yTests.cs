@@ -12,7 +12,7 @@ namespace Forge.Gui.Tests;
 /// </summary>
 public sealed class MainFormA11yTests
 {
-    private const int InteractiveControlCount = 42; // 10 输入框（6 路径 + 结果区 + 工具输出/工具详情/MCP 配置）+ 3 复选 + 28 按钮 + 1 执行记录
+    private const int InteractiveControlCount = 44; // 10 输入框（6 路径 + 结果区 + 工具输出/工具详情/MCP 配置）+ 3 复选 + 30 按钮 + 1 执行记录
 
     [Fact]
     public void StatusLabel_IsAssertiveLiveRegion()
@@ -133,6 +133,23 @@ public sealed class MainFormA11yTests
 
             Assert.Equal(1, sink.Count);
             Assert.Contains("构建补丁", sink.Last);
+            Assert.Contains("现在不能执行", sink.Last);
+        });
+    }
+
+    [Fact]
+    public void DisabledAutoMnemonic_AnnouncesItsOwnReason()
+    {
+        RunSta(() =>
+        {
+            var sink = new RecordingNarrationSink();
+            using var form = new MainForm(narrationSink: sink);
+
+            // 0.2.90 新增的一键流水线：没填游戏目录时 Alt+W 必须给出原因，不能静默。
+            Assert.True(form.HandleMnemonicWhenUnavailable('W'));
+
+            Assert.Equal(1, sink.Count);
+            Assert.Contains("一键流水线", sink.Last);
             Assert.Contains("现在不能执行", sink.Last);
         });
     }
