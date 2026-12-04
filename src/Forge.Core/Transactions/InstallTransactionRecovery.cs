@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using GalA11yForge.Core.Models;
 using GalA11yForge.Core.Results;
 using GalA11yForge.Core.Serialization;
@@ -109,6 +110,11 @@ public static class InstallTransactionRecovery
             document.UpdatedAt = Now();
             document.LastError = report.ConflictCount == 0 ? null : $"{report.ConflictCount} 个文件恢复冲突";
             SaveDocument(directory, document);
+            if (report.ConflictCount == 0)
+            {
+                MarkUncommittedManifestIfStale(document);
+            }
+
             journal.Append(new InstallTransactionJournalEvent
             {
                 Timestamp = Now(),
@@ -410,6 +416,57 @@ public static class InstallTransactionRecovery
         }
 
         File.Move(tmp, path, overwrite: true);
+    }
+
+    /// <summary>
+    /// 恢复一个“未提交”的安装事务后，如果部署器已经把本次安装账本写到主路径，
+    /// 该账本描述的是一个已经被撤销的安装，必须标记 rolledBack，否则后续 auto/install
+    /// 会把它误判成“半装/被改动”而拒绝重装（真实 Unity Mono 演练中复现）。
+    /// 只处理 deploymentId 与事务一致的账本；如果主路径上是上一次成功安装的账本则不动。
+    /// </summary>
+    private static void MarkUncommittedManifestIfStale(InstallTransactionDocument document)
+    {
+        var manifestPath = document.ManifestPath;
+        if (string.IsNullOrWhiteSpace(manifestPath) || !File.Exists(manifestPath))
+        {
+            return;
+        }
+
+        try
+        {
+            var text = File.ReadAllText(manifestPath);
+            using var parsed = JsonDocument.Parse(text);
+            if (!parsed.RootElement.TryGetProperty("deploymentId", out var deploymentId)
+                || deploymentId.ValueKind != JsonValueKind.String
+                || !string.Equals(deploymentId.GetString(), document.DeploymentId, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            if (parsed.RootElement.TryGetProperty("rolledBack", out var rolledBack)
+                && rolledBack.ValueKind == JsonValueKind.True)
+            {
+                return;
+            }
+
+            if (JsonNode.Parse(text) is not JsonObject json)
+            {
+                return;
+            }
+
+            json["rolledBack"] = true;
+            json["rolledBackAt"] = Now();
+            var tmp = manifestPath + "." + Guid.NewGuid().ToString("N")[..8] + ".tmp";
+            File.WriteAllText(
+                tmp,
+                json.ToJsonString(new JsonSerializerOptions { WriteIndented = true }),
+                new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            File.Move(tmp, manifestPath, overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            // 账本标记失败不应让恢复本身失败：文件已经还原，账本留给 PF-08 人工处理。
+        }
     }
 
     private static string Now() => DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture);

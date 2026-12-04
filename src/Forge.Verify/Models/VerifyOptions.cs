@@ -65,6 +65,13 @@ public sealed class VerifyOptions
     public int LogTailLines { get; set; } = 400;
 
     /// <summary>
+    /// 首次安装后、尚未启动游戏时的自动检查：BepInEx 日志不存在不按失败处理，
+    /// 而是记为未验证（skip + unverified），避免把“还没运行”误判为“补丁坏了”并触发回滚。
+    /// 默认 false（forge verify 的严格语义）；forge auto 在未启动游戏时显式置 true。
+    /// </summary>
+    public bool TreatMissingBepInExLogAsUnverified { get; set; }
+
+    /// <summary>
     /// 语音日志路径：给“安装后到底有没有发声”检查用。为空时自动找
     /// BepInEx/LogOutput.log、游戏根/a11y_speech.log 或 游戏根/game/a11y_speech.log。
     /// </summary>

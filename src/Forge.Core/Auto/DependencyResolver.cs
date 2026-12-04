@@ -286,7 +286,7 @@ public static class DependencyResolver
                     Required = true,
                     AutoInstallable = true,
                     Downloadable = true,
-                    License = "LGPL-2.1",
+                    License = "MIT",
                     // 来源/版本/sha256 的权威值在 Forge.Build 的 BepInExPackage / tools-manifest 里；
                     // Core 不复制这些常量，避免两处事实漂移。未接线前策略会因“缺少固定 sha256”拒绝自动下载。
                     PinnedVersion = "5.4.23.5",

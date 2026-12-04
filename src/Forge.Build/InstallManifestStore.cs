@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using GalA11yForge.Core.Results;
 using GalA11yForge.Core.Serialization;
+using GalA11yForge.Core.Transactions;
 using GalA11yForge.Core.Workspaces;
 
 namespace GalA11yForge.Build;
@@ -218,7 +219,63 @@ public static class InstallManifestStore
             return ForgeResult<bool>.Failure(loaded.Error!);
         }
 
-        return ForgeResult<bool>.Success(loaded.Value is { RolledBack: true });
+        var rolledBack = loaded.Value is { RolledBack: true };
+        if (!rolledBack
+            && loaded.Value is { } manifest
+            && !string.IsNullOrWhiteSpace(manifest.DeploymentId))
+        {
+            // 部署器在 Commit 前写出账本后进程被杀：恢复已经还原文件，但账本还是 rolledBack=false。
+            // 这时账本对应的是一次被撤销的安装，必须按“已回滚”对待，否则会挡住重装。
+            rolledBack = HasRecoveredTransaction(workspace, manifest.DeploymentId);
+        }
+
+        return ForgeResult<bool>.Success(rolledBack);
+    }
+
+    /// <summary>
+    /// 工作区里是否存在与账本同一 deploymentId、且已恢复/已回滚的事务。
+    /// 只读扫描 transactions/；解析失败不影响主判定。
+    /// </summary>
+    private static bool HasRecoveredTransaction(ForgeWorkspace workspace, string deploymentId)
+    {
+        try
+        {
+            var root = InstallTransactionPaths.TransactionsRoot(workspace.RootPath);
+            if (!Directory.Exists(root))
+            {
+                return false;
+            }
+
+            foreach (var directory in Directory.EnumerateDirectories(root))
+            {
+                var document = Path.Combine(directory, InstallTransactionPaths.DocumentFileName);
+                if (!File.Exists(document))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    var txn = ForgeJson.Deserialize<InstallTransactionDocument>(File.ReadAllText(document));
+                    if (txn is not null
+                        && txn.State is InstallTransactionState.Recovered or InstallTransactionState.RolledBack
+                        && string.Equals(txn.DeploymentId, deploymentId, StringComparison.Ordinal))
+                    {
+                        return true;
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+                {
+                    // 单个事务文件损坏时跳过，保持保守判定。
+                }
+            }
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+
+        return false;
     }
 
     /// <summary>

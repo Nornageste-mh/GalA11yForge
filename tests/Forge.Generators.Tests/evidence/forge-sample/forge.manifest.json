@@ -27,7 +27,7 @@
     },
     {
       "path": "NOTICE.md",
-      "sha256": "32bd294a8e7b8468571c78e1e75d75a329a1347f2b6513c930b7dfe744cba89e",
+      "sha256": "c1a403231250ae98145c044fbacfe5121aa40c8a3aa5b4288b5fb7ddaf8b6121",
       "kind": "documentation"
     },
     {
@@ -57,7 +57,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "07e681b26bb9bb455e98e58c6fdcb2957d3cfb7e0a52a732846fe201aa3390ea",
+      "sha256": "73257b3f89af39995ea7f8e34c2c15971ee39b497a765cec9bc8d4f653169ab6",
       "kind": "documentation"
     },
     {
@@ -77,7 +77,7 @@
     },
     {
       "path": "安装说明.md",
-      "sha256": "39b6debd82ff16684cc113f21d1ea21ddf8e5c57d48421afdc9a95d0a6cb9471",
+      "sha256": "172a781948dd3d59591080defffc8868b1a8c185a6eebcb5e5fb60be88f48b13",
       "kind": "documentation"
     }
   ],

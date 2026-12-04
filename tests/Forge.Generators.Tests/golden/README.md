@@ -173,7 +173,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 -GameDir "D:\Games\你的�
 
 - 语音桥来自GalA11y Demo Framework（MIT，Copyright (c) 2026 Nornageste-mh）；
   本次内嵌内容的指纹（按文件排序后取 SHA-256）为 `6df64c9ac3a3247493ed29bebdc73b4b3417579cd201d09c7c559677a9aa00b2`。
-- BepInEx 5.x：LGPL-2.1（用户自行下载安装，本工程只引用其 DLL 编译，不随附也不修改 BepInEx 本体）；HarmonyX：MIT。详见 `NOTICE.md`。
+- BepInEx 5.x 本体：MIT（用户自行下载安装，本工程只引用其 DLL 编译，不随附也不修改 BepInEx 本体）；BepInEx 5 包内 UnityDoorstop（winhttp.dll）：LGPL-2.1；HarmonyX：MIT。详见 `NOTICE.md`。
 - 本工程由 Gal 无障碍辅助 Demo 快速生成工具（GalA11y Demo） 生成，不包含游戏厂商资源；游戏本身仍需你合法拥有。
 
 ## 生成参数（便于复现）

@@ -41,6 +41,12 @@ internal sealed class BuiltInAdapter
     public Func<ForgeWorkspace, DeploymentOptions, IDeployer>? DeployerFactory { get; init; }
 
     /// <summary>
+    /// 构建器工厂：需要工作区才能构造的构建器（Unity Mono 的 PluginBuilder）走这里。
+    /// 能力评估据此判断“生成器/部署器是否接线”，不再把已支持的引擎误判成只读。
+    /// </summary>
+    public Func<ForgeWorkspace, IBuilder>? BuilderFactory { get; init; }
+
+    /// <summary>
     /// 构建前必须先在游戏目录里生成 IL2CPP interop（BepInEx 6 首次启动产出 BepInEx/interop/*.dll）。
     /// 为 true 时 CLI 在 build 前做前置检查，缺失返回 E_DEPENDENCY_MISSING 并给出可执行指引。
     /// </summary>
@@ -92,10 +98,13 @@ internal static class BuiltInAdapters
                 Planner = unityMono,
                 Generator = unityMono,
                 RequiresFramework = true,
-                Evidence = EngineEvidenceLevel.RealGameVerified,
+                Evidence = EngineEvidenceLevel.RealGamePartial,
+                BuilderFactory = workspace => new PluginBuilder(workspace),
+                DeployerFactory = (workspace, deploymentOptions) => new PluginDeployer(workspace, deploymentOptions),
                 KnownLimitations =
                 {
                     "真实游戏验证集中在少量样本（五天一夜/妹控计划等）；不同文本管线仍可能只覆盖部分界面。",
+                    "当前 0.2.90 版本尚未完成真实游戏端到端复验，旧日志不能当作本次证据。",
                 },
             },
             [Il2CppAdapter.EngineId] = new BuiltInAdapter

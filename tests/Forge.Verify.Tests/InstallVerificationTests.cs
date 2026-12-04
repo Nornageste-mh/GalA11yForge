@@ -295,6 +295,38 @@ public sealed class InstallVerificationTests
     }
 
     [Fact]
+    public async Task Auto_first_check_with_missing_log_is_unverified_not_fail()
+    {
+        using var fixture = new VerifyFixture();
+        File.Delete(fixture.LogPath);
+
+        var options = fixture.Options();
+        options.TreatMissingBepInExLogAsUnverified = true;
+        var report = await VerifyAsync(fixture, options);
+
+        ReportAssert.HasStatus(report, "b-05", VerifyCheckStatus.Skip);
+        ReportAssert.HasStatus(report, "b-06", VerifyCheckStatus.Skip);
+        Assert.NotEqual(VerifyOverall.Fail, report.Overall);
+        Assert.Equal(0, report.P0FailCount);
+        Assert.Contains(report.Unverified, item => item.Contains("插件是否被游戏加载未验证", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Auto_first_check_still_fails_when_preloader_crash_log_exists()
+    {
+        using var fixture = new VerifyFixture();
+        fixture.WriteGame("preloader_20261114_200051_097.log", "MissingMethodException: Module.GetPEKind");
+        File.Delete(fixture.LogPath);
+
+        var options = fixture.Options();
+        options.TreatMissingBepInExLogAsUnverified = true;
+        var report = await VerifyAsync(fixture, options);
+
+        ReportAssert.HasStatus(report, "b-06", VerifyCheckStatus.Fail);
+        Assert.Equal(VerifyOverall.Fail, report.Overall);
+    }
+
+    [Fact]
     public async Task Empty_bepinex_log_fails_log_checks_not_pass()
     {
         using var fixture = new VerifyFixture();

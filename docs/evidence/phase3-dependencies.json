@@ -1,0 +1,422 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-04",
+  "generatedBy": "dep-matrix (GalA11yForge 第三阶段 · 依赖与供应链研究)",
+  "report": "docs/148-依赖清单与离线部署说明-v0.md",
+  "evidenceLevels": {
+    "实测": "本机命令或网络下载输出（命令与关键输出可复现）",
+    "文件": "仓库或本机文件，附相对路径:行号",
+    "推断": "无直接证据的合理推测，报告中写明依据与验证方式"
+  },
+  "policy": {
+    "noFabricatedHashes": true,
+    "binariesInsideRepo": false,
+    "quarantineDir": "D:\\DSHWorkspace\\实验\\gal-a11y-phase3-deps\\quarantine\\",
+    "srcModified": false,
+    "committed": false,
+    "note": "所有下载物只在仓库外隔离目录，未进仓库、不再分发；仓库内 tools/ 无 BepInEx zip。"
+  },
+  "environment": {
+    "os": "Windows 10",
+    "shell": "pwsh",
+    "steamDirExists": false,
+    "dotnetSdks": ["10.0.301 (C:\\Program Files\\dotnet\\sdk)"],
+    "dotnet8SdkPresent": false,
+    "agentsClaimedPathsMissing": ["D:\\dotnet\\dotnet.exe (8.0.404)", "D:\\python\\python.exe"],
+    "nvdaExe": "C:\\Program Files\\NVDA\\nvda.exe (FileVersion 2026.1.1.55980)",
+    "projectTargetFrameworks": ["net8.0 (src 项目)", "net8.0-windows (Forge.Gui)", "net8.0-windows10.0.19041.0 (Forge.ExternalReader)", "netstandard2.1 (插件/实验)"],
+    "repoRootLicense": "不存在（根目录无 LICENSE，自身分发许可未确认）",
+    "evidence": "实测"
+  },
+  "sources": [
+    {
+      "id": "bepinex5",
+      "name": "BepInEx 5 (Mono/x64)",
+      "kind": "GitHub Releases（稳定版官方渠道）",
+      "officialUrl": "https://github.com/BepInEx/BepInEx/releases",
+      "docsUrl": "https://docs.bepinex.dev",
+      "latestStable": "5.4.23.6",
+      "latestPrerelease": "6.0.0-pre.2",
+      "releasedAt": {"stable": "2026-10-23", "prerelease": "2024-08-27", "projectPinnedReleasedAt": "2026-02-08"},
+      "license": "MIT",
+      "licenseEvidence": "GitHub API /repos/BepInEx/BepInEx/license @v5.4.23.5 → spdx=MIT (size 1062)；v6 主线为 LGPL-2.1",
+      "assets": [
+        {"name": "BepInEx_win_x64_5.4.23.6.zip", "sizeBytes": 642076, "sha256": "6c57a714a892efb4e9e1fef63d608a3391f30ec984031c465404e4ee381a0755", "checksumSource": "github-release-asset-digest"},
+        {"name": "BepInEx_win_x64_5.4.23.5.zip", "sizeBytes": 639118, "sha256": "82f9878551030f54657792c0740d9d51a09500eeae1fba21106b0c441e6732c4", "checksumSource": "github-release-asset-digest"},
+        {"name": "BepInEx_win_x86_5.4.23.6.zip", "sizeBytes": 641457, "sha256": "a4024dafaca5d3784097e34b3c2921415030c0b461e52f30053ed8914be9622d", "checksumSource": "github-release-asset-digest"},
+        {"name": "BepInEx_win_x86_5.4.23.5.zip", "sizeBytes": 638544, "sha256": "37651c79e40d6f909572a4f461ac25350bb3ef8fe7fbd29f1aa8791a33b84c82", "checksumSource": "github-release-asset-digest"}
+      ],
+      "officialChecksumsPublished": true,
+      "accessedAt": "2026-12-04",
+      "notes": "GitHub 共 49 个 release；不存在 v6.0.0-be.* tag。包内无 LICENSE 文件，随包须附 MIT 文本与版权声明。"
+    },
+    {
+      "id": "bepinex6",
+      "name": "BepInEx 6 Bleeding Edge (IL2CPP)",
+      "kind": "BepInBuilds（BE 官方渠道；稳定版只在 GitHub，BE 不在 GitHub Releases）",
+      "officialUrl": "https://builds.bepinex.dev/projects/bepinex_be",
+      "projectPinnedUrl": "https://github.com/BepInEx/BepInEx/releases/download/v6.0.0-be.788/BepInEx_win_x64_6.0.0-be.788.zip",
+      "projectPinnedUrlStatus": "HTTP 404（该 tag 不存在）",
+      "latestBuild": "793 (be.793+dbc82f0, 2026-11-05)",
+      "projectPinnedBuild": "788 (be.788+5b766a3, 2026-09-01)",
+      "license": "LGPL-2.1",
+      "licenseEvidence": "GitHub API /repos/BepInEx/BepInEx/license @master → spdx=LGPL-2.1 (size 25338)",
+      "assets": [
+        {"name": "BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.788+5b766a3.zip", "sizeBytes": 34336405, "sha256": "f4cc496bd098a0df4164b81e3737297707f13a47c2478dba2f60eefab784817a", "checksumSource": "local-first-download (官方无校验和)"},
+        {"name": "BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.793+dbc82f0.zip", "sizeBytes": null, "sha256": null, "checksumSource": "未获得，禁止伪造"}
+      ],
+      "officialChecksumsPublished": false,
+      "accessedAt": "2026-12-04",
+      "notes": "zip 内无任何 LICENSE/COPYING/NOTICE；自带 dotnet/coreclr.dll（自包含 CoreCLR，用户无需另装 .NET）；包内 .doorstop_version=4.5.0；实际文件名与项目期望文件名不一致。"
+    },
+    {
+      "id": "unity-doorstop",
+      "name": "Unity Doorstop",
+      "kind": "GitHub Releases",
+      "officialUrl": "https://github.com/NeighTools/UnityDoorstop/releases",
+      "latestStable": "4.6.0",
+      "releasedAt": "2026-10-19",
+      "license": "LGPL-2.1",
+      "licenseEvidence": "GitHub API /repos/NeighTools/UnityDoorstop/license @v4.5.0 → spdx=LGPL-2.1 (size 26526)",
+      "assets": [
+        {"name": "doorstop_win_release_4.6.0.zip", "sizeBytes": 33888, "sha256": "d423e73e4a92cb168565ac53031f04082daa17133057e53c24343d580c260b25", "checksumSource": "github-release-asset-digest"},
+        {"name": "doorstop_all_4.6.0.zip", "sizeBytes": 320351, "sha256": "0efc7829516fdb12eca092c07fe507fe537ffb84045a2b07e9462c4ad4f41979", "checksumSource": "github-release-asset-digest"},
+        {"name": "doorstop_win_release_4.5.0.zip", "sizeBytes": 23763, "sha256": "7bb953e8d883c8bde76ced96f6d0e45660ad6e0151880d8ab5856bf4f532b147", "checksumSource": "github-release-asset-digest"}
+      ],
+      "officialChecksumsPublished": true,
+      "accessedAt": "2026-12-04",
+      "notes": "实际由 BepInEx 包内 winhttp.dll 一并分发（BE5 5.4.23.5/BE6 be.788 均为 Doorstop 4.5.0）；建议不单独打包，随 BepInEx 包附 LGPL-2.1 文本。"
+    },
+    {
+      "id": "nvda-controller-client",
+      "name": "NVDA Controller Client",
+      "kind": "NV Access 官方下载",
+      "officialUrl": "https://download.nvaccess.org/releases/stable/",
+      "docsUrl": "https://mintlify.wiki/nvaccess/nvda/development/advanced/controller-client （NV Access 文档镜像）",
+      "releaseNotesUrl": "https://www.nvaccess.org/post/nvda-2026-3-2/",
+      "latestStable": "2026.3.2",
+      "releasedAt": "2026-12-02（官方下载目录时间）/ 2026-12-01 公告",
+      "license": "LGPL-2.1-only",
+      "licenseEvidence": "官方 controller-client 文档；zip 内 license.txt 26,434B sha256=36b6d3fa47916943fd5fec313c584784946047ec1337a78b440e5992cb595f89",
+      "assets": [
+        {"name": "nvda_2026.3.2_controllerClient.zip", "sizeBytes": 4803072, "sha256": "6ce5e351429a0c992ccfaf3526fee32f2ef13dfa53c5a7189fda11c1f82c957b", "checksumSource": "local-first-download (官方无校验和)"},
+        {"name": "nvda_2026.3_controllerClient.zip", "sizeBytes": 4704999, "sha256": "e38a00689eab422f13aaed9aaaacdd3ae96411643b6f2f5fbf86222660ac7938", "checksumSource": "local-first-download"},
+        {"name": "2026.3.2/x64/nvdaControllerClient.dll", "sizeBytes": 266392, "sha256": "41160c1a1b2cf753d9fa51075eef9da0ca48415d59b1d0015affe5fcea42285c", "checksumSource": "local-unpacked"},
+        {"name": "2026.3.2/x86/nvdaControllerClient.dll", "sizeBytes": 214680, "sha256": "7073e462d1bdb0d540fa4da214f4209c8b95d099724351e81f0a24ef40dfd486", "checksumSource": "local-unpacked"},
+        {"name": "2026.3.2/arm64/nvdaControllerClient.dll", "sizeBytes": 254104, "sha256": "8b1168b8c5e7d6aa373634392a39bac9f1fdaa3d9628604a4f1dc9501becb221", "checksumSource": "local-unpacked"},
+        {"name": "2026.3.2/arm64ec/nvdaControllerClient.dll", "sizeBytes": 269464, "sha256": "6293ca5e3c4551df00af21d6d1957aea6d7815c2fbc52b05501a5d53376825ea", "checksumSource": "local-unpacked"}
+      ],
+      "officialChecksumsPublished": false,
+      "accessedAt": "2026-12-04",
+      "notes": "官方文档明确可随应用分发 DLL；不得修改后闭源；本机历史副本与 2026.3/2026.3.2 哈希不同（版本未确认），禁止直接沿用其哈希。"
+    },
+    {
+      "id": "tolk",
+      "name": "Tolk",
+      "kind": "GitHub 源码仓库（无 release、无官方预编译）",
+      "officialUrl": "https://github.com/dkager/tolk",
+      "latestStable": null,
+      "lastPush": "2024-06-08",
+      "license": "LGPL-3.0-only",
+      "licenseEvidence": "GitHub API /repos/dkager/tolk/license @master → spdx=LGPL-3.0 (size 7814)",
+      "assets": [],
+      "officialChecksumsPublished": false,
+      "accessedAt": "2026-12-04",
+      "notes": "未获得任何官方预编译哈希（禁止伪造）。官方 zip 若构建则内含 SAAPI64/dolapi32 专有组件，权属未确认；建议产品不随包、用户自备。"
+    },
+    {
+      "id": "dotnet",
+      "name": ".NET SDK / Runtime",
+      "kind": "官方支持政策（不随产品分发）",
+      "officialUrl": "https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core",
+      "eosArticleUrl": "https://devblogs.microsoft.com/dotnet/dotnet-8-9-end-of-support/",
+      "license": "MIT",
+      "dotnet8": {"latestPatch": "8.0.2x（2026 年内最后补丁；官方页面数值不一致，未确认精确号）", "eos": "2026-11-10"},
+      "dotnet10": {"supportEnds": "2028-11", "recommendedBy": ".NET 官方 EOS 公告"},
+      "accessedAt": "2026-12-04",
+      "notes": "BE6 自包含 CoreCLR，终端用户无需另装 .NET；构建补丁工程需要 SDK（本机仅 10.0.301，无 8.x SDK）。"
+    }
+  ],
+  "projectPins": [
+    {
+      "id": "bepinex5",
+      "version": "5.4.23.5",
+      "sha256": "82F9878551030F54657792C0740D9D51A09500EEAE1FBA21106B0C441E6732C4",
+      "sizeBytes": 639118,
+      "codeRef": "src/Forge.Build/BepInExPackage.cs:21-24",
+      "evidence": "实测+官方",
+      "status": "verified",
+      "notes": "与 GitHub release asset digest 一致；quarantine 内未保存 5.4.23.5 zip（本机工作区已有 3 份副本，哈希一致）。"
+    },
+    {
+      "id": "bepinex6",
+      "version": "6.0.0-be.788",
+      "sha256": "F4CC496BD098A0DF4164B81E3737297707F13A47C2478DBA2F60EEFAB784817A",
+      "sizeBytes": 34336405,
+      "codeRef": "src/Forge.Build/BepInEx6Package.cs:17-23",
+      "evidence": "实测（官方无校验和）",
+      "status": "verified-tofu",
+      "notes": "URL 指向 GitHub releases/tag/v6.0.0-be.788 → 404；实际文件名为 BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.788+5b766a3.zip，与项目 ExactFileName 不符。"
+    },
+    {
+      "id": "framework",
+      "version": "0.2.7.3 (清单声明)",
+      "declaredSha256": "351bdb5a88ab9bd2aa00c61dfea2c70789ab6df665157e10cb342cc9ca048b64",
+      "declaredSizeBytes": 1213156,
+      "declaredFileCount": 83,
+      "actualSha256": "26c5628a5cc3ae6cadff0aea591973d219f2d6ef75883bca983dce2fdd393b80",
+      "actualSizeBytes": 1193530,
+      "actualFileCount": 82,
+      "hashKind": "tree",
+      "codeRef": "tools/tools-manifest.json:37-46",
+      "evidence": "实测",
+      "status": "mismatch",
+      "notes": "清单与实际磁盘快照不一致，发布前必须修正或重新冻结快照。"
+    },
+    {
+      "id": "nvda-controller-client",
+      "version": null,
+      "status": "user-supplied",
+      "codeRef": "src/Forge.Core/Auto/DependencyResolver.cs:358-366",
+      "evidence": "文件",
+      "notes": "当前产品不 pin、不随包；建议第三阶段钉 2026.3.2 并记录哈希（见 sources）。"
+    },
+    {
+      "id": "tolk",
+      "version": null,
+      "status": "user-supplied",
+      "codeRef": "src/Forge.Core/Auto/DependencyResolver.cs:358-366",
+      "evidence": "文件",
+      "notes": "建议保持用户自备（LGPL-3.0 + 专有组件权属未确认）。"
+    }
+  ],
+  "localAssets": [
+    {
+      "id": "framework-local",
+      "path": "D:\\DSHWorkspace\\无障碍模组开发\\Framework",
+      "role": "已发布资产的源码（仓库外、只读参考）",
+      "fileCount": 82,
+      "sizeBytes": 1193530,
+      "treeSha256": "26c5628a5cc3ae6cadff0aea591973d219f2d6ef75883bca983dce2fdd393b80",
+      "license": "MIT",
+      "licenseFileSha256": "5c2a9dd74aa46772957a53bcef69fe524a3ac2c72a17bcf5316b393e581f035f",
+      "noticeFileSha256": "d5a74288df0755fbe925dca2fd8110809d85e3dd9f76175c1f339d04f2b3fe78",
+      "licenseTexts": ["MIT-BepInEx.txt", "LGPL-2.1-BepInEx.txt", "LGPL-2.1-NVDA-ControllerClient.txt", "LGPL-2.1-UnityDoorstop.txt", "LGPL-3.0-Il2CppInterop.txt", "MIT-Harmony.txt", "MIT-HarmonyX.txt", "MIT-Mono.Cecil.txt", "MIT-MonoMod.txt", "MIT-dotnet-runtime.txt", "THIRD-PARTY-NOTICES.example-*.txt x3"],
+      "evidence": "实测"
+    },
+    {
+      "id": "release-0.1.0.1",
+      "path": "D:\\Harness工作区\\release-0.1.0.1",
+      "role": "旧发布包（历史产物）",
+      "files": [
+        {"path": "plugin/a11y.dll", "sizeBytes": 205312, "sha256": "a2fc29752eaef6278ba70b1d11cf95c7c74e59fd8b63267be3eda2eee1fdc2c4"},
+        {"path": "plugin/nvdaControllerClient.dll", "sizeBytes": 215192, "sha256": "96295979a25ab1c8ddc9b6aaffdd81ed72c9504880850d49e99f1db96055a7d0", "arch": "x86"},
+        {"path": "licenses/LGPL-2.1-nvdaControllerClient.txt", "sizeBytes": 26434, "sha256": "36b6d3fa47916943fd5fec313c584784946047ec1337a78b440e5992cb595f89"},
+        {"path": "data.xp3", "sizeBytes": 1033432494, "sha256": null, "distributable": false, "note": "游戏资源，禁止打包/分发，未计算哈希"}
+      ],
+      "evidence": "实测"
+    },
+    {
+      "id": "bepinex5-local-zips",
+      "role": "工作区历史缓存（只读）",
+      "copies": [
+        {"path": "D:\\DSHWorkspace\\无障碍模组开发\\BelfryForAccessibility\\mod\\dl\\BepInEx_win_x64_5.4.23.5.zip", "sizeBytes": 639118, "sha256": "82f9878551030f54657792c0740d9d51a09500eeae1fba21106b0c441e6732c4"},
+        {"path": "D:\\DSHWorkspace\\实验\\gal-a11y-phase3\\deps\\BepInEx_win_x64_5.4.23.5.zip", "sizeBytes": 639118, "sha256": "82f9878551030f54657792c0740d9d51a09500eeae1fba21106b0c441e6732c4"},
+        {"path": "D:\\Harness工作区\\meikong-a11y\\mod\\dl\\BepInEx_win_x64_5.4.23.5.zip", "sizeBytes": 639118, "sha256": "82f9878551030f54657792c0740d9d51a09500eeae1fba21106b0c441e6732c4"}
+      ],
+      "olderVersions": [
+        {"version": "5.4.23.3", "sizeBytes": 638885, "sha256": null, "paths": ["D:\\Harness工作区\\icey-a11y\\mod\\dl\\", "D:\\Harness工作区\\sop-nvda\\game-mod\\thirdparty\\"]},
+        {"version": "5.4.21.0", "sizeBytes": 635038, "sha256": null, "paths": ["D:\\Harness工作区\\icey-a11y\\mod\\dl\\"]},
+        {"version": "5.4.22.0", "sizeBytes": 622553, "sha256": null, "paths": ["D:\\Harness工作区\\icey-a11y\\mod\\dl\\"]}
+      ],
+      "evidence": "实测"
+    },
+    {
+      "id": "bepinex6-installed-copy",
+      "path": "D:\\Harness工作区\\nx-test\\game",
+      "role": "已解压安装副本（无 zip）",
+      "doorstopVersion": "4.5.0",
+      "files": [
+        {"path": "winhttp.dll", "sizeBytes": 26112, "sha256": "8c6cdbc38836dee87e3368f5de1994d7c0ccebf29e4ce7aba3c0981f9375412c"},
+        {"path": "doorstop_config.ini", "sizeBytes": 1637, "sha256": "7daebb02054747faee66c875a778e0e8d54dad24dd460e1fb69aa31378d9ea8f"},
+        {"path": "BepInEx/core/BepInEx.Core.dll", "sizeBytes": 138240, "sha256": "1d492eeecd40cd4feb7dc35aff7f08839928ac1637d4993bbde0060de36b7e0a"},
+        {"path": "BepInEx/core/BepInEx.Unity.IL2CPP.dll", "sizeBytes": 102912, "sha256": "46cf1ef802bdf8cb6587fc1e4d98f7af1073a60487b39a64e230e6f6e4c23aec"}
+      ],
+      "extraDeps": ["Il2CppInterop 1.5.3.0", "Cpp2IL 2022.1.0.0", "0Harmony 2.10.2.0", "AsmResolver 6.0.0.0"],
+      "evidence": "实测"
+    },
+    {
+      "id": "nvda-controller-client-local",
+      "role": "本机历史副本（版本未确认，禁止沿用其哈希作为官方值）",
+      "copies": [
+        {"arch": "x64", "sizeBytes": 263832, "sha256": "598b7ec3dc469814f571275929f676ce73834c469fbdb359a06fd4db4e0fc866", "authenticode": "Valid CN=NV Access Limited"},
+        {"arch": "x86", "sizeBytes": 215192, "sha256": "96295979a25ab1c8ddc9b6aaffdd81ed72c9504880850d49e99f1db96055a7d0", "authenticode": "Valid CN=NV Access Limited"},
+        {"arch": "arm64", "sizeBytes": 251544, "sha256": null, "sha256Prefix": "6faaa1dd", "note": "本轮未完整转录，仅记录前缀"},
+        {"arch": "arm64ec", "sizeBytes": 265368, "sha256": null, "sha256Prefix": "df2fd276", "note": "同上"}
+      ],
+      "paths": ["D:\\DSHWorkspace\\无障碍模组开发\\BelfryForAccessibility\\mod\\nvda_dl\\{x64,x86,arm64,arm64ec}\\", "D:\\DSHWorkspace\\无障碍模组开发\\transparenther_a11y\\mod\\nvda_dl\\x64\\", "D:\\Harness工作区\\nvda_dl\\x64\\", "D:\\Harness工作区\\icey-a11y\\mod\\nvda_dl\\x64\\", "D:\\Harness工作区\\meikong-a11y\\mod\\nvda_dl\\x64\\", "D:\\Harness工作区\\eternity-a11y\\mod\\nvdaControllerClient64.dll", "D:\\Harness工作区\\LoveNest-a11y\\host\\src\\bin\\Release\\net48\\", "D:\\Harness工作区\\nx-test\\game\\BepInEx\\plugins\\", "D:\\Harness工作区\\release-0.1.0.1\\plugin\\"],
+      "evidence": "实测"
+    },
+    {
+      "id": "other-local",
+      "role": "其它相关二进制（只读盘点）",
+      "tolk": "未发现 Tolk.dll/SAAPI64.dll/dolapi32.dll",
+      "zdsr": {"path": "D:\\DSHWorkspace\\无障碍模组开发\\BelfryForAccessibility\\mod\\package\\BepInEx\\plugins\\ZDSRAPI.dll", "sizeBytes": 328336, "sha256Prefix": "bdaaaeaec5ce546a", "distributable": false, "note": "专有软件，禁止随包"},
+      "winhttp": [
+        {"sizeBytes": 26112, "sha256": "8c6cdbc38836dee87e3368f5de1994d7c0ccebf29e4ce7aba3c0981f9375412c", "matches": "BE5 5.4.23.5 / BE6 be.788 包内", "samplePaths": ["D:\\Harness工作区\\meikong-a11y", "D:\\Harness工作区\\icey-a11y", "D:\\Harness工作区\\noexist-repo", "D:\\Harness工作区\\nvda_dl", "D:\\Harness工作区\\nx-test"]},
+        {"sizeBytes": 26112, "sha256Prefix": "93406d0a", "matches": "BepInEx 5.4.23.3 时代", "samplePaths": ["D:\\Harness工作区\\sop-nvda"]}
+      ],
+      "evidence": "实测"
+    }
+  ],
+  "quarantine": {
+    "dir": "D:\\DSHWorkspace\\实验\\gal-a11y-phase3-deps\\quarantine\\",
+    "sha256sumsFile": "D:\\DSHWorkspace\\实验\\gal-a11y-phase3-deps\\quarantine\\SHA256SUMS.txt",
+    "archives": [
+      {"id": "bepinex6", "path": "bepinex6/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.788+5b766a3.zip", "sizeBytes": 34336405, "sha256": "f4cc496bd098a0df4164b81e3737297707f13a47c2478dba2f60eefab784817a", "sourceUrl": "https://builds.bepinex.dev/projects/bepinex_be/788/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.788%2B5b766a3.zip", "retrievedAt": "2026-12-04T00:28:01Z", "matchesProjectPin": true},
+      {"id": "bepinex5", "path": "bepinex5/BepInEx_win_x64_5.4.23.6.zip", "sizeBytes": 642076, "sha256": "6c57a714a892efb4e9e1fef63d608a3391f30ec984031c465404e4ee381a0755", "sourceUrl": "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.6/BepInEx_win_x64_5.4.23.6.zip", "retrievedAt": "2026-12-04T00:28:03Z", "matchesOfficialDigest": true},
+      {"id": "nvda-2026.3", "path": "nvda/nvda_2026.3_controllerClient.zip", "sizeBytes": 4704999, "sha256": "e38a00689eab422f13aaed9aaaacdd3ae96411643b6f2f5fbf86222660ac7938", "sourceUrl": "https://download.nvaccess.org/releases/2026.3/nvda_2026.3_controllerClient.zip", "retrievedAt": "2026-12-04T00:28:08Z"},
+      {"id": "nvda-2026.3.2", "path": "nvda/nvda_2026.3.2_controllerClient.zip", "sizeBytes": 4803072, "sha256": "6ce5e351429a0c992ccfaf3526fee32f2ef13dfa53c5a7189fda11c1f82c957b", "sourceUrl": "https://download.nvaccess.org/releases/stable/nvda_2026.3.2_controllerClient.zip", "retrievedAt": "2026-12-04T00:29:01Z"}
+    ],
+    "extractedHighlights": [
+      {"path": "nvda/2026.3.2/x64/nvdaControllerClient.dll", "sizeBytes": 266392, "sha256": "41160c1a1b2cf753d9fa51075eef9da0ca48415d59b1d0015affe5fcea42285c"},
+      {"path": "nvda/2026.3.2/x86/nvdaControllerClient.dll", "sizeBytes": 214680, "sha256": "7073e462d1bdb0d540fa4da214f4209c8b95d099724351e81f0a24ef40dfd486"},
+      {"path": "nvda/2026.3.2/arm64/nvdaControllerClient.dll", "sizeBytes": 254104, "sha256": "8b1168b8c5e7d6aa373634392a39bac9f1fdaa3d9628604a4f1dc9501becb221"},
+      {"path": "nvda/2026.3.2/arm64ec/nvdaControllerClient.dll", "sizeBytes": 269464, "sha256": "6293ca5e3c4551df00af21d6d1957aea6d7815c2fbc52b05501a5d53376825ea"},
+      {"path": "nvda/2026.3/x64/nvdaControllerClient.dll", "sizeBytes": 263832, "sha256": "7ef3aaa056c8b3b37db9f8cd82da94ad6254f1726184f5fc17d8c90510f54908"},
+      {"path": "nvda/2026.3/x86/nvdaControllerClient.dll", "sizeBytes": 215704, "sha256": "d700beaa7ff298720dc86be89f4cb3cf4e0b24407ae6abe44dfae327e0f5a915"},
+      {"path": "nvda/2026.3/arm64/nvdaControllerClient.dll", "sizeBytes": 251544, "sha256": "3e290d45b4570ff7d6971139093fd2c161f61aa35f147f3343bd399a1ec93a69"},
+      {"path": "nvda/2026.3/arm64ec/nvdaControllerClient.dll", "sizeBytes": 265368, "sha256": "62b05d917166ff0f592dacf5a9d5c91bf92d6c739c84d07b47814dde85660456"}
+    ]
+  },
+  "crossChecks": [
+    {"id": "bepinex5-sha-matches-official", "result": "PASS", "detail": "项目常量 82F987… 与 GitHub API v5.4.23.5 win_x64 asset digest 一致 [实测+官方]"},
+    {"id": "bepinex6-sha-matches-download", "result": "PASS", "detail": "项目常量 F4CC49… 与 builds.bepinex.dev #788 下载文件实测一致 [实测]；但官方无校验和，URL/文件名错误"},
+    {"id": "bepinex6-github-tag-404", "result": "FAIL", "detail": "GET api.github.com/repos/BepInEx/BepInEx/releases/tags/v6.0.0-be.788 → HTTP 404；BE 构建不在 GitHub Releases"},
+    {"id": "framework-tree-hash-mismatch", "result": "FAIL", "detail": "manifest 351bdb5a…/1,213,156B/83 文件 vs 实测 26c5628a…/1,193,530B/82 文件"},
+    {"id": "be5-license-labels", "result": "FAIL", "detail": "tools/bepinex 把 BE5 标为 LGPL-2.1；官方 @v5.4.23.5 LICENSE/MIT 与 Framework NOTICE 均为 MIT，需修正"},
+    {"id": "trusted-hosts-gap", "result": "GAP", "detail": "TrustedHosts 缺 builds.bepinex.dev、download.nvaccess.org（若启用自动下载会被拒）"},
+    {"id": "make-release-empty", "result": "GAP", "detail": "tools/make_release.ps1 为空文件；实际发布入口 tools/release.ps1"}
+  ],
+  "distributionBoundaries": [
+    {"component": "BepInEx 5.x", "license": "MIT", "redistributable": true, "obligation": "保留版权声明与 MIT 全文", "action": "修 tools/bepinex 的 LICENSE/NOTICE（现为 LGPL-2.1，错误）"},
+    {"component": "BepInEx 6.x", "license": "LGPL-2.1-only", "redistributable": true, "obligation": "附 LGPL-2.1 全文+源码获取方式；修改须公开", "action": "zip 内无许可文本，随包附 Framework/licenses/LGPL-2.1-BepInEx.txt"},
+    {"component": "Unity Doorstop (winhttp.dll)", "license": "LGPL-2.1-only", "redistributable": true, "obligation": "附 LGPL-2.1 全文", "action": "随 BepInEx 包分发，不单独改/重签"},
+    {"component": "NVDA Controller Client", "license": "LGPL-2.1-only", "redistributable": true, "obligation": "附 LGPL-2.1 全文；修改须回贡", "action": "可随包；建议钉 2026.3.2 并附 license.txt"},
+    {"component": "Tolk", "license": "LGPL-3.0-only", "redistributable": false, "obligation": "官方无预编译；包内 SAAPI64/dolapi32 专有权属未确认", "action": "建议不随包，用户自备；产品运行时检测存在才调用"},
+    {"component": "Framework", "license": "MIT", "redistributable": true, "obligation": "保留 LICENSE/NOTICE", "action": "release.ps1 已随包；tree 哈希须与 manifest 一致"},
+    {"component": "HarmonyX/Harmony/Mono.Cecil/MonoMod（BepInEx 包内）", "license": "MIT", "redistributable": true, "obligation": "版权与许可文本", "action": "随 BepInEx NOTICE 声明"},
+    {"component": ".NET runtime（BE6 dotnet/）", "license": "MIT", "redistributable": true, "obligation": "附 MIT 文本", "action": "随 BE6 整包分发"},
+    {"component": "Il2CppInterop（BE6 包内 1.5.3.0）", "license": "LGPL-3.0-only", "redistributable": true, "obligation": "附 LGPL-3.0 文本；若用 PR#277 补丁版须公开 patch", "action": "现用官方包内版本；补丁路线见 docs/10:25"},
+    {"component": "SAAPI64 / dolapi32 / ZDSRAPI", "license": "proprietary", "redistributable": false, "obligation": "禁止打包", "action": "用户自备；发布包不得包含"},
+    {"component": "游戏本体资源（data.xp3 等）", "license": "游戏版权", "redistributable": false, "obligation": "禁止入包/仓库/再分发", "action": "release-0.1.0.1/data.xp3 仅本机历史产物"},
+    {"component": "本仓库自身", "license": "unknown（根目录无 LICENSE）", "redistributable": null, "obligation": "需 Lead 决策", "action": "补 LICENSE/决策记录"}
+  ],
+  "offlinePackage": {
+    "repoLayout": [
+      "tools/dependencies/README.md",
+      "tools/dependencies/<id>/<version>/manifest.json",
+      "tools/dependencies/<id>/<version>/licenses/<license>.txt",
+      "tools/dependencies/<id>/<version>/NOTICE.md（可选）"
+    ],
+    "releaseLayout": [
+      "app/forge.exe",
+      "app/Fingerprints/",
+      "app/dependencies/<id>/<version>/<artifact>（建议新增）",
+      "app/bepinex/（兼容现有搜索）",
+      "app/bepinex6/（兼容现有搜索）",
+      "Framework/（与 app 同级）",
+      "SHA256SUMS.txt / SHA256SUMS.all.txt / <zip>.sha256"
+    ],
+    "gitignoreAdditions": ["tools/dependencies/**/*.zip", "tools/dependencies/**/*.dll", "tools/dependencies/**/payload/"],
+    "manifestFields": [
+      {"name": "schemaVersion", "required": true, "note": "固定 1"},
+      {"name": "id", "required": true, "note": "与 DependencyResolver.DependencyRequirement.Id 对齐"},
+      {"name": "version", "required": true, "note": "精确版本，禁止 latest"},
+      {"name": "os", "required": true},
+      {"name": "arch", "required": true},
+      {"name": "hashKind", "required": true, "note": "file|tree"},
+      {"name": "sha256", "required": true, "note": "64 hex；tree 型为目录树哈希（ToolHashing.ComputeTreeSha256）"},
+      {"name": "sizeBytes", "required": true},
+      {"name": "sourceUrl", "required": true, "note": "https 官方 URL"},
+      {"name": "officialChecksum", "required": true, "note": "github-digest|published|none-published"},
+      {"name": "hashPolicy", "required": true, "note": "official-published-verified|tofu-first-download|local-frozen-snapshot"},
+      {"name": "license", "required": true, "note": "SPDX"},
+      {"name": "licenseFiles", "required": true},
+      {"name": "retrievedAt", "required": true, "note": "ISO-8601"},
+      {"name": "files", "required": false, "note": "关键文件 {path,sizeBytes,sha256}"},
+      {"name": "redistributable", "required": true},
+      {"name": "requiresUserAuthorization", "required": true},
+      {"name": "notes", "required": false}
+    ],
+    "mapping": [
+      {"manifestId": "bepinex5", "kind": "LoaderPackage", "resolverId": "bepinex5", "resolverRef": "src/Forge.Core/Auto/DependencyResolver.cs:280-295", "installPath": "工作区/forge.exe 旁 bepinex/；游戏内 BepInEx/core", "explicitOption": "--bepinex <zip>"},
+      {"manifestId": "bepinex6", "kind": "LoaderPackage", "resolverId": "bepinex6", "resolverRef": "src/Forge.Core/Auto/DependencyResolver.cs:306-318", "installPath": "工作区/forge.exe 旁 bepinex6/；游戏内 BepInEx/core+interop", "explicitOption": "GALA11Y_BEPINEX6 或 --bepinex <zip>"},
+      {"manifestId": "framework", "kind": "Framework", "resolverId": "framework", "resolverRef": "src/Forge.Core/Auto/DependencyResolver.cs:263-276", "installPath": "GALA11Y_FRAMEWORK_DIR → exe 目录/工作区/父级 Framework/", "explicitOption": "GALA11Y_FRAMEWORK_DIR、--option framework.dir=..."},
+      {"manifestId": "nvda-controller-client", "kind": "SpeechRuntime", "resolverId": "speech-runtime", "resolverRef": "src/Forge.Core/Auto/DependencyResolver.cs:358-366", "installPath": "游戏 exe 根（唯一实测生效位置）+ BepInEx/plugins（排障用）", "explicitOption": "--speech-runtime <dir>"},
+      {"manifestId": "tolk", "kind": "SpeechRuntime", "resolverId": "speech-runtime", "resolverRef": "src/Forge.Core/Auto/DependencyResolver.cs:358-366", "installPath": "用户自备（不随包）", "explicitOption": "--speech-runtime <dir>"},
+      {"manifestId": "dotnet", "kind": "DotNetRuntime", "resolverId": "dotnet", "resolverRef": "src/Forge.Core/Auto/DependencyResolver.cs:296-304", "installPath": "仅构建期发现，不代装", "explicitOption": "安装 .NET SDK"}
+    ],
+    "verificationCommands": [
+      "Get-FileHash -Algorithm SHA256 .\\tools\\dependencies\\bepinex5\\5.4.23.5\\BepInEx_win_x64_5.4.23.5.zip",
+      "对 Framework/ 按 ToolHashing 口径复算 tree sha256（期望 26c5628a…），以 C# ToolHashing.ComputeTreeSha256 为准（src/Forge.Core/Tools/ToolHashing.cs:84-121）",
+      "发布包生成 SHA256SUMS 后逐文件复算比对（tools/release.ps1:264-378）"
+    ],
+    "explicitNetworkAuthorization": {
+      "default": "forge auto 默认 allowNetwork=false（src/Forge.Cli/PipelineCommands.Auto.cs:304 仅 --yes 时为 true；:608 Resolve allowAutoInstall:false, allowNetwork:false）",
+      "proposedCommand": "forge deps fetch --id <id> --allow-network --yes",
+      "preconditions": ["打印 id/version/URL/sha256/license/size", "要求 --yes 显式确认", "下载后校验 sha256+size 并写 retrievedAt", "任一失败 fail-closed", "产品永不后台自动下载；离线包命中优先短路"],
+      "whitelistHosts": ["github.com", "objects.githubusercontent.com", "releases.bepinex.dev", "dotnet.microsoft.com", "aka.ms", "nvaccess.org", "www.nvaccess.org"],
+      "missingWhitelistHosts": ["builds.bepinex.dev", "download.nvaccess.org"]
+    }
+  },
+  "wiring": [
+    {"id": "W1", "title": "清单加载与校验", "files": ["新增 src/Forge.Core/Tools/DependencyManifest.cs"], "tests": ["新增 tests/Forge.Core.Tests/Tools/DependencyManifestTests.cs"], "note": "读 tools/dependencies/**/manifest.json；校验 sha256 64hex、size>0、license 非空、sourceUrl https、retrievedAt ISO；不联网"},
+    {"id": "W2", "title": "pin 注入", "files": ["src/Forge.Core/Auto/DependencyResolver.cs:246-369", "src/Forge.Cli/PipelineCommands.Auto.cs:605-608"], "tests": ["扩展 tests/Forge.Core.Tests/Auto/DependencyAndReportTests.cs"], "note": "CLI 层用 manifest 填充 bepinex5/bepinex6 的 PinnedVersion/Sha256/SourceUrl；保持 Core 不引用 Build"},
+    {"id": "W3", "title": "显式授权语义", "files": ["src/Forge.Core/Auto/DependencyResolver.cs:142-243（:177-186 硬编码 userAuthorized=true）"], "tests": ["新增用例：授权=false→ManualRequired；授权=true+网络=true→AutoInstallable；默认不回归"], "note": "增加 userAuthorized 参数；仅 allowNetwork && userAuthorized 才 AutoInstallable；报告记录授权来源"},
+    {"id": "W4", "title": "白名单决策", "files": ["src/Forge.Core/Tools/DependencySourcePolicy.cs:39"], "tests": ["政策测试：不可信域名仍 Blocked"], "note": "是否加 builds.bepinex.dev、download.nvaccess.org 由 Lead 决策；默认建议不加（离线包优先）"},
+    {"id": "W5", "title": "BE6 URL/文件名修正", "files": ["src/Forge.Build/BepInEx6Package.cs:22-23,213", "tools/release.ps1:209-234"], "tests": ["新增 tests/Forge.Build.Tests/BepInEx6PackageTests"], "note": "URL 改 builds 官方直链；打包时把实际文件名规范化为 ExactFileName，并在 manifest notes 记录原始名；Locator 兼容两种命名"},
+    {"id": "W6", "title": "BE5 许可文本修正", "files": ["tools/bepinex/LICENSE-LGPL-2.1.txt", "tools/bepinex/NOTICE-BepInEx.txt"], "tests": ["人工核对文本；发布包 NOTICE 映射"], "note": "BE5 改为 MIT（可复制 Framework/licenses/MIT-BepInEx.txt）；BE6 保持 LGPL-2.1"},
+    {"id": "W7", "title": "Framework 清单修正", "files": ["tools/tools-manifest.json:37-46", "tools/release.ps1"], "tests": ["tests/Forge.Core.Tests/ToolsManifestTests.cs（RepositoryManifest_FrameworkTreeHashMatchesDisk）应转绿"], "note": "manifest 改 26c5628a…/1193530/82 文件，或重新冻结快照重算；发布脚本复制后复算 tree 哈希"},
+    {"id": "W8", "title": "发布包按 manifest 校验", "files": ["tools/release.ps1:264-378", "删除/标注 tools/make_release.ps1"], "tests": ["发布脚本 dry-run；缺包/改包必须失败"], "note": "逐个复算 sha256/tree；SHA256SUMS 自检；失败即中止"},
+    {"id": "W9", "title": "NOTICE 自动生成", "files": ["工具/release 文档"], "tests": ["人工复核 1 次"], "note": "由 manifest 的 license/licenseFiles 生成第三方声明，避免手写漂移"}
+  ],
+  "risks": [
+    {"id": "R1", "risk": "BE6 be.788 无官方校验和，源站重打包无法发现", "evidence": "builds.bepinex.dev 无 checksum 列（实测）", "mitigation": "保留 quarantine 归档作为唯一基准；manifest 标 tofu-first-download；升级重走 SOP"},
+    {"id": "R2", "risk": "BE6 最新 #793、BE5 最新 5.4.23.6，项目钉的是旧版", "evidence": "官方来源表", "mitigation": "Lead 决策升级；升级须重做 IL2CPP E2E"},
+    {"id": "R3", "risk": "tools/bepinex 把 BE5 标成 LGPL-2.1", "evidence": "实测文件", "mitigation": "W6 修正并人工复核"},
+    {"id": "R4", "risk": "Framework tree 哈希与清单不一致", "evidence": "实测 26c5628a… vs 清单 351bdb5a…", "mitigation": "W7 修正并让测试转绿"},
+    {"id": "R5", "risk": "本机 NVDA client 历史副本版本未确认，与官方 2026.3/2026.3.2 哈希不同", "evidence": "实测", "mitigation": "统一 pin 2026.3.2；发布脚本加白名单校验"},
+    {"id": "R6", "risk": "Tolk 无官方预编译、LGPL-3.0+专有组件", "evidence": "官方仓库无 release（实测）", "mitigation": "维持用户自备；产品主路径用 NVDA client/SAPI"},
+    {"id": "R7", "risk": ".NET 8 已 EOS（2026-11-10），项目仍 net8.0 且本机无 8.x SDK", "evidence": "官方政策页 + 本机 env（实测）", "mitigation": "升级 net10.0 或安装 8.x SDK 并记录 EOS 风险；发布说明写最低 SDK"},
+    {"id": "R8", "risk": "仓库根无 LICENSE，自身分发许可未定", "evidence": "实测", "mitigation": "Lead 决策后补 LICENSE"},
+    {"id": "R9", "risk": "TrustedHosts 缺 BE6/NVDA 官方域名", "evidence": "src/Forge.Core/Tools/DependencySourcePolicy.cs:39", "mitigation": "默认保持离线；若接自动下载与 W3/W4 一起改"},
+    {"id": "R10", "risk": "BE6 官方 zip 内无许可文本，直接分发会缺 LGPL 声明义务", "evidence": "实测 zip 233 条目无 LICENSE", "mitigation": "发布包固定附 LGPL-2.1 全文与源码地址"},
+    {"id": "R11", "risk": "tools-manifest 中 ghidra/il2cppdumper/melonloader 的 sha256 本轮未复算", "evidence": "沿用清单值", "mitigation": "按 SOP 复算并标注；不影响主链"},
+    {"id": "R12", "risk": "tools/make_release.ps1 为空，发布事实来源是 release.ps1", "evidence": "实测", "mitigation": "删除空脚本；README 指明唯一发布入口"},
+    {"id": "R13", "risk": "BE6 dotnet/ 自包含 CoreCLR 版本未知", "evidence": "实测量级", "mitigation": "读 dotnet/Microsoft.NETCore.App.deps.json 写入 manifest notes"},
+    {"id": "R14", "risk": "KiriKiri Z 无正式适配器；非 Unity 引擎无额外二进制依赖", "evidence": "阶段二审计 + 推断", "mitigation": "报告标 N/A；各适配器 README 确认"}
+  ],
+  "openQuestions": [
+    "BE5 是否从 5.4.23.5 升级到 5.4.23.6？",
+    "BE6 是否升级到 #793（需重做 IL2CPP E2E）？",
+    "是否允许 TrustedHosts 增加 builds.bepinex.dev / download.nvaccess.org？",
+    "Tolk 是否彻底放弃（仅保留用户自备探测）？",
+    "项目是否升级到 .NET 10？",
+    "根 LICENSE 采用何种许可？"
+  ],
+  "references": [
+    "https://github.com/BepInEx/BepInEx/releases",
+    "https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5",
+    "https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6",
+    "https://builds.bepinex.dev/projects/bepinex_be",
+    "https://docs.bepinex.dev",
+    "https://github.com/NeighTools/UnityDoorstop/releases",
+    "https://download.nvaccess.org/releases/stable/",
+    "https://mintlify.wiki/nvaccess/nvda/development/advanced/controller-client",
+    "https://www.nvaccess.org/post/nvda-2026-3-2/",
+    "https://github.com/dkager/tolk",
+    "https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core",
+    "https://devblogs.microsoft.com/dotnet/dotnet-8-9-end-of-support/"
+  ]
+}

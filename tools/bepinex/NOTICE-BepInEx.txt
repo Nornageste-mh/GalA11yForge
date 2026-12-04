@@ -5,21 +5,21 @@
 - 文件：`BepInEx_win_x64_5.4.23.5.zip`
 - SHA-256：`82F9878551030F54657792C0740D9D51A09500EEAE1FBA21106B0C441E6732C4`
 - 来源：https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5
-- 包内附带许可证文本：同目录 `LICENSE-LGPL-2.1.txt`
+- 许可证文本：同目录 `LICENSE-MIT-BepInEx.txt`（BepInEx 5 本体）与 `LICENSE-LGPL-2.1-UnityDoorstop.txt`（包内 UnityDoorstop）
 
-包内实际包含的第三方组件（依官方 zip 清单）：
+## 许可证要点（按版本区分，勿混用）
 
-| 组件 | 许可证（以官方仓库为准） | 源码地址 |
+| 组件 | 许可证 | 说明 |
 |---|---|---|
-| BepInEx 5.4.23.5 | LGPL-2.1 | https://github.com/BepInEx/BepInEx |
-| Harmony / 0Harmony / 0Harmony20（Harmony 2） | MIT | https://github.com/pardeike/Harmony |
+| BepInEx 5.4.23.5 本体 | **MIT** | BepInEx 5.x 主线为 MIT；版权声明见 `LICENSE-MIT-BepInEx.txt` |
+| UnityDoorstop（包内 `winhttp.dll`） | **LGPL-2.1** | 由 BepInEx 5 发行包附带；文本见 `LICENSE-LGPL-2.1-UnityDoorstop.txt`；程序未修改、未重新签名该 DLL |
+| Harmony / 0Harmony / 0Harmony20 | MIT | https://github.com/pardeike/Harmony |
 | Mono.Cecil / Mono.Cecil.Mdb / .Pdb / .Rocks | MIT | https://github.com/jbevain/cecil |
-| MonoMod.Utils / MonoMod.RuntimeDetour | MIT（以官方仓库为准） | https://github.com/MonoMod/MonoMod |
-| HarmonyXInterop | MIT（随 HarmonyX 发布） | https://github.com/BepInEx/HarmonyX |
-| UnityDoorstop（winhttp.dll） | 见官方仓库（本仓库不单独声明） | https://github.com/NeighTools/UnityDoorstop |
+| MonoMod.Utils / MonoMod.RuntimeDetour | MIT | https://github.com/MonoMod/MonoMod |
+| HarmonyXInterop | MIT | https://github.com/BepInEx/HarmonyX |
 
-> 说明：各组件许可证以对应官方仓库当前发布为准；我们未修改、未重新签名这些二进制，也未在本项目中内联其源码。
-> 若某个条目的许可证标签与上游不一致，请以上游仓库的 LICENSE 文件为准，并可通过 GitHub issue 告知我们更正。
+> 注意：BepInEx 6 主线改为 LGPL-2.1，**不要把 BepInEx 6 的许可标签套到 BepInEx 5 上**；同理本目录的 MIT 文本也不适用于 `tools/bepinex6/`。
+> 各组件许可证以对应官方仓库对应版本为准；我们未修改、未重新签名这些二进制，也未在本项目中内联其源码。
 
 ## 为什么随包分发
 

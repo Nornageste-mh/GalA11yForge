@@ -80,6 +80,34 @@ public sealed class InstallManifestWorkspaceTests
     }
 
     [Fact]
+    public void TryIsRolledBack_TreatsManifestOfRecoveredTransactionAsRolledBack()
+    {
+        using var area = new TempArea();
+        var workspace = area.CreateWorkspace();
+        var manifest = CreateManifest(area);
+        var saved = InstallManifestStore.Save(workspace, manifest);
+        Assert.True(saved.Ok, saved.Error?.ToString());
+
+        var transactionDir = Path.Combine(area.WorkspaceRoot, "transactions", "dep-recovered-123");
+        Directory.CreateDirectory(transactionDir);
+        File.WriteAllText(
+            Path.Combine(transactionDir, "txn.json"),
+            GalA11yForge.Core.Serialization.ForgeJson.Serialize(new
+            {
+                transactionId = "dep-recovered-123",
+                deploymentId = manifest.DeploymentId,
+                state = "recovered",
+                gameDirectory = area.GameDirectory,
+                workspaceRoot = area.WorkspaceRoot,
+            }),
+            new UTF8Encoding(false));
+
+        var effectiveRollback = InstallManifestStore.TryIsRolledBack(workspace, saved.Value!);
+        Assert.True(effectiveRollback.Ok, effectiveRollback.Error?.ToString());
+        Assert.True(effectiveRollback.Value);
+    }
+
+    [Fact]
     public async Task Deploy_OnCopiedWorkspace_ReportsWorkspaceMismatchInsteadOfGenericConflict()
     {
         using var area = new TempArea();

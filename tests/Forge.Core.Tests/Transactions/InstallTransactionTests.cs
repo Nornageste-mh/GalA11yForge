@@ -230,6 +230,58 @@ public sealed class InstallTransactionTests
     }
 
     [Fact]
+    public void Recover_MarksManifestOfUncommittedDeploymentRolledBack()
+    {
+        using var fixture = new Fixture();
+        fixture.WriteGameFile("a.txt", OriginalBytes);
+        var begin = fixture.Begin(Entry("a.txt", DeployFileAction.Replace, OriginalBytes, NewBytes));
+        using var handle = begin.Value!;
+        handle.BeforeWrite("a.txt");
+        File.WriteAllBytes(fixture.GamePath("a.txt"), NewBytes);
+        handle.AfterWrite("a.txt");
+        handle.Dispose();
+
+        // 部署器在 Commit 前把本次账本写到了主路径：账本描述的是已被恢复撤销的安装。
+        Directory.CreateDirectory(Path.GetDirectoryName(fixture.ManifestPath)!);
+        File.WriteAllText(
+            fixture.ManifestPath,
+            """{"deploymentId":"dep-test","rolledBack":false,"files":[{"relativePath":"a.txt"}]}""");
+
+        var recovery = InstallTransactionRecovery.Recover(fixture.Workspace, handle.Document);
+
+        Assert.True(recovery.Ok);
+        Assert.Equal(InstallTransactionState.Recovered, recovery.Value!.FinalState);
+        using var manifest = System.Text.Json.JsonDocument.Parse(File.ReadAllText(fixture.ManifestPath));
+        Assert.True(manifest.RootElement.GetProperty("rolledBack").GetBoolean());
+        Assert.False(string.IsNullOrWhiteSpace(manifest.RootElement.GetProperty("rolledBackAt").GetString()));
+    }
+
+    [Fact]
+    public void Recover_LeavesManifestFromPreviousCommittedDeploymentUntouched()
+    {
+        using var fixture = new Fixture();
+        fixture.WriteGameFile("a.txt", OriginalBytes);
+        var begin = fixture.Begin(Entry("a.txt", DeployFileAction.Replace, OriginalBytes, NewBytes));
+        using var handle = begin.Value!;
+        handle.BeforeWrite("a.txt");
+        File.WriteAllBytes(fixture.GamePath("a.txt"), NewBytes);
+        handle.AfterWrite("a.txt");
+        handle.Dispose();
+
+        // 主路径上是上一次成功安装的账本（不同 deploymentId），恢复不能把它误标成回滚。
+        Directory.CreateDirectory(Path.GetDirectoryName(fixture.ManifestPath)!);
+        File.WriteAllText(
+            fixture.ManifestPath,
+            """{"deploymentId":"dep-previous","rolledBack":false,"files":[]}""");
+
+        var recovery = InstallTransactionRecovery.Recover(fixture.Workspace, handle.Document);
+
+        Assert.True(recovery.Ok);
+        using var manifest = System.Text.Json.JsonDocument.Parse(File.ReadAllText(fixture.ManifestPath));
+        Assert.False(manifest.RootElement.GetProperty("rolledBack").GetBoolean());
+    }
+
+    [Fact]
     public void Begin_PlanHashMismatch_AbortsWithoutWriting()
     {
         using var fixture = new Fixture();

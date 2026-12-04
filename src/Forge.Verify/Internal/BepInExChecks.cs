@@ -210,6 +210,26 @@ internal static class BepInExChecks
                 return;
             }
 
+            // 首次安装后的自动检查（forge auto）还没启动过游戏：没有日志只说明“尚未运行”，
+            // 不足以判定补丁失败；记为未验证，避免把正常安装误回滚。发现预加载器崩溃日志时仍按失败处理。
+            if (options.TreatMissingBepInExLogAsUnverified && preloaderLogs.Count == 0)
+            {
+                run.Skip(
+                    "b-05",
+                    "BepInEx 日志存在",
+                    VerifyPriority.P1,
+                    logExists
+                        ? $"日志为空：{context.LogPath}；尚未启动游戏，自动检查不把空日志当作失败。"
+                        : $"日志尚不存在：{context.LogPath}；首次安装后尚未启动游戏，自动检查不当作失败。");
+                run.Skip(
+                    "b-06",
+                    "BepInEx 日志关键行",
+                    VerifyPriority.P0,
+                    "尚未启动游戏，插件加载行未核对；启动一次游戏后重跑 verify（或带 --launch 自动复验）。");
+                run.Unverified("日志不存在或为空：插件是否被游戏加载未验证；自动检查通过不等于运行正常。");
+                return;
+            }
+
             // 日志缺失不是“未验证”，而是无法确认补丁被加载：按失败处理，避免把静默失败报成通过。
             // 若用户还没来得及启动游戏，失败信息也会明确要求启动后重跑。
             run.Fail(

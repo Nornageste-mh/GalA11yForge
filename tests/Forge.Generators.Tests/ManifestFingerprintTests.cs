@@ -136,23 +136,26 @@ public sealed class ManifestFingerprintTests : GeneratorTestBase
     }
 
     [Fact]
-    public async Task Generated_docs_state_bepinex_is_lgpl()
+    public async Task Generated_docs_state_bepinex5_is_mit()
     {
         var result = await CreateGenerator().GenerateAsync(Context(), SamplePlans.Create(), OutDir);
 
         Assert.True(result.Ok, result.Error?.Message);
 
         var readme = ReadText(Path.Combine(OutDir, "README.md"));
-        Assert.Contains("BepInEx 5.x：LGPL-2.1", readme);
-        Assert.DoesNotContain("BepInEx 5.x：MIT", readme);
+        Assert.Contains("BepInEx 5.x 本体：MIT", readme);
+        Assert.DoesNotContain("BepInEx 5.x：LGPL-2.1", readme);
+        Assert.Contains("UnityDoorstop", readme);
         Assert.Contains("HarmonyX：MIT", readme);
 
         var notice = ReadText(Path.Combine(OutDir, "NOTICE.md"));
-        Assert.Contains("| BepInEx 5.4.x | LGPL-2.1 |", notice);
-        Assert.DoesNotContain("| BepInEx 5.4.x | MIT |", notice);
+        Assert.Contains("| BepInEx 5.4.x（本体） | MIT |", notice);
+        Assert.DoesNotContain("| BepInEx 5.4.x | LGPL-2.1 |", notice);
+        Assert.Contains("| UnityDoorstop（BepInEx 5 包内 winhttp.dll） | LGPL-2.1 |", notice);
 
         var installGuide = ReadText(Path.Combine(OutDir, "安装说明.md"));
+        Assert.Contains("BepInEx 5 本体采用 MIT", installGuide);
         Assert.Contains("LGPL-2.1", installGuide);
-        Assert.DoesNotContain("MIT 许可", installGuide);
+        Assert.DoesNotContain("BepInEx 5 采用 LGPL-2.1", installGuide);
     }
 }

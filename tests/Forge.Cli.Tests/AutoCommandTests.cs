@@ -338,6 +338,29 @@ public sealed class AutoCommandTests : IDisposable
         Assert.Equal("cancelled", state.RootElement.GetProperty("status").GetString());
     }
 
+    [Fact]
+    public async Task Auto_AfterRollback_CanReinstallInsteadOfHalfInstallBlock()
+    {
+        var fixture = NewRenpyFixture();
+
+        var first = await RunForgeAsync("auto", "--game", fixture.GameDirectory, "--workspace", fixture.Workspace);
+        Assert.True(first.Exit is 0 or 5, $"exit={first.Exit}; stderr={first.Stderr}");
+
+        var rollback = await RunForgeAsync(
+            "verify", "--game", fixture.GameDirectory, "--workspace", fixture.Workspace, "--rollback", "--json");
+        Assert.True(rollback.Exit == 0, $"rollback exit={rollback.Exit}; stdout={rollback.Stdout}; stderr={rollback.Stderr}");
+
+        var reinstalled = await RunForgeAsync("auto", "--game", fixture.GameDirectory, "--workspace", fixture.Workspace);
+        Assert.True(
+            reinstalled.Exit is 0 or 5,
+            $"回滚后重装不应被判成半装：exit={reinstalled.Exit}; stdout={reinstalled.Stdout}; stderr={reinstalled.Stderr}");
+        Assert.DoesNotContain("PF-08", reinstalled.Stdout);
+
+        var statePath = Path.Combine(fixture.Workspace, "games", fixture.Slug, "auto", "state.json");
+        using var state = JsonDocument.Parse(File.ReadAllText(statePath));
+        Assert.Equal("succeeded", StageStatus(state.RootElement, "install"));
+    }
+
     // ---------- helpers ----------
 
     private async Task<(int Exit, string Stdout, string Stderr)> RunForgeAsync(params string[] args)

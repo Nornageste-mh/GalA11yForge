@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-11-24",
+  "updated": "2026-12-04",
   "description": "GalA11y Forge 受管工具清单（唯一事实来源）。bundled=随发布包分发只校验；auto-download=用户显式 forge tools install 才下载；discover-only=只发现本机安装，不下载不代装。修改 sha256/sizeBytes 必须与资产同步。",
   "tools": [
     {
@@ -9,14 +9,14 @@
       "kind": "bundled",
       "version": "5.4.23.5",
       "purpose": "Unity Mono 游戏挂载 a11y 插件（0.2.x 主力方案）",
-      "license": "LGPL-2.1",
+      "license": "MIT",
       "source": "https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5",
       "path": "bepinex/BepInEx_win_x64_5.4.23.5.zip",
       "sizeBytes": 639118,
       "sha256": "82f9878551030f54657792c0740d9d51a09500eeae1fba21106b0c441e6732c4",
       "hashKind": "file",
       "archive": "zip",
-      "notes": "随包 zip 只校验，不复制进缓存；解压/安装到游戏目录由 build 流程负责。"
+      "notes": "随包 zip 只校验，不复制进缓存；解压/安装到游戏目录由 build 流程负责。BepInEx 5 本体为 MIT（tools/bepinex/LICENSE-MIT-BepInEx.txt）；包内 winhttp.dll（UnityDoorstop）为 LGPL-2.1（tools/bepinex/LICENSE-LGPL-2.1-UnityDoorstop.txt），未修改二进制。"
     },
     {
       "id": "bepinex6",
@@ -25,13 +25,13 @@
       "version": "6.0.0-be.788",
       "purpose": "Unity IL2CPP / 新 Mono 游戏的实验加载器",
       "license": "LGPL-2.1",
-      "source": "https://github.com/BepInEx/BepInEx/releases/tag/v6.0.0-be.788",
+      "source": "https://builds.bepinex.dev/projects/bepinex_be",
       "path": "bepinex6/BepInEx_win_x64_6.0.0-be.788.zip",
       "sizeBytes": 34336405,
       "sha256": "f4cc496bd098a0df4164b81e3737297707f13a47c2478dba2f60eefab784817a",
       "hashKind": "file",
       "archive": "zip",
-      "notes": "随包 zip 只校验，不复制进缓存；IL2CPP 路线仍属实验，失败要产出人工待办。"
+      "notes": "随包 zip 只校验，不复制进缓存；IL2CPP 路线仍属实验，失败要产出人工待办。官方构建站不提供校验和（TOFU），项目常量里的 sha256 是本地实测冻结值；官方资产名为 BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.788+5b766a3.zip，发布打包时须记录改名前后对应关系。"
     },
     {
       "id": "framework",
@@ -41,11 +41,11 @@
       "purpose": "生成补丁工程时引用的 C# 平台层/契约层源码（只读参考，不复制进工具缓存）",
       "license": "MIT",
       "path": "../Framework",
-      "sizeBytes": 1213156,
-      "sha256": "351bdb5a88ab9bd2aa00c61dfea2c70789ab6df665157e10cb342cc9ca048b64",
+      "sizeBytes": 1193530,
+      "sha256": "26c5628a5cc3ae6cadff0aea591973d219f2d6ef75883bca983dce2fdd393b80",
       "hashKind": "tree",
       "marker": "platform/Speech.cs",
-      "notes": "目录型随包资产：tree 哈希覆盖全部 83 个文件；工作区只引用路径，不复制。"
+      "notes": "目录型随包资产：tree 哈希覆盖 82 个文件（与发布包一致，不包含 Framework/.git）。2026-12-04 按 ToolHashing.ComputeTreeSha256 实测重算并修正旧值 351bdb5a…/83 文件/1213156B；工作区只引用路径，不复制。"
     },
     {
       "id": "ghidra",

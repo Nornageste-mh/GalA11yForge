@@ -1263,6 +1263,7 @@ internal static partial class PipelineCommands
                     InstallerKind = isRenpy ? VerifyInstallerKind.Overlay : VerifyInstallerKind.Auto,
                     ProbeEnvironment = true,
                     SpeechLogPath = _options.SpeechLogPath,
+                    TreatMissingBepInExLogAsUnverified = true,
                 },
                 cancellationToken).ConfigureAwait(false);
             if (!verify.Ok || verify.Value is null)
@@ -1369,6 +1370,7 @@ internal static partial class PipelineCommands
                     InstallerKind = IsRenpy(_resolved) ? VerifyInstallerKind.Overlay : VerifyInstallerKind.Auto,
                     ProbeEnvironment = true,
                     SpeechLogPath = speechLog,
+                    TreatMissingBepInExLogAsUnverified = true,
                 },
                 cancellationToken).ConfigureAwait(false);
             return verify.Ok ? verify.Value : null;
@@ -1790,7 +1792,11 @@ internal static partial class PipelineCommands
         private string RpgMakerManifestPath()
             => Path.Combine(_resolved.GameDirectory, ".gala11y", "install-manifest.json");
 
-        /// <summary>当前引擎已有账本的路径（不存在则 null）。</summary>
+        /// <summary>
+        /// 当前引擎“仍生效”的账本路径（不存在或已回滚则 null）。
+        /// 已回滚的账本只说明上一次安装已撤销，不能当成“半装/被改动”阻止重装；
+        /// 各部署器本身已支持在 rolledBack 账本上重新部署，这里只需别再把它当冲突。
+        /// </summary>
         private string? ExistingManifestPath()
         {
             var path = IsRpgMaker(_resolved)
@@ -1798,7 +1804,101 @@ internal static partial class PipelineCommands
                 : IsTyrano(_resolved)
                     ? TyranoDeployer.DefaultManifestPath(_resolved.GameDirectory)
                     : InstallManifestStore.DefaultPath(_resolved.Workspace, _resolved.Slug);
-            return File.Exists(path) ? path : null;
+            if (!File.Exists(path))
+            {
+                return null;
+            }
+
+            try
+            {
+                if (IsRpgMaker(_resolved))
+                {
+                    var manifest = TryLoadRpgMakerManifest(path);
+                    return manifest is { RolledBack: true } ? null : path;
+                }
+
+                if (IsTyrano(_resolved))
+                {
+                    var manifest = TryLoadTyranoManifest(path);
+                    return manifest is { RolledBack: true } ? null : path;
+                }
+
+                var loaded = InstallManifestStore.Load(_resolved.Workspace, path);
+                if (loaded.Ok && loaded.Value is { } installManifest
+                    && (installManifest.RolledBack
+                        || installManifest.DryRun
+                        || HasRecoveredTransactionForManifest(installManifest.DeploymentId)))
+                {
+                    return null;
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // 账本损坏时仍交给 PF-08 让人处理，不要静默当成“未安装”。
+            }
+
+            return path;
+        }
+
+        /// <summary>
+        /// 部署器在 Commit 前写出账本、随后进程被杀，恢复会还原文件并把事务标成 Recovered；
+        /// 此时账本仍描述“已安装”，必须视为过期，否则 PF-08 会把已恢复的安装误判成半装。
+        /// 兼容 0.2.90 之前已经留下的 recovered 事务（当时恢复还没标账本 rolledBack）。
+        /// </summary>
+        private bool HasRecoveredTransactionForManifest(string deploymentId)
+        {
+            if (string.IsNullOrWhiteSpace(deploymentId))
+            {
+                return false;
+            }
+
+            string root;
+            try
+            {
+                root = InstallTransactionPaths.TransactionsRoot(_resolved.Workspace.RootPath);
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException)
+            {
+                return false;
+            }
+
+            if (!Directory.Exists(root))
+            {
+                return false;
+            }
+
+            var game = Path.TrimEndingDirectorySeparator(Path.GetFullPath(_resolved.GameDirectory));
+            foreach (var directory in Directory.EnumerateDirectories(root))
+            {
+                var document = Path.Combine(directory, InstallTransactionPaths.DocumentFileName);
+                if (!File.Exists(document))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    var txn = ForgeJson.Deserialize<InstallTransactionDocument>(File.ReadAllText(document));
+                    if (txn is null
+                        || txn.State is not (InstallTransactionState.Recovered or InstallTransactionState.RolledBack)
+                        || !string.Equals(txn.DeploymentId, deploymentId, StringComparison.Ordinal)
+                        || !string.Equals(
+                            Path.TrimEndingDirectorySeparator(Path.GetFullPath(txn.GameDirectory)),
+                            game,
+                            StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    return true;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+                {
+                    // 扫描失败不改变判定：交给现有 PF-08 保守处理。
+                }
+            }
+
+            return false;
         }
 
         private string? GuessSpeechLogPath()
@@ -1815,6 +1915,12 @@ internal static partial class PipelineCommands
                 {
                     return candidate;
                 }
+            }
+
+            // Unity 路线：BepInEx/LogOutput.log 在首次启动时才创建；--launch 需要“预期路径”才能等日志增长。
+            if (_resolved.Detection.Family is "unity_mono" or "unity_il2cpp" or "unity")
+            {
+                return Path.Combine(_resolved.GameDirectory, "BepInEx", "LogOutput.log");
             }
 
             return null;
@@ -1863,7 +1969,7 @@ internal static partial class PipelineCommands
             HasAnalyzer = adapter.Analyzer is not null,
             HasPlanner = adapter.Planner is not null,
             HasGenerator = adapter.Generator is not null,
-            HasBuilder = adapter.Builder is not null,
+            HasBuilder = adapter.Builder is not null || adapter.BuilderFactory is not null,
             HasDeployer = adapter.Deployer is not null || adapter.DeployerFactory is not null,
             HasVerifier = adapter.Verifier is not null,
             RequiresIl2CppInterop = adapter.RequiresIl2CppInterop,
