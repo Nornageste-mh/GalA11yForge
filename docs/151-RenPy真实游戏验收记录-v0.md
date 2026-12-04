@@ -76,6 +76,35 @@
 1. **人工 NVDA 验收未做**：自动化只到“调用了 SAPI”；NVDA 实际读屏、语速/打断/回听体验需人工（`docs/153`）。
 2. **仅首句**：没有自动推进到多句正文，样本量不足以评价长文本朗读稳定性。
 3. **旧副本锁文件问题**：`games\ddlc` 的 `log.txt` 被占用，说明运行中游戏会锁运行期文件；采证脚本已加哈希重试，但**不要在游戏运行时做全树哈希**。
-4. **32 位 Ren'Py 6.99**：覆盖层只验证了这一代；Ren'Py 7/8 的路径与 API 兼容性未逐一验证（本机另有 Ren'Py 8 系已打补丁作品，未纳入本轮自动记录）。
+4. **Ren'Py 版本覆盖**：DDLC 为 Ren'Py 6.99（32 位）；本记录补充的《TheWhisperingGodBoundGirl》为 Ren'Py 8.5（64 位），两代均真实启动并出现正文朗读（见 §8），但 Ren'Py 7 未单独验证。
 5. **平台限制**：覆盖层是 Ren'Py 脚本层方案，不涉及二进制注入；若游戏使用自定义启动器/打包方式，需重新验证。
 6. **`s-04` 类“正文 vs UI”区分**在 Ren'Py 侧同样存在，当前只有 1 行样本，无法判断朗读是否覆盖剧情主体。
+
+## 8. 补充：TheWhisperingGodBoundGirl（Ren'Py 8.5，2026-12-04）
+
+用户指定游戏：`F:\Steam\steamapps\common\TheWhisperingGodBoundGirl`（Steam 原目录只读）。复制到 `D:\DSHWorkspace\实验\gal-a11y-phase3\games\whispering`（3,348.0 MB / 1,398 文件）后测试。
+
+### 识别与安装
+
+- detect：`renpy` 8.5.0.25111603（64 位，置信度 95%，证据 `dir:renpy`、`*.rpa`、`vc_version.py`、PE Machine=0x8664）；
+- `forge auto --json`：exit 5 `completed_with_todos`，13 阶段除 build（Ren'Py 无需编译）外全部成功；安装 9 文件（事务 `renpy-20261204-101254-646dc01f`）；严格 verify 17 检查 0 失败 6 跳过；回滚 exit 0、9 文件删除。
+- 回滚后哈希 diff 出现 `game/cache/screens.rpyb`（修改）与 `game/cache/bytecode-312.rpyb`（新增）：这是 Ren'Py 启动后自己重建的缓存，不是覆盖层残留；说明采证脚本的哈希排除项还应包含 `game/cache/**`（避免把运行期缓存误记成回滚不干净）。
+
+### 运行期人工/键鼠采证
+
+记录目录：`D:\DSHWorkspace\实验\gal-a11y-phase3\records\whispering-phase3\20261204-101224\manual\`（`a11y_speech.log`、`main-menu.png`、`story.png`、`manual.json`）。
+
+- 覆盖层加载：`[A11y启动] 补丁 0.2.0.1 / gala11y-forge-renpy 0.1.0.0`、`python=3.12.7`、`backend=SAPI`；
+- 主菜单：`[A11y菜单] backend=SAPI 主菜单`；**按钮本身无可读文字**：`[A11y焦点] 按钮 （没有可读文字，按 Tab 换一个，回车执行）`（该作主菜单是图片按钮，覆盖层取不到标签）；
+- 点击“开始游戏”后正文逐句朗读（SAPI），实测 7 句以上，例如：
+  - “初秋的夜晚，薄雾笼罩着城市，灯火在视线中晕染开，像金黄色墨水浸透了宣纸。”
+  - “少女站在天台边缘，从百米高空俯瞰脚下如蛛网般延伸的街道。”
+  - “它渴望着、索取着，在意识深处尖啸——”
+- 键位：F5 重读（`[A11y重读]`）、F9 整屏朗读（`[A11y整屏] 屏幕：…`）、F10 后端切换（SAPI↔日志↔SAPI）、F11 诊断快照（`[A11y快照] … enabled=True backend=SAPI errors=0`）；均写日志。
+- 截图 `story.png` 与朗读文本一致（对话框“它渴望着、索取着，在意识深处尖啸——”）。
+
+### 结论与限制
+
+- 这是**第一款 Ren'Py 8 系**真实游戏证据：覆盖层可加载、正文可逐句朗读、热键可用；比 DDLC 的“仅首句”样本更强。
+- 仍**不是**人工 NVDA 验收：日志只证明调用 SAPI；主菜单按钮无可读文字是明确的体验缺陷；未玩到选项分支/存档/回听，长文本稳定性未知。
+- 证据等级：`real_game_automated` + 人工键盘/鼠标交互；`humanAcceptance = PENDING`。
