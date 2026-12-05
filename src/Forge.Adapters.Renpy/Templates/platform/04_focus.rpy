@@ -16,11 +16,40 @@ init -1500 python:
     _A11Y_SPECIAL_INTERVAL = 0.12   # 输入框/确认框轮询节流（秒）
     _A11Y_VOICE_GUARD_INTERVAL = 3.0
 
+    # 0.2.45：界面切换播报。主菜单由 03_menu 自己播，这里不重复。
+    _A11Y_SCREEN_TITLES = {
+        u"save": u"保存存档",
+        u"load": u"读取存档",
+        u"preferences": u"系统设置",
+        u"history": u"对话回顾",
+        u"about": u"关于",
+        u"help": u"帮助",
+    }
+    _a11y_last_screen = [None]
+
+    def _a11y_say_screen_title():
+        try:
+            current = None
+            for name in _A11Y_SCREEN_TITLES:
+                if renpy.get_screen(name):
+                    current = name
+                    break
+            if current == _a11y_last_screen[0]:
+                return
+            _a11y_last_screen[0] = current
+            if not current or not _a11y_speech_ok():
+                return
+            if A11yHost.speech is not None:
+                A11yHost.speech.say(_A11Y_SCREEN_TITLES[current], kind=u"界面", dedupe=1.0)
+        except Exception:
+            pass
+
     def _a11y_focus_tick():
         st = A11yHost
         # 有台词还没念 → 先让对话播报，别用"焦点"插队
         if st.pending_seq > st.spoken_seq:
             return
+        _a11y_say_screen_title()
         try:
             cur = renpy.display.focus.get_focused()
         except Exception:
@@ -29,14 +58,47 @@ init -1500 python:
             st.focus_key = None
             return
         widget = getattr(cur, "widget", cur)
-        text = _a11y_displayable_text(widget)
+        # 0.2.45：焦点对象可能已经不在当前 focus_list（界面切换后引擎未清旧焦点）。
+        # 不认旧对象，否则会把上一个界面的按钮当成当前焦点播报。
+        try:
+            alive = False
+            for f in list(renpy.display.focus.focus_list):
+                if getattr(f, "widget", f) is widget:
+                    alive = True
+                    break
+            if not alive:
+                st.focus_key = None
+                st.focus_text = u""
+                return
+        except Exception:
+            pass
+        text = _a11y_control_text(widget)
+        role = _a11y_duck_role(widget)
         if not text:
             # 0.2.27：imagebutton 之类没有文字的按钮，也要让用户知道焦点在按钮上
-            role = _a11y_duck_role(widget)
             if role == u"按钮":
                 text = u"（没有可读文字，按 Tab 换一个，回车执行）"
             else:
                 return
+        # 0.2.45：滑杆/进度条的引擎默认文本常是英文 "Bar"，念出来没有信息量
+        if text.strip().lower() in (u"bar", u"滑杆") and role in (u"滑杆", u"进度条"):
+            text = u"滑杆"
+        # 0.2.45：多个控件共用同一文本（典型：一排无名 imagebutton）时，
+        # 只按文本去重会让用户以为焦点没动；加“第 n/N 个”区分。
+        same_total = 0
+        same_index = 0
+        try:
+            for f in list(renpy.display.focus.focus_list):
+                w = getattr(f, "widget", f)
+                t = _a11y_control_text(w)
+                if t == text:
+                    same_total += 1
+                    if w is widget:
+                        same_index = same_total
+        except Exception:
+            same_total = 0
+        if same_total > 1 and same_index > 0:
+            text = u"%s（%d/%d）" % (text, same_index, same_total)
         key = (id(widget), text)
         if key == st.focus_key:
             return
@@ -47,8 +109,7 @@ init -1500 python:
             return
         if text == st.last_text:
             return
-        role = _a11y_duck_role(widget)
-        line = (u"%s %s" % (role, text)) if role else text
+        line = text if (not role or text == role) else (u"%s %s" % (role, text))
         if st.speech is not None:
             st.speech.say(line, kind=u"焦点", interrupt=True, dedupe=1.0)
 

@@ -81,6 +81,173 @@ init 1200 python:
         except Exception as exc:
             _a11y_error("key.snapshot", exc)
 
+    # ─── 键盘焦点导航（0.2.45 P1）─────────────────────────────────────
+    # 有的作品（真机实测）主菜单没有默认焦点，
+    # 且游戏的 config.keymap 里 direction/Tab 不生效；覆盖层用一个
+    # 跨版本安全的自实现：直接在 focus_list 上按顺序/空间位置移动焦点，
+    # 不依赖 focus_ordered / focus_nearest 的参数差异。
+    def _a11y_focus_candidates():
+        out = []
+        try:
+            fl = renpy.display.focus.focus_list
+        except Exception:
+            return out
+        for f in list(fl):
+            try:
+                x = getattr(f, "x", None)
+                if x is None or x is False:
+                    continue
+                if getattr(f, "arg", None) is not None:
+                    continue
+                w = getattr(f, "widget", None) or f
+                try:
+                    if not w.style.keyboard_focus:
+                        continue
+                except Exception:
+                    pass
+                out.append(f)
+            except Exception:
+                continue
+        return out
+
+    def _a11y_focus_center(f):
+        try:
+            x, y, w, h = f.inset_rect()
+            return (float(x) + float(w) / 2.0, float(y) + float(h) / 2.0)
+        except Exception:
+            try:
+                return (float(f.x) + float(f.w) / 2.0, float(f.y) + float(f.h) / 2.0)
+            except Exception:
+                return None
+
+    def _a11y_focus_target_set(f):
+        try:
+            renpy.display.focus.change_focus(f)
+        except Exception as exc:
+            _a11y_error("key.focus", exc)
+            return False
+        try:
+            renpy.restart_interaction()
+        except Exception:
+            pass
+        return True
+
+    def _a11y_say_nothing_focusable():
+        if not _a11y_speech_ok():
+            return
+        try:
+            if A11yHost.speech is not None:
+                A11yHost.speech.say(u"当前界面没有可操作的控件", kind=u"焦点", dedupe=0)
+        except Exception:
+            pass
+
+    def _a11y_key_focus_cycle(delta):
+        try:
+            cands = _a11y_focus_candidates()
+            if not cands:
+                _a11y_say_nothing_focusable()
+                return
+            cur = renpy.display.focus.get_focused()
+            idx = -1
+            for i, f in enumerate(cands):
+                if getattr(f, "widget", f) is cur:
+                    idx = i
+                    break
+            if idx < 0:
+                target = cands[0] if delta > 0 else cands[-1]
+            else:
+                target = cands[(idx + delta) % len(cands)]
+            _a11y_focus_target_set(target)
+        except Exception as exc:
+            _a11y_error("key.focus_cycle", exc)
+
+    def _a11y_key_focus_move(dx, dy):
+        try:
+            cands = _a11y_focus_candidates()
+            if not cands:
+                _a11y_say_nothing_focusable()
+                return
+            cur = renpy.display.focus.get_focused()
+            items = []
+            cur_pos = None
+            for f in cands:
+                pos = _a11y_focus_center(f)
+                if pos is not None:
+                    items.append((f, pos[0], pos[1]))
+                if getattr(f, "widget", f) is cur:
+                    cur_pos = pos
+            if not items:
+                _a11y_say_nothing_focusable()
+                return
+            if cur_pos is None:
+                if dx > 0:
+                    target = max(items, key=lambda t: t[1])[0]
+                elif dx < 0:
+                    target = min(items, key=lambda t: t[1])[0]
+                elif dy > 0:
+                    target = max(items, key=lambda t: t[2])[0]
+                else:
+                    target = min(items, key=lambda t: t[2])[0]
+                _a11y_focus_target_set(target)
+                return
+            cx, cy = cur_pos
+            best = None
+            best_score = 1.0e18
+            for f, px, py in items:
+                if getattr(f, "widget", f) is cur:
+                    continue
+                ddx = px - cx
+                ddy = py - cy
+                if dx > 0:
+                    primary = ddx
+                elif dx < 0:
+                    primary = -ddx
+                elif dy > 0:
+                    primary = ddy
+                else:
+                    primary = -ddy
+                if primary <= 1.0:
+                    continue
+                cross = abs(ddy) if dx != 0 else abs(ddx)
+                score = primary + cross * 2.0
+                if score < best_score:
+                    best_score = score
+                    best = f
+            if best is not None:
+                _a11y_focus_target_set(best)
+        except Exception as exc:
+            _a11y_error("key.focus_move", exc)
+
+    def _a11y_key_open_menu():
+        """键盘打开游戏菜单（存档/读档/设置都在这里）。
+
+        注意：_invoke_game_menu()/call_in_new_context 用 Ren'Py 的控制流异常
+        （RestartException/_noisy_return）结束当前交互，**不能** try/except 吞掉，
+        否则菜单永远打不开（实测被吞后日志只剩“打开游戏菜单失败：_noisy_return”）。
+        """
+        fn = globals().get("_invoke_game_menu")
+        if fn is None:
+            fn = getattr(store, "_invoke_game_menu", None)
+        if fn is not None:
+            fn()
+            return
+        renpy.call_in_new_context("_game_menu")
+
+    def _a11y_key_quit():
+        """键盘退出（带游戏原生确认框）。同样不能吞控制流异常。"""
+        act = None
+        try:
+            act = Quit(confirm=True)
+        except Exception:
+            act = None
+        if act is not None:
+            renpy.run(act)
+            return
+        try:
+            renpy.quit()
+        except Exception as exc:
+            _a11y_error("key.quit", exc)
+
     try:
         from renpy.display.behavior import compile_event as _a11y_compile_event
     except Exception:
@@ -106,6 +273,24 @@ init 1200 python:
         ("A11yReadScreen", "K_F9", u"整屏朗读", _a11y_key_read_screen),
         ("A11yBackend", "K_F10", u"切换后端", _a11y_key_cycle_backend),
         ("A11ySnapshot", "K_F11", u"诊断快照", _a11y_key_snapshot),
+        # 0.2.45 P1：键盘焦点与菜单/退出
+        ("A11yFocusNext", "K_TAB", u"焦点下一个",
+         lambda: _a11y_key_focus_cycle(1)),
+        ("A11yFocusPrev", "shift_K_TAB", u"焦点上一个",
+         lambda: _a11y_key_focus_cycle(-1)),
+        ("A11yFocusLeft", "K_LEFT", u"焦点左",
+         lambda: _a11y_key_focus_move(-1, 0)),
+        ("A11yFocusRight", "K_RIGHT", u"焦点右",
+         lambda: _a11y_key_focus_move(1, 0)),
+        ("A11yFocusUp", "K_UP", u"焦点上",
+         lambda: _a11y_key_focus_move(0, -1)),
+        ("A11yFocusDown", "K_DOWN", u"焦点下",
+         lambda: _a11y_key_focus_move(0, 1)),
+        ("A11yMenu", "alt_K_m", u"打开游戏菜单", _a11y_key_open_menu),
+        # 实测：有的作品把 Esc 和 Alt+字母都吞掉/收不到，F 键最可靠（F11 已验证能到）。
+        ("A11yMenuF6", "K_F6", u"打开游戏菜单（F6）", _a11y_key_open_menu),
+        ("A11yQuit", "alt_K_q", u"退出游戏", _a11y_key_quit),
+        ("A11yQuitF7", "K_F7", u"退出游戏（F7）", _a11y_key_quit),
     ]
 
     _a11y_keymap = {}
@@ -119,6 +304,16 @@ init 1200 python:
         except Exception as exc:
             _a11y_log("键位", u"丢弃 %s = %s：引擎不认这个键名（%s）" % (
                 _a11y_u(_name), _a11y_u(_spec), _a11y_u(exc)))
+
+    # 0.2.45：有的作品把 Esc 从 game_menu 里删了，键盘用户就再也打不开菜单。
+    # 通用修复：只要引擎还有 game_menu 这个动作，就保证 Esc 至少触发它。
+    try:
+        _a11y_gm = renpy.config.keymap.get("game_menu")
+        if _a11y_gm is not None and "K_ESCAPE" not in list(_a11y_gm):
+            renpy.config.keymap["game_menu"] = list(_a11y_gm) + ["K_ESCAPE"]
+            _a11y_log("键位", u"已把 Esc 补回 game_menu")
+    except Exception as _a11y_exc:
+        _a11y_log("键位", u"补回 Esc 失败：%s" % _a11y_u(_a11y_exc))
 
     try:
         if not isinstance(renpy.config.underlay, list):

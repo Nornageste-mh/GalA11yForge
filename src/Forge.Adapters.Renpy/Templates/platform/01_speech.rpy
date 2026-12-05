@@ -252,10 +252,12 @@ init -1800 python:
             return spoken
 
         def repeat(self):
-            if not A11yHost.history:
+            # 0.2.45 修复：历史记在 speaker 实例上（self.history），不是 A11yHost.history；
+            # 之前 F5 永远读 A11yHost.history 的空列表，真机表现为“没有可朗读的内容”。
+            if not self.history:
                 self.say(A11Y_T["nothing"], kind=u"重读", dedupe=0)
                 return
-            self.say(A11yHost.history[-1], kind=u"重读", dedupe=0)
+            self.say(self.history[-1], kind=u"重读", dedupe=0)
 
         def stop(self):
             if self.active is not None:
