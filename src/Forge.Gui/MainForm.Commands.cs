@@ -14,7 +14,23 @@ public sealed partial class MainForm
         ApplyStartupOptions();
         ResolveForgeExecutable();
         RefreshAvailability();
-        ActiveControl = _gamePathBox;
+        if (!string.IsNullOrWhiteSpace(_startup.GamePath))
+        {
+            foreach (TabPage page in _mainTabs.TabPages)
+            {
+                if (page.Name == "MainTab")
+                {
+                    _mainTabs.SelectedTab = page;
+                    break;
+                }
+            }
+
+            ActiveControl = _gamePathBox;
+        }
+        else
+        {
+            ActiveControl = _libraryList;
+        }
     }
 
     private void OnFormShown(object? sender, EventArgs e)
@@ -25,7 +41,9 @@ public sealed partial class MainForm
             SnapshotInputs().HasGamePath,
             _startup.Problems));
 
-        // 工具与 AI 接口页：静默刷新工具清单、静默检查一次 MCP 健康状态（若服务已在别处运行，直接显示已连接）。
+        // 首页「游戏库」：静默只读扫描本机 Steam 与工作区游戏；
+        // 「工具与 AI 接口」页：静默刷新工具清单并检查 MCP 健康状态。
+        _ = RefreshLibraryOnShownAsync();
         _ = RefreshToolsOnShownAsync();
         BeginInitialMcpHealthCheck();
     }
@@ -146,6 +164,8 @@ public sealed partial class MainForm
             _hintLabel.Text = GuiStateMachine.HintText(inputs);
             _toolTip.SetToolTip(_hintLabel, _hintLabel.Text);
         }
+
+        UpdateLibraryActionStates();
     }
 
     // ───────────────────────── 浏览对话框 ─────────────────────────
@@ -468,6 +488,23 @@ public sealed partial class MainForm
             return;
         }
 
+        if (AutoProgressParser.TryParse(line.Text, out var stage) && stage is not null)
+        {
+            if (_progress.Style != ProgressBarStyle.Continuous)
+            {
+                _progress.Style = ProgressBarStyle.Continuous;
+                _progress.Minimum = 0;
+                _progress.Maximum = 100;
+            }
+
+            _progress.Value = stage.Percent;
+            var statusLine = stage.FormatStatusLine();
+            _hintLabel.Text = statusLine;
+            _toolTip.SetToolTip(_hintLabel, statusLine);
+            _progress.AccessibleDescription = $"一键流水线进度：{stage.Percent}%，第 {stage.Index}/{stage.Total} 阶段。按 Esc 可停止。";
+            return;
+        }
+
         var text = line.Text.Trim();
         if (text.Length == 0)
         {
@@ -579,6 +616,9 @@ public sealed partial class MainForm
         if (!busy)
         {
             _progress.Visible = false;
+            _progress.Style = ProgressBarStyle.Marquee;
+            _progress.Value = 0;
+            _progress.AccessibleDescription = "正在执行，无法确定进度；按 Esc 可停止。";
         }
     }
 

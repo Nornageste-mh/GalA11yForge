@@ -1,5 +1,6 @@
 using System.Globalization;
 using GalA11yForge.Core.Abstractions;
+using GalA11yForge.Core.Keyboard;
 using GalA11yForge.Core.Models;
 using GalA11yForge.Core.Results;
 using GalA11yForge.Core.Workspaces;
@@ -94,7 +95,8 @@ internal sealed class UnityMonoPlanner : IPlanner
             views.Add(new UnityMonoCandidateView
             {
                 CandidateId = candidate.Id,
-                MethodName = parsed!.MethodName,
+                AssemblyFile = parsed!.AssemblyFile,
+                MethodName = parsed.MethodName,
                 TypeFullName = parsed.TypeFullName,
                 Signature = signature,
                 StringParameter = ExtractStringParameter(signature),
@@ -119,7 +121,7 @@ internal sealed class UnityMonoPlanner : IPlanner
 
             var target = UnityMonoTargets.BuildHookTarget(new UnityMonoParsedSource
             {
-                AssemblyFile = "Assembly-CSharp.dll",
+                AssemblyFile = view.AssemblyFile,
                 TypeFullName = view.TypeFullName,
                 MethodName = view.MethodName,
             });
@@ -181,7 +183,7 @@ internal sealed class UnityMonoPlanner : IPlanner
                 Kind = PatchPointKind.Hook,
                 Target = UnityMonoTargets.BuildHookTarget(new UnityMonoParsedSource
                 {
-                    AssemblyFile = "Assembly-CSharp.dll",
+                    AssemblyFile = view.AssemblyFile,
                     TypeFullName = view.TypeFullName,
                     MethodName = view.MethodName,
                 }),
@@ -189,6 +191,16 @@ internal sealed class UnityMonoPlanner : IPlanner
                 Confidence = ConfidenceValue(view),
                 Description = description,
             });
+        }
+
+        var hotkeys = AllocateUnityHotkeys(analysis.Keyboard);
+        var warnings = new List<string>();
+        foreach (var hk in hotkeys)
+        {
+            if (hk.Skipped || hk.SkippedKeys.Count > 0)
+            {
+                warnings.Add($"[快捷键] {hk.DisplayName}：{hk.Reason}");
+            }
         }
 
         var plan = new PatchPlan
@@ -207,9 +219,24 @@ internal sealed class UnityMonoPlanner : IPlanner
             Artifacts = UnityMonoTargets.BuildArtifacts(slug, points),
             Risks = BuildRisks(analysis, selected),
             ManualTodo = BuildManualTodo(analysis, parseIssues, selected),
+            Hotkeys = hotkeys,
+            Warnings = warnings,
         };
 
         return ForgeResult<PatchPlan>.Success(plan);
+    }
+
+    private static List<AllocatedHotkey> AllocateUnityHotkeys(KeyboardSurfaceReport? keyboard)
+    {
+        return HotkeyAllocator.Allocate(
+            keyboard,
+            new HotkeyRequest[]
+            {
+                new() { ActionId = "repeat", DisplayName = "重读上一句", Candidates = new[] { "=", "F8", "F9", "F10", "F11", "Ctrl+Alt+R" } },
+                new() { ActionId = "nav_toggle", DisplayName = "控件导航开关", Candidates = new[] { "F2", "F8", "F9", "F10", "F11", "Ctrl+Alt+N" } },
+                new() { ActionId = "hover_read", DisplayName = "朗读悬停提示", Candidates = new[] { "F3", "F9", "F10", "F11", "Ctrl+Alt+H" } },
+                new() { ActionId = "read_screen", DisplayName = "朗读整屏文本", Candidates = new[] { "F4", "F10", "F11", "F12", "Ctrl+Alt+S" } },
+            });
     }
 
     private static string TargetLabel(UnityMonoCandidateView view)

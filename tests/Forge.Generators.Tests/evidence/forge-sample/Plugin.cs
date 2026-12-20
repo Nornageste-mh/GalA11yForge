@@ -1,4 +1,4 @@
-// 本文件由 Gal 无障碍辅助 Demo 快速生成工具（GalA11y Demo）生成，生成器版本 0.2.90.0。
+// 本文件由 Gal 无障碍辅助 Demo 快速生成工具（GalA11y Demo）生成，生成器版本 0.2.92.0。
 // 输入：plan.json 的补丁点与 profile。请改 profile 或重新生成，不要直接改这里的 const 区。
 using System;
 using System.Collections.Generic;
@@ -17,7 +17,7 @@ namespace GalA11y.ForgeGolden
     public sealed class Plugin : BaseUnityPlugin
     {
         internal const string Guid = "09789c27-ba82-2a51-abdf-195685135660";
-        internal const string Version = "0.2.90.0";
+        internal const string Version = "0.2.92.0";
         internal const string DisplayName = "GalgameSample 无障碍补丁";
 
         private readonly Harmony _harmony = new Harmony(Guid);
@@ -49,20 +49,25 @@ namespace GalA11y.ForgeGolden
                 "逗号分隔的退出类按钮名；留空表示按默认关键词判断。");
             A11yHost.DiagOn = A11yHost.CfgDiagLog.Value;
 
-            // 3) 导航模式未启用：给契约要求的槽位填惰性实现，避免 Validate() 一直报缺项。
-            //    需要 UI 导航时，按分析结论补上 TickUiNav / BlockGameAdvance 的真实实现。
-            A11yHost.TickUiNav = static () => { };
-            A11yHost.BlockGameAdvance = static () => false;
+            // 3) 通用控件导航与悬停揭示：默认由 F2 激活，非激活时不抢占游戏按键。
+            A11yHost.TickUiNav = static () => UniversalNav.Update();
+            A11yHost.BlockGameAdvance = static () => UniversalNav.Active;
 
             Speech.Init(Logger);
             SpeechGate.ConfigureFieldRecheck(fieldRecheckSeconds.Value);
                         SpeechGate.ConfigureWatcher(Config);
+            UniversalNav.Configure(Config);
             A11yHost.Diag("语音后端：" + Speech.BackendName);
 
-            // 4) 重读键（默认 =）：走 Unity Input，不启用全局键钩子。
+            // 4) 重读键（默认 =；若已被游戏占用则规划阶段已自动跳过并顺延）：走 Unity Input，不启用全局键钩子。
             var repeatSpec = Config.Bind("快捷键", "重读", "=",
-                "重读上一段文本的按键。");
-            if (Hotkey.Parse(repeatSpec.Value, out var parsed, out var why))
+                "重读上一段文本的按键；留空表示已因冲突跳过。");
+            if (string.IsNullOrWhiteSpace(repeatSpec.Value))
+            {
+                _repeatKeyReady = false;
+                Logger.LogInfo("[快捷键] 重读键已留空（可能因与游戏占用键冲突而跳过）。");
+            }
+            else if (Hotkey.Parse(repeatSpec.Value, out var parsed, out var why))
             {
                 _repeatKey = parsed;
                 _repeatKeyReady = true;
@@ -146,31 +151,47 @@ namespace GalA11y.ForgeGolden
 
         private void Update()
         {
-            if (!_repeatKeyReady)
+            if (_repeatKeyReady)
             {
-                return;
-            }
-
-            try
-            {
-                if (Hotkey.Down(_repeatKey))
+                try
                 {
-                    Repeat.Again();
+                    if (Hotkey.Down(_repeatKey))
+                    {
+                        Repeat.Again();
+                    }
                 }
-            }
-            catch (Exception ex)
-            {
-                Logger.LogWarning("[快捷键] 重读失败：" + ex.Message);
-                _repeatKeyReady = false;
+                catch (Exception ex)
+                {
+                    Logger.LogWarning("[快捷键] 重读失败：" + ex.Message);
+                    _repeatKeyReady = false;
+                }
             }
 
             SpeechGate.Update();
             SpeechGate.TickWatcher();
 
+            try
+            {
+                UniversalNav.Update();
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarning("[导航] 控件导航轮询出错：" + ex.Message);
+            }
         }
 
         private void OnDestroy()
         {
+            try
+            {
+                UniversalNav.Exit(announce: false);
+                KeyEdge.Reset();
+            }
+            catch
+            {
+                // 忽略卸载期清理异常
+            }
+
             try
             {
                 _harmony.UnpatchSelf();

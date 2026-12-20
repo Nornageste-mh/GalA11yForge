@@ -11,7 +11,7 @@ public sealed class McpToolCatalogTests
         "forge_detect", "forge_analyze", "forge_plan", "forge_generate", "forge_build", "forge_install",
         "forge_verify", "forge_rollback", "forge_diagnose", "forge_doctor", "forge_run", "forge_brief",
         "forge_candidates", "forge_tuning_get", "forge_override", "forge_tools_list", "forge_tools_selfcheck",
-        "forge_recon", "forge_clarify", "forge_clarify_answer", "forge_auto",
+        "forge_recon", "forge_clarify", "forge_clarify_answer", "forge_auto", "forge_scan",
     };
 
     [Fact]

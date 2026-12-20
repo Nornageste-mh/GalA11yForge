@@ -268,33 +268,53 @@ init 1200 python:
         _a11y_error("keys.retts", exc)
 
     _A11Y_KEY_SPECS = [
-        ("A11yReread", "K_F5", u"重读上一句", _a11y_key_reread),
-        ("A11yToggle", "K_F8", u"朗读开关", _a11y_key_toggle),
-        ("A11yReadScreen", "K_F9", u"整屏朗读", _a11y_key_read_screen),
-        ("A11yBackend", "K_F10", u"切换后端", _a11y_key_cycle_backend),
-        ("A11ySnapshot", "K_F11", u"诊断快照", _a11y_key_snapshot),
+        ("A11yReread", "@@KEY_REREAD@@", u"重读上一句", _a11y_key_reread, True),
+        ("A11yToggle", "@@KEY_TOGGLE@@", u"朗读开关", _a11y_key_toggle, True),
+        ("A11yReadScreen", "@@KEY_READ_SCREEN@@", u"整屏朗读", _a11y_key_read_screen, True),
+        ("A11yBackend", "@@KEY_BACKEND@@", u"切换后端", _a11y_key_cycle_backend, True),
+        ("A11ySnapshot", "@@KEY_SNAPSHOT@@", u"诊断快照", _a11y_key_snapshot, True),
         # 0.2.45 P1：键盘焦点与菜单/退出
         ("A11yFocusNext", "K_TAB", u"焦点下一个",
-         lambda: _a11y_key_focus_cycle(1)),
+         lambda: _a11y_key_focus_cycle(1), False),
         ("A11yFocusPrev", "shift_K_TAB", u"焦点上一个",
-         lambda: _a11y_key_focus_cycle(-1)),
+         lambda: _a11y_key_focus_cycle(-1), False),
         ("A11yFocusLeft", "K_LEFT", u"焦点左",
-         lambda: _a11y_key_focus_move(-1, 0)),
+         lambda: _a11y_key_focus_move(-1, 0), False),
         ("A11yFocusRight", "K_RIGHT", u"焦点右",
-         lambda: _a11y_key_focus_move(1, 0)),
+         lambda: _a11y_key_focus_move(1, 0), False),
         ("A11yFocusUp", "K_UP", u"焦点上",
-         lambda: _a11y_key_focus_move(0, -1)),
+         lambda: _a11y_key_focus_move(0, -1), False),
         ("A11yFocusDown", "K_DOWN", u"焦点下",
-         lambda: _a11y_key_focus_move(0, 1)),
-        ("A11yMenu", "alt_K_m", u"打开游戏菜单", _a11y_key_open_menu),
+         lambda: _a11y_key_focus_move(0, 1), False),
+        ("A11yMenu", "alt_K_m", u"打开游戏菜单", _a11y_key_open_menu, True),
         # 实测：有的作品把 Esc 和 Alt+字母都吞掉/收不到，F 键最可靠（F11 已验证能到）。
-        ("A11yMenuF6", "K_F6", u"打开游戏菜单（F6）", _a11y_key_open_menu),
-        ("A11yQuit", "alt_K_q", u"退出游戏", _a11y_key_quit),
-        ("A11yQuitF7", "K_F7", u"退出游戏（F7）", _a11y_key_quit),
+        ("A11yMenuF6", "@@KEY_MENU_F@@", u"打开游戏菜单（F6）", _a11y_key_open_menu, True),
+        ("A11yQuit", "alt_K_q", u"退出游戏", _a11y_key_quit, True),
+        ("A11yQuitF7", "@@KEY_QUIT_F@@", u"退出游戏（F7）", _a11y_key_quit, True),
     ]
 
+    # 0.2.92：运行期占用键复核——若游戏本身已在 config.keymap 里占用某功能键，则自动跳过该键，绝不抢占游戏原生键位。
+    _a11y_game_occupied = {}
+    try:
+        for _gact, _gkeys in list(renpy.config.keymap.items()):
+            if not _gact or str(_gact).startswith("A11y"):
+                continue
+            if isinstance(_gkeys, (list, tuple, set)):
+                for _gk in _gkeys:
+                    if isinstance(_gk, basestring if 'basestring' in dir(__builtins__) else str):
+                        _a11y_game_occupied[_gk] = _gact
+    except Exception:
+        pass
+
     _a11y_keymap = {}
-    for _name, _spec, _desc, _fn in _A11Y_KEY_SPECS:
+    for _name, _spec, _desc, _fn, _skip_if_occupied in _A11Y_KEY_SPECS:
+        if not _spec:
+            _a11y_log("键位", u"跳过 %s（%s）：规划阶段因游戏占用键冲突已留空" % (_a11y_u(_name), _desc))
+            continue
+        if _skip_if_occupied and _spec in _a11y_game_occupied:
+            _a11y_log("键位", u"跳过 %s = %s（%s）：已被游戏动作 %s 占用" % (
+                _a11y_u(_name), _a11y_u(_spec), _desc, _a11y_u(_a11y_game_occupied[_spec])))
+            continue
         try:
             if _a11y_compile_event is not None:
                 _a11y_compile_event(_spec, True)

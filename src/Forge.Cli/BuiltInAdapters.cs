@@ -5,8 +5,10 @@ using GalA11yForge.Build;
 using GalA11yForge.Core.Abstractions;
 using GalA11yForge.Core.Auto;
 using GalA11yForge.Core.Workspaces;
+using GalA11yForge.Detection.GameCreator;
 using GalA11yForge.Detection.RpgMaker;
 using GalA11yForge.Detection.Tyrano;
+using GalA11yForge.Detection.WebGal;
 
 namespace GalA11yForge.Cli;
 
@@ -87,6 +89,8 @@ internal static class BuiltInAdapters
         var rpgMaker = new RpgMakerAdapter();
         var rpgMakerConflict = new RpgMakerConflictAdapter();
         var tyrano = new TyranoAdapter();
+        var gameCreator = new GameCreatorAdapter();
+        var webGal = new WebGalAdapter();
         var map = new Dictionary<string, BuiltInAdapter>(StringComparer.OrdinalIgnoreCase)
         {
             [UnityMonoAdapter.EngineId] = new BuiltInAdapter
@@ -118,6 +122,7 @@ internal static class BuiltInAdapters
                 RequiresFramework = true,
                 RequiresIl2CppInterop = true,
                 Evidence = EngineEvidenceLevel.RealGamePartial,
+                BuilderFactory = workspace => new PluginBuilder(workspace),
                 KnownLimitations =
                 {
                     "需要先用 BepInEx 6 启动一次游戏生成 interop；未在全部 IL2CPP 布局上验证。",
@@ -200,6 +205,36 @@ internal static class BuiltInAdapters
                 KnownLimitations =
                 {
                     "TyranoScript 只有合成夹具证据，未在 NW.js/浏览器 + NVDA 上验证 aria-live。",
+                },
+            },
+            [GameCreatorHookCatalog.EngineId] = new BuiltInAdapter
+            {
+                EngineId = GameCreatorHookCatalog.EngineId,
+                Name = GameCreatorAdapter.DisplayName,
+                Version = GameCreatorAdapter.AdapterVersion,
+                Analyzer = gameCreator,
+                Planner = gameCreator,
+                Generator = gameCreator,
+                SkipsBuild = true,
+                Evidence = EngineEvidenceLevel.SyntheticOnly,
+                KnownLimitations =
+                {
+                    "GameCreator 为纯 JS 注入方案（GameDialog/Laya 钩子 + aria-live），真机 NVDA 听读仍需人工验收。",
+                },
+            },
+            [WebGalHookCatalog.EngineId] = new BuiltInAdapter
+            {
+                EngineId = WebGalHookCatalog.EngineId,
+                Name = WebGalAdapter.DisplayName,
+                Version = WebGalAdapter.AdapterVersion,
+                Analyzer = webGal,
+                Planner = webGal,
+                Generator = webGal,
+                SkipsBuild = true,
+                Evidence = EngineEvidenceLevel.SyntheticOnly,
+                KnownLimitations =
+                {
+                    "WebGAL 为 React DOM 纯 JS 注入方案（MutationObserver + aria-live），真机 NVDA 听读仍需人工验收。",
                 },
             },
         };

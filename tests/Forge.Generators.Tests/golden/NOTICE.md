@@ -1,6 +1,6 @@
 # NOTICE — GalgameSample 无障碍补丁
 
-本工程由 **Gal 无障碍辅助 Demo 快速生成工具（GalA11y Demo）** 生成，生成器版本 0.2.90.0。
+本工程由 **Gal 无障碍辅助 Demo 快速生成工具（GalA11y Demo）** 生成，生成器版本 0.2.92.0。
 
 ## 内容边界
 

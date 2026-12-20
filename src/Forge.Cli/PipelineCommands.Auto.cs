@@ -201,10 +201,44 @@ internal static partial class PipelineCommands
         state.EventSequence = Math.Max(state.EventSequence, 0);
         pipelineOptions.Resume = options.Resume;
         var host = new AutoPipelineHost(resolved, options, pipelineOptions, store, state, humanOut, stderr);
+        var stageOrder = AutoStages.Ordered;
         var runner = new AutoPipelineRunner(
             host.Handlers,
             store,
             host,
+            observer: ev =>
+            {
+                if (ev.Stage is not { } stage)
+                {
+                    return;
+                }
+
+                if (ev.Kind is not (AutoEventKind.StageStarted or AutoEventKind.StageFinished))
+                {
+                    return;
+                }
+
+                var index = -1;
+                for (var i = 0; i < stageOrder.Count; i++)
+                {
+                    if (stageOrder[i] == stage)
+                    {
+                        index = i + 1;
+                        break;
+                    }
+                }
+
+                if (index <= 0)
+                {
+                    return;
+                }
+
+                var phase = ev.Kind == AutoEventKind.StageStarted
+                    ? "running"
+                    : (ev.Status ?? "done").ToLowerInvariant();
+                var text = (ev.Message ?? stage.DisplayName()).Replace('\r', ' ').Replace('\n', ' ').Trim();
+                stderr.WriteLine($"[forge:stage {index}/{stageOrder.Count} {stage.ToString().ToLowerInvariant()} {phase}] {stage.DisplayName()}：{text}");
+            },
             log: line =>
             {
                 if (!options.Json)
@@ -719,13 +753,15 @@ internal static partial class PipelineCommands
                         ForgeErrorCodes.ArtifactMissing,
                         "构建阶段找不到生成工程记录 generation.json。",
                         "重新运行 forge auto（不要 --resume），让生成阶段补上。"));
-                if (IsRpgMaker(_resolved) || IsTyrano(_resolved) || IsRenpy(_resolved))
+                if (IsRpgMaker(_resolved) || IsTyrano(_resolved) || IsHtmlScriptEngine(_resolved) || IsRenpy(_resolved))
                 {
                     var skipped = IsRenpy(_resolved)
                         ? CreateRenpySkippedBuild(Generation)
                         : IsRpgMaker(_resolved)
                             ? CreateRpgMakerSkippedBuild(Generation)
-                            : CreateTyranoSkippedBuild(Generation);
+                            : IsHtmlScriptEngine(_resolved)
+                                ? CreateHtmlScriptSkippedBuild(_resolved, Generation)
+                                : CreateTyranoSkippedBuild(Generation);
                     Build = skipped;
                     WriteStage(_resolved, PipelineStage.Build, "build.json", skipped, _options.DryRun);
                     var reason = IsRenpy(_resolved) ? "renpy-overlay-no-build" : "js-plugin-no-build";
@@ -1006,6 +1042,24 @@ internal static partial class PipelineCommands
                     return manifest.NewFiles.Count > 0;
                 }
 
+                if (IsHtmlScriptEngine(_resolved))
+                {
+                    var mPath = HtmlScriptDeployer.GetManifestPath(_resolved.GameDirectory);
+                    if (!File.Exists(mPath))
+                    {
+                        return false;
+                    }
+
+                    var m = ForgeJson.Deserialize<HtmlScriptManifest>(File.ReadAllText(mPath));
+                    if (m is null || m.RolledBack)
+                    {
+                        return false;
+                    }
+
+                    return FileMatches(ResolveGamePath(_resolved.GameDirectory, m.IndexHtmlRelativePath), m.IndexHtmlShaAfter)
+                        && FileMatches(ResolveGamePath(_resolved.GameDirectory, m.PluginRelativePath), m.PluginSha256);
+                }
+
                 var loaded = InstallManifestStore.Load(_resolved.Workspace, workspaceManifestPath);
                 if (!loaded.Ok || loaded.Value is null)
                 {
@@ -1162,6 +1216,20 @@ internal static partial class PipelineCommands
                     return AutoStageResult.Succeeded("TyranoScript 注入已安装（index.html 已备份并改写）。");
                 }
 
+                if (IsHtmlScriptEngine(_resolved))
+                {
+                    var exit = await RunHtmlScriptInstallAsync(_resolved, _inner, Plan, "auto", _stdout, _stderr, cancellationToken).ConfigureAwait(false);
+                    if (exit != ExitCodes.Success)
+                    {
+                        return AutoStageResult.Failed(ForgeError.Create(
+                            ForgeErrorCodes.ArtifactInvalid,
+                            $"{_resolved.Detection.Family} 安装未成功。",
+                            "检查 index.html 备份与 .gala11y 账本后重试。"));
+                    }
+
+                    return AutoStageResult.Succeeded($"{_resolved.Detection.Family} 无障碍脚本已安装（index.html 已备份并改写）。");
+                }
+
                 Build ??= IsRenpy(_resolved)
                     ? CreateRenpySkippedBuild(Generation)
                     : TryReadStage<BuildResult>(_resolved, PipelineStage.Build, "build.json")
@@ -1210,6 +1278,12 @@ internal static partial class PipelineCommands
                 if (IsTyrano(_resolved))
                 {
                     var exit = await RunTyranoVerifyAsync(_resolved, _inner, "auto", _stdout, _stderr, cancellationToken).ConfigureAwait(false);
+                    return await MapVerifyExitAsync(exit, cancellationToken).ConfigureAwait(false);
+                }
+
+                if (IsHtmlScriptEngine(_resolved))
+                {
+                    var exit = await RunHtmlScriptVerifyAsync(_resolved, _inner, "auto", _stdout, _stderr, cancellationToken).ConfigureAwait(false);
                     return await MapVerifyExitAsync(exit, cancellationToken).ConfigureAwait(false);
                 }
 
@@ -1461,7 +1535,9 @@ internal static partial class PipelineCommands
                 ? RpgMakerDeployer.DefaultManifestPath(_resolved.GameDirectory)
                 : IsTyrano(_resolved)
                     ? TyranoDeployer.DefaultManifestPath(_resolved.GameDirectory)
-                    : InstallManifestStore.DefaultPath(_resolved.Workspace, _resolved.Slug);
+                    : IsHtmlScriptEngine(_resolved)
+                        ? HtmlScriptDeployer.GetManifestPath(_resolved.GameDirectory)
+                        : InstallManifestStore.DefaultPath(_resolved.Workspace, _resolved.Slug);
             if (!File.Exists(manifestPath))
             {
                 return AutoStageResult.Failed(ForgeError.Create(
@@ -1481,6 +1557,15 @@ internal static partial class PipelineCommands
             {
                 deploymentOptions.BepInExVersion = BepInEx6Package.Version;
                 deploymentOptions.BepInExSha256 = BepInEx6Package.PinnedSha256;
+            }
+
+            if (IsHtmlScriptEngine(_resolved))
+            {
+                var spec = GetHtmlScriptSpec(_resolved);
+                var htmlRolled = HtmlScriptDeployer.Rollback(spec, _resolved.GameDirectory);
+                return htmlRolled.Ok
+                    ? AutoStageResult.Succeeded($"{spec.Family} 已自动回滚。")
+                    : AutoStageResult.Failed(htmlRolled.Error ?? ForgeError.Create(ForgeErrorCodes.Internal, $"{spec.Family} 自动回滚失败。"));
             }
 
             GalA11yForge.Core.Results.ForgeResult<RollbackReport> rolled;
@@ -1701,11 +1786,27 @@ internal static partial class PipelineCommands
                 // 进程枚举失败不算阻塞：只记录。
             }
 
+            var configuredSpeech = SpeechRuntimeCollector.ResolveConfiguredPath(_options.SpeechRuntimePath);
+            if (!string.IsNullOrWhiteSpace(configuredSpeech))
+            {
+                if (File.Exists(configuredSpeech))
+                {
+                    backends.Add(Path.GetFileName(configuredSpeech) + " (已配置)");
+                }
+                else if (Directory.Exists(configuredSpeech))
+                {
+                    backends.Add("自备语音目录(" + Path.GetFileName(Path.TrimEndingDirectorySeparator(configuredSpeech)) + ")");
+                }
+            }
+
             foreach (var candidate in new[]
                      {
                          Path.Combine(AppContext.BaseDirectory, "Tolk.dll"),
                          Path.Combine(AppContext.BaseDirectory, "nvdaControllerClient64.dll"),
+                         Path.Combine(AppContext.BaseDirectory, "nvdaControllerClient.dll"),
                          Path.Combine(_resolved.GameDirectory, "Tolk.dll"),
+                         Path.Combine(_resolved.GameDirectory, "nvdaControllerClient64.dll"),
+                         Path.Combine(_resolved.GameDirectory, "nvdaControllerClient.dll"),
                      })
             {
                 if (File.Exists(candidate))
@@ -1803,7 +1904,9 @@ internal static partial class PipelineCommands
                 ? RpgMakerDeployer.DefaultManifestPath(_resolved.GameDirectory)
                 : IsTyrano(_resolved)
                     ? TyranoDeployer.DefaultManifestPath(_resolved.GameDirectory)
-                    : InstallManifestStore.DefaultPath(_resolved.Workspace, _resolved.Slug);
+                    : IsHtmlScriptEngine(_resolved)
+                        ? HtmlScriptDeployer.GetManifestPath(_resolved.GameDirectory)
+                        : InstallManifestStore.DefaultPath(_resolved.Workspace, _resolved.Slug);
             if (!File.Exists(path))
             {
                 return null;
@@ -1821,6 +1924,12 @@ internal static partial class PipelineCommands
                 {
                     var manifest = TryLoadTyranoManifest(path);
                     return manifest is { RolledBack: true } ? null : path;
+                }
+
+                if (IsHtmlScriptEngine(_resolved))
+                {
+                    var m = ForgeJson.Deserialize<HtmlScriptManifest>(File.ReadAllText(path));
+                    return m is { RolledBack: true } ? null : path;
                 }
 
                 var loaded = InstallManifestStore.Load(_resolved.Workspace, path);

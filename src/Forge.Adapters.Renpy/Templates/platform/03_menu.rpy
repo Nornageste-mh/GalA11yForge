@@ -84,7 +84,26 @@ init -1600 python:
         u"text_cps": u"文本速度",
         u"music_volume": u"音乐音量",
         u"sound_volume": u"音效音量",
+        u"sfx_volume": u"音效音量",
         u"voice_volume": u"语音音量",
+        u"main_volume": u"主音量",
+        u"master_volume": u"主音量",
+        u"dialogue_opacity": u"对话框透明度",
+        u"window_alpha": u"对话框透明度",
+        u"textbox_alpha": u"对话框透明度",
+        u"alpha": u"对话框透明度",
+        u"opacity": u"透明度",
+    }
+
+    _A11Y_MIXER_LABELS = {
+        u"music": u"音乐音量",
+        u"sfx": u"音效音量",
+        u"sound": u"音效音量",
+        u"voice": u"语音音量",
+        u"main": u"主音量",
+        u"master": u"主音量",
+        u"ambient": u"环境音量",
+        u"movie": u"视频音量",
     }
 
     def _a11y_action_obj(d):
@@ -350,8 +369,29 @@ init -1600 python:
             pass
         return u""
 
+    def _a11y_bar_percent(d):
+        """读取滑杆当前百分比文本（如 '65%'）；拿不到返回空串。"""
+        for holder in (d, getattr(d, "adjustment", None)):
+            if holder is None:
+                continue
+            try:
+                adj = getattr(holder, "adjustment", holder)
+                rng = float(getattr(adj, "range", 0) or 0)
+                val = float(getattr(adj, "value", 0) or 0)
+                if rng > 0:
+                    pct = int(round((val / rng) * 100.0))
+                    if pct < 0:
+                        pct = 0
+                    elif pct > 100:
+                        pct = 100
+                    return u"%d%%" % pct
+            except Exception:
+                pass
+        return u""
+
     def _a11y_bar_label(d):
-        """滑杆：按它绑定的偏好字段给名称（音乐音量/文本速度…）。"""
+        """滑杆/滚动条：按绑定的混音器、偏好字段或变量名给通用语义名称（不依赖作品）。"""
+        label = u""
         for attr in (u"value", u"adjustment", u"bar"):
             try:
                 v = getattr(d, attr, None)
@@ -359,40 +399,108 @@ init -1600 python:
                 v = None
             if v is None:
                 continue
-            field = u""
             try:
-                field = _a11y_u(getattr(v, "field", u"") or u"")
+                vcls = _a11y_u(type(v).__name__)
             except Exception:
-                field = u""
+                vcls = u""
+            # 1) 历史/列表滚动条（YScrollValue / XScrollValue）
+            if vcls in (u"YScrollValue", u"XScrollValue", u"ScrollValue"):
+                return u"滚动条"
+            # 2) MixerValue：Ren'Py 的 Preference("music/sfx/voice/main volume") 绑定对象
+            try:
+                mixer = _a11y_u(getattr(v, "mixer", u"") or u"").strip().lower()
+            except Exception:
+                mixer = u""
+            if mixer:
+                label = _A11Y_MIXER_LABELS.get(mixer, u"%s音量" % mixer)
+                break
+            # 3) FieldValue / VariableValue / DictValue 等字段名或变量名
+            field = u""
+            for fname in (u"field", u"variable", u"name"):
+                try:
+                    raw_f = _a11y_u(getattr(v, fname, u"") or u"").strip()
+                except Exception:
+                    raw_f = u""
+                if raw_f:
+                    field = raw_f
+                    break
             if not field:
                 try:
-                    field = _a11y_u(getattr(getattr(v, "adjustment", None), "field", u"") or u"")
+                    field = _a11y_u(getattr(getattr(v, "adjustment", None), "field", u"") or u"").strip()
                 except Exception:
                     field = u""
             if field:
                 fkey = field.lower()
-                if fkey == u"alpha":
-                    return u"对话框透明度"
+                if fkey.startswith(u"persistent."):
+                    fkey = fkey[len(u"persistent."):]
                 if fkey in _A11Y_FIELD_LABELS:
-                    return _A11Y_FIELD_LABELS[fkey]
+                    label = _A11Y_FIELD_LABELS[fkey]
+                    break
+                if u"alpha" in fkey or u"opacity" in fkey:
+                    label = u"对话框透明度"
+                    break
+                if u"volume" in fkey or u"vol" == fkey:
+                    label = u"音量"
+                    break
+        if label:
+            pct = _a11y_bar_percent(d)
+            return (u"%s %s" % (label, pct)) if pct else label
+        return u""
+
+    def _a11y_widget_alt(w):
+        """读取 Ren'Py 原生 alt 无障碍文本（若作者已填写且非占位）。"""
+        try:
+            alt = getattr(w, "alt", None)
+        except Exception:
+            alt = None
+        if isinstance(alt, _A11Y_TEXT):
+            alt = _a11y_translate_text(alt)
+            if alt and alt.strip().lower() not in (u"bar", u"vbar", u"button", u"imagebutton"):
+                return alt
+        return u""
+
+    def _a11y_widget_tooltip(w):
+        """读取控件的悬停提示（tooltip 属性或 GetTooltip() 悬停值），供悬停揭示选项使用。"""
+        raw = None
+        try:
+            raw = getattr(w, "tooltip", None)
+        except Exception:
+            raw = None
+        if isinstance(raw, _A11Y_TEXT):
+            tip = _a11y_translate_text(raw)
+            if tip:
+                return tip
+        try:
+            getter = getattr(getattr(renpy.display, "behavior", None), "get_tooltip", None)
+            if callable(getter):
+                val = getter()
+                if isinstance(val, _A11Y_TEXT):
+                    tip = _a11y_translate_text(val)
+                    if tip:
+                        return tip
+        except Exception:
+            pass
         return u""
 
     def _a11y_control_text(w, include_actions=True):
-        """统一的控件文本：显示文本 → 滑杆字段名 → action 引擎语义。"""
+        """统一的控件文本：原生 alt → 显示文本 → 滑杆字段名 → action 引擎语义 → 悬停 tooltip（过滤英文默认占位 'Bar'）。"""
+        alt = _a11y_widget_alt(w)
+        if alt:
+            return alt
         try:
             text = _a11y_displayable_text(w)
         except Exception:
             text = u""
+        is_generic_bar = False
         if text.strip().lower() in (u"bar", u"滑杆"):
             text = u""
+            is_generic_bar = True
+        elif text.strip().lower() == u"vbar":
+            text = u""
+            is_generic_bar = True
         if not text:
             try:
                 text = _a11y_bar_label(w)
-            except Exception:
-                text = u""
-        if not text:
-            try:
-                text = _a11y_displayable_text(w)
             except Exception:
                 text = u""
         if not text and include_actions:
@@ -400,6 +508,14 @@ init -1600 python:
                 text = _a11y_action_label(w, _a11y_focus_screen_name(w))
             except Exception:
                 text = u""
+        if not text:
+            try:
+                text = _a11y_widget_tooltip(w)
+            except Exception:
+                text = u""
+        if not text and is_generic_bar:
+            pct = _a11y_bar_percent(w)
+            text = (u"滑杆 %s" % pct) if pct else u"滑杆"
         return text
 
     def _a11y_focus_entries(prefix=u"", include_actions=True):

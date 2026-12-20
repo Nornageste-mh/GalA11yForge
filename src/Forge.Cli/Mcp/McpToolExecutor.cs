@@ -195,6 +195,13 @@ internal sealed class McpToolExecutor
                 return await HandleToolsListAsync(args, cancellationToken).ConfigureAwait(false);
             case "forge_tools_selfcheck":
                 return await HandleToolsSelfCheckAsync(args, cancellationToken).ConfigureAwait(false);
+            case "forge_scan":
+                return await RunPipelineAsync(toolName, args, "scan", requireGame: false, cancellationToken,
+                    (argv, _) =>
+                    {
+                        AddPathOption(argv, args, "roots", "--roots");
+                        AddFlag(argv, args, "noSteam", "--no-steam");
+                    }).ConfigureAwait(false);
             default:
                 throw new McpToolException(ForgeErrorCodes.ArgumentInvalid, $"未知工具：{toolName}。", $"可用工具：{string.Join("、", McpToolCatalog.Names)}。");
         }

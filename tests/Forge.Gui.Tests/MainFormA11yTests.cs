@@ -12,7 +12,7 @@ namespace Forge.Gui.Tests;
 /// </summary>
 public sealed class MainFormA11yTests
 {
-    private const int InteractiveControlCount = 44; // 10 输入框（6 路径 + 结果区 + 工具输出/工具详情/MCP 配置）+ 3 复选 + 30 按钮 + 1 执行记录
+    private const int InteractiveControlCount = 54; // 原 44 + 0.2.91 游戏库页 10 个（搜索框/详情框 + 8 个按钮）
 
     [Fact]
     public void StatusLabel_IsAssertiveLiveRegion()
@@ -73,6 +73,18 @@ public sealed class MainFormA11yTests
             Assert.Contains("ButtonMcpStop", names);
             Assert.Contains("ButtonMcpCheck", names);
             Assert.Contains("ButtonMcpCopyConfig", names);
+
+            // 0.2.91 新增的「游戏库」首页控件：同样要求稳定唯一的 AutomationId。
+            Assert.Contains("LibrarySearchBox", names);
+            Assert.Contains("LibraryDetailBox", names);
+            Assert.Contains("ButtonLibraryScan", names);
+            Assert.Contains("ButtonLibraryAddFolder", names);
+            Assert.Contains("ButtonLibraryAuto", names);
+            Assert.Contains("ButtonLibraryResume", names);
+            Assert.Contains("ButtonLibraryTuning", names);
+            Assert.Contains("ButtonLibraryVerify", names);
+            Assert.Contains("ButtonLibraryRollback", names);
+            Assert.Contains("ButtonLibraryOpenAdvanced", names);
         });
     }
 
@@ -85,10 +97,16 @@ public sealed class MainFormA11yTests
             var controls = Descendants(form).ToList();
 
             var tabs = controls.OfType<TabControl>().Single(tab => tab.Name == "MainTabs");
-            Assert.Equal(2, tabs.TabPages.Count);
-            Assert.Equal("主流程", tabs.TabPages[0].Text);
-            Assert.Equal("工具与 AI 接口", tabs.TabPages[1].Text);
-            Assert.Equal("ToolsTab", tabs.TabPages[1].Name);
+            Assert.Equal(3, tabs.TabPages.Count);
+            Assert.Equal("游戏库", tabs.TabPages[0].Text);
+            Assert.Equal("LibraryTab", tabs.TabPages[0].Name);
+            Assert.Equal("主流程", tabs.TabPages[1].Text);
+            Assert.Equal("工具与 AI 接口", tabs.TabPages[2].Text);
+            Assert.Equal("ToolsTab", tabs.TabPages[2].Name);
+
+            var libraryList = controls.OfType<ListView>().Single(list => list.Name == "LibraryGameList");
+            Assert.Equal(6, libraryList.Columns.Count);
+            Assert.False(string.IsNullOrWhiteSpace(libraryList.AccessibleDescription));
 
             var toolList = controls.OfType<ListView>().Single(list => list.Name == "ToolList");
             Assert.Equal(7, toolList.Columns.Count);

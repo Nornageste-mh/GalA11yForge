@@ -64,4 +64,10 @@ public sealed class PatchPlan
     /// 生成阶段追加解析失败/无可读文本形参等，generation.json 的 skipped_hooks_json 由此而来。
     /// </summary>
     public List<SkippedHook> SkippedHooks { get; set; } = new();
+
+    /// <summary>
+    /// 0.2.92：基于游戏占用键扫描分配的无障碍热键清单；已被游戏占用的键会自动跳过。
+    /// 为 null 表示调用方未提供占用键扫描信息（生成器退回默认热键）。
+    /// </summary>
+    public List<Keyboard.AllocatedHotkey>? Hotkeys { get; set; }
 }

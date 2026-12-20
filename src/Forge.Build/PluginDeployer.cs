@@ -418,6 +418,44 @@ public sealed class PluginDeployer : IDeployer
             operations.Add(operation.Value!);
         }
 
+        // 0.2.91：可选语音运行期 DLL（nvdaControllerClient*.dll / Tolk.dll / ZDSRAPI*.dll，用户自备）。
+        // 放入 BepInEx/plugins/ 并严格纳入 WAL 事务与安装账本，回滚时自动清除零残留。
+        var speechResult = SpeechRuntimeCollector.Collect(
+            _options.SpeechRuntimeDirectory,
+            SpeechRuntimeCollector.DetectGameBitness(state.GameDirectory),
+            forRenpy: false,
+            warnings);
+        if (!speechResult.Ok)
+        {
+            return ForgeResult<DeploymentPlan>.Failure(speechResult.Error!);
+        }
+
+        foreach (var speechFile in speechResult.Value!)
+        {
+            var relative = $"BepInEx/plugins/{speechFile.FileName}";
+            if (!paths.Add(relative))
+            {
+                warnings.Add($"语音运行期文件与已有部署条目重名，已跳过：{relative}");
+                continue;
+            }
+
+            var operation = DescribeOperation(
+                state.GameDirectory,
+                relative,
+                "speech-runtime",
+                FileHashes.Sha256Bytes(speechFile.Bytes),
+                speechFile.Bytes.LongLength,
+                version: null,
+                planned: context.DryRun,
+                warnings);
+            if (!operation.Ok)
+            {
+                return ForgeResult<DeploymentPlan>.Failure(operation.Error!);
+            }
+
+            operations.Add(operation.Value!);
+        }
+
         foreach (var removal in _options.AdditionalRemovals ?? new List<string>())
         {
             string relative;
@@ -602,6 +640,25 @@ public sealed class PluginDeployer : IDeployer
             sourceByRelative[$"BepInEx/plugins/{plugin.FileName}"] = plugin;
         }
 
+        var speechByRelative = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+        if (plan.Operations.Any(operation => string.Equals(operation.Source, "speech-runtime", StringComparison.OrdinalIgnoreCase)))
+        {
+            var speechCollect = SpeechRuntimeCollector.Collect(
+                _options.SpeechRuntimeDirectory,
+                SpeechRuntimeCollector.DetectGameBitness(state.GameDirectory),
+                forRenpy: false,
+                new List<string>());
+            if (!speechCollect.Ok)
+            {
+                return ForgeResult<DeploymentOutcome>.Failure(speechCollect.Error!);
+            }
+
+            foreach (var speechFile in speechCollect.Value!)
+            {
+                speechByRelative[$"BepInEx/plugins/{speechFile.FileName}"] = speechFile.Bytes;
+            }
+        }
+
         BepInExPackage? package = null;
         if (plan.Operations.Any(operation => string.Equals(operation.Source, "bepinex", StringComparison.OrdinalIgnoreCase)))
         {
@@ -726,7 +783,7 @@ public sealed class PluginDeployer : IDeployer
                 }
                 else
                 {
-                    var bytes = ReadOperationBytes(operation, package, sourceByRelative);
+                    var bytes = ReadOperationBytes(operation, package, sourceByRelative, speechByRelative);
                     if (string.IsNullOrWhiteSpace(operation.Sha256After)
                         || !FileHashes.EqualsHash(FileHashes.Sha256Bytes(bytes), operation.Sha256After))
                     {
@@ -1175,8 +1232,19 @@ public sealed class PluginDeployer : IDeployer
     private static byte[] ReadOperationBytes(
         DeploymentOperation operation,
         BepInExPackage? package,
-        IReadOnlyDictionary<string, PluginArtifact> plugins)
+        IReadOnlyDictionary<string, PluginArtifact> plugins,
+        IReadOnlyDictionary<string, byte[]> speechFiles)
     {
+        if (string.Equals(operation.Source, "speech-runtime", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!speechFiles.TryGetValue(operation.RelativePath, out var speechBytes))
+            {
+                throw new InvalidOperationException($"计划中的语音运行期文件缺失：{operation.RelativePath}");
+            }
+
+            return speechBytes;
+        }
+
         if (string.Equals(operation.Source, "bepinex", StringComparison.OrdinalIgnoreCase))
         {
             if (package is null)

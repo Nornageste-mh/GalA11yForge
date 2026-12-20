@@ -62,6 +62,8 @@ public enum CliCommand
     Tools,
     Serve,
     Auto,
+    Scan,
+    Tuning,
     Help,
     Version,
 }
@@ -172,6 +174,12 @@ public sealed class CliOptions
 
     /// <summary>auto --no-rollback：失败后不自动回滚（默认自动回滚）。</summary>
     public bool NoRollback { get; init; }
+
+    /// <summary>scan --root / --roots：额外扫描的游戏库根目录列表（可重复或用分号分隔）。</summary>
+    public List<string> ScanRoots { get; init; } = new();
+
+    /// <summary>scan --no-steam：跳过自动发现本机 Steam 库目录。</summary>
+    public bool NoSteam { get; init; }
 }
 
 public sealed class CliParseResult

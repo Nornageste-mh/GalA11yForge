@@ -1,6 +1,6 @@
 # GalgameSample 无障碍补丁
 
-由 Gal 无障碍辅助 Demo 快速生成工具（GalA11y Demo）生成 · 生成器版本 0.2.90.0
+由 Gal 无障碍辅助 Demo 快速生成工具（GalA11y Demo）生成 · 生成器版本 0.2.92.0
 目标游戏：GalgameSample · 引擎：Unity Mono（BepInEx 5 / HarmonyX）
 
 ## 这是什么
@@ -184,5 +184,5 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 -GameDir "D:\Games\你的�
 | 命名空间 | `GalA11y.ForgeGolden` |
 | 程序集 | `ForgeGolden.A11y` |
 | 插件 GUID | `09789c27-ba82-2a51-abdf-195685135660` |
-| 插件版本 | `0.2.90.0` |
-| 生成器版本 | `0.2.90.0` |
+| 插件版本 | `0.2.92.0` |
+| 生成器版本 | `0.2.92.0` |

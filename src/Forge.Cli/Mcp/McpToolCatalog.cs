@@ -20,7 +20,7 @@ internal sealed record McpToolDefinition(string Name, string Title, string Descr
 /// </summary>
 internal static class McpToolCatalog
 {
-    public const int ExpectedToolCount = 21;
+    public const int ExpectedToolCount = 22;
 
     /// <summary>forge_run 的 steps[].tool 允许的步骤工具（不含 forge_run 自身，避免递归）。</summary>
     internal static readonly string[] StepToolNames =
@@ -245,6 +245,16 @@ internal static class McpToolCatalog
                         ["speechLog"] = McpSchema.String("验证用语音日志路径（可选）。"),
                         ["speechRuntime"] = McpSchema.String("Tolk.dll 等语音运行期 DLL 目录（可选）。"),
                         ["bepInEx"] = McpSchema.String("BepInEx 离线包或目录（可选）。"),
+                    })),
+            new(
+                "forge_scan",
+                "扫描本机游戏库",
+                "只读扫描本机 Steam 库、自定义目录与工作区历史中的游戏，返回每个游戏的引擎、位数、安装状态、加载器兼容性与推荐动作。",
+                Schema(
+                    new JsonObject
+                    {
+                        ["roots"] = McpSchema.String("额外扫描的库目录（多个目录用分号分隔，可选）。"),
+                        ["noSteam"] = McpSchema.Boolean("是否跳过自动发现 Steam 库（默认 false）。", false),
                     })),
         };
     }

@@ -12,14 +12,14 @@ public static class CommandLineParser
     private static readonly HashSet<string> ValueOptions = new(StringComparer.OrdinalIgnoreCase)
     {
         "--game", "--out", "--workspace", "--bepinex", "--speech-runtime", "--speech-log", "--option",
-        "--manifest", "--cache-root", "--from", "--port", "--token", "--answer",
+        "--manifest", "--cache-root", "--from", "--port", "--token", "--answer", "--root", "--roots",
     };
 
     private static readonly HashSet<string> FlagOptions = new(StringComparer.OrdinalIgnoreCase)
     {
         "--json", "--dry-run", "--verbose", "--advanced", "--help", "-h", "--version", "-V", "--rollback", "--force",
         "--reuse", "--reuse-build", "--no-regenerate", "--allow-missing-hook", "--yes", "--apply", "--interactive",
-        "--resume", "--confirm", "--launch", "--no-rollback",
+        "--resume", "--confirm", "--launch", "--no-rollback", "--no-steam",
     };
 
     public static CliParseResult Parse(IReadOnlyList<string> args)
@@ -40,6 +40,7 @@ public static class CommandLineParser
         string? toolSource = null;
         var optionOverrides = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var clarificationAnswers = new List<string>();
+        var scanRoots = new List<string>();
         var json = false;
         var dryRun = false;
         var verbose = false;
@@ -56,6 +57,7 @@ public static class CommandLineParser
         var confirm = false;
         var launch = false;
         var noRollback = false;
+        var noSteam = false;
         var help = false;
         var version = false;
         int? servePort = null;
@@ -143,6 +145,9 @@ public static class CommandLineParser
                     case "--no-rollback":
                         noRollback = true;
                         break;
+                    case "--no-steam":
+                        noSteam = true;
+                        break;
                     case "--help":
                     case "-h":
                         help = true;
@@ -210,6 +215,10 @@ public static class CommandLineParser
                 case "--from":
                     toolSource = value;
                     break;
+                case "--root":
+                case "--roots":
+                    scanRoots.Add(value);
+                    break;
                 case "--port":
                     if (!int.TryParse(value, out var parsedPort) || parsedPort is < 1 or > 65535)
                     {
@@ -269,30 +278,45 @@ public static class CommandLineParser
         var commandText = positionals[0];
         if (positionals.Count > 1)
         {
-            if (!string.Equals(commandText, "tools", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(commandText, "tuning", StringComparison.OrdinalIgnoreCase))
+            {
+                if (positionals.Count > 2)
+                {
+                    return Error($"多余的位置参数：{string.Join(' ', positionals.Skip(2))}。", "用法：forge tuning show | apply --from <json> | reset --game <游戏目录>。");
+                }
+
+                subcommand = positionals[1].ToLowerInvariant();
+                if (subcommand is not ("show" or "apply" or "reset"))
+                {
+                    return Error($"未知的 tuning 子命令：{positionals[1]}。", "可用子命令：show、apply、reset。");
+                }
+            }
+            else if (!string.Equals(commandText, "tools", StringComparison.OrdinalIgnoreCase))
             {
                 return Error($"多余的位置参数：{string.Join(' ', positionals.Skip(1))}。", "一条命令只能有一个命令名。");
             }
-
-            if (positionals.Count > 3)
+            else
             {
-                return Error($"多余的位置参数：{string.Join(' ', positionals.Skip(3))}。", "用法：forge tools list | install <id> | selfcheck [id] | prune。");
-            }
-
-            subcommand = positionals[1].ToLowerInvariant();
-            if (subcommand is not ("list" or "install" or "selfcheck" or "prune" or "re"))
-            {
-                return Error($"未知的 tools 子命令：{positionals[1]}。", "可用子命令：list、install <id>、selfcheck [id]、prune；不带子命令时执行旧的 RE 工具检查。");
-            }
-
-            if (positionals.Count == 3)
-            {
-                if (subcommand is not ("install" or "selfcheck"))
+                if (positionals.Count > 3)
                 {
-                    return Error($"子命令 {subcommand} 不接受位置参数：{positionals[2]}。", "用法：forge tools list | install <id> | selfcheck [id] | prune。");
+                    return Error($"多余的位置参数：{string.Join(' ', positionals.Skip(3))}。", "用法：forge tools list | install <id> | selfcheck [id] | prune。");
                 }
 
-                toolId = positionals[2];
+                subcommand = positionals[1].ToLowerInvariant();
+                if (subcommand is not ("list" or "install" or "selfcheck" or "prune" or "re"))
+                {
+                    return Error($"未知的 tools 子命令：{positionals[1]}。", "可用子命令：list、install <id>、selfcheck [id]、prune；不带子命令时执行旧的 RE 工具检查。");
+                }
+
+                if (positionals.Count == 3)
+                {
+                    if (subcommand is not ("install" or "selfcheck"))
+                    {
+                        return Error($"子命令 {subcommand} 不接受位置参数：{positionals[2]}。", "用法：forge tools list | install <id> | selfcheck [id] | prune。");
+                    }
+
+                    toolId = positionals[2];
+                }
             }
         }
 
@@ -388,6 +412,8 @@ public static class CommandLineParser
                 Confirm = confirm,
                 Launch = launch,
                 NoRollback = noRollback,
+                ScanRoots = scanRoots.Select(r => ExpandPath(r) ?? r).ToList(),
+                NoSteam = noSteam,
             },
             HelpRequested = help,
             VersionRequested = version,
@@ -398,6 +424,8 @@ public static class CommandLineParser
     {
         "detect" => CliCommand.Detect,
         "auto" => CliCommand.Auto,
+        "scan" => CliCommand.Scan,
+        "tuning" => CliCommand.Tuning,
         "analyze" => CliCommand.Analyze,
         "plan" => CliCommand.Plan,
         "generate" => CliCommand.Generate,

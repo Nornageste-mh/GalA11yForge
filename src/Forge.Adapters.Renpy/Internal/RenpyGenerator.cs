@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using GalA11yForge.Core.Generation;
+using GalA11yForge.Core.Keyboard;
 using GalA11yForge.Core.Models;
 using GalA11yForge.Core.Results;
 using GalA11yForge.Core.Workspaces;
@@ -336,6 +337,13 @@ internal sealed class RenpyGenerator
             ["SAPI_RATE"] = settings.SapiRate.ToString(CultureInfo.InvariantCulture),
             ["DATE"] = now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
             ["BUILD"] = $"gala11y-forge-renpy {RenpyAdapter.AdapterVersion} ({now:yyyy-MM-dd})",
+            ["KEY_REREAD"] = RenpySupport.EscapePythonString(HotkeyAllocator.ResolveAssignedKey(plan.Hotkeys, "reread", "K_F5")),
+            ["KEY_TOGGLE"] = RenpySupport.EscapePythonString(HotkeyAllocator.ResolveAssignedKey(plan.Hotkeys, "toggle", "K_F8")),
+            ["KEY_READ_SCREEN"] = RenpySupport.EscapePythonString(HotkeyAllocator.ResolveAssignedKey(plan.Hotkeys, "read_screen", "K_F9")),
+            ["KEY_BACKEND"] = RenpySupport.EscapePythonString(HotkeyAllocator.ResolveAssignedKey(plan.Hotkeys, "backend", "K_F10")),
+            ["KEY_SNAPSHOT"] = RenpySupport.EscapePythonString(HotkeyAllocator.ResolveAssignedKey(plan.Hotkeys, "snapshot", "K_F11")),
+            ["KEY_MENU_F"] = RenpySupport.EscapePythonString(HotkeyAllocator.ResolveAssignedKey(plan.Hotkeys, "menu_f", "K_F6")),
+            ["KEY_QUIT_F"] = RenpySupport.EscapePythonString(HotkeyAllocator.ResolveAssignedKey(plan.Hotkeys, "quit_f", "K_F7")),
         };
     }
 

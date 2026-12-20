@@ -80,9 +80,9 @@ init -1500 python:
                 text = u"（没有可读文字，按 Tab 换一个，回车执行）"
             else:
                 return
-        # 0.2.45：滑杆/进度条的引擎默认文本常是英文 "Bar"，念出来没有信息量
-        if text.strip().lower() in (u"bar", u"滑杆") and role in (u"滑杆", u"进度条"):
-            text = u"滑杆"
+        # 0.2.45/0.2.91：滑杆/滚动条的引擎默认文本常是英文 "Bar"，念出来没有信息量
+        if text.strip().lower() in (u"bar", u"滑杆") or text.strip().lower() == u"vbar":
+            text = u"滚动条" if renpy.get_screen("history") else u"滑杆"
         # 0.2.45：多个控件共用同一文本（典型：一排无名 imagebutton）时，
         # 只按文本去重会让用户以为焦点没动；加“第 n/N 个”区分。
         same_total = 0
@@ -101,15 +101,36 @@ init -1500 python:
             text = u"%s（%d/%d）" % (text, same_index, same_total)
         key = (id(widget), text)
         if key == st.focus_key:
+            # 0.2.91：部分选项/按钮在 hovered 触发后下一帧才更新 tooltip 或屏幕提示文本；
+            # 若同一焦点在获得焦点后 0.6s 内出现了新的 tooltip，自动补报一次。
+            try:
+                if time.time() - getattr(st, "focus_time", 0.0) <= 0.6:
+                    tip_late = _a11y_widget_tooltip(widget)
+                    last_tip = getattr(st, "focus_tip", u"")
+                    if tip_late and tip_late != last_tip and tip_late != text and tip_late not in text:
+                        st.focus_tip = tip_late
+                        if _a11y_speech_ok() and st.speech is not None:
+                            st.speech.say(u"悬停提示：" + tip_late, kind=u"焦点", interrupt=False, dedupe=1.0)
+            except Exception:
+                pass
             return
         st.focus_key = key
         st.focus_text = text
         st.focus_time = time.time()
+        st.focus_tip = u""
         if not _a11y_speech_ok():
             return
         if text == st.last_text:
             return
+        tip = u""
+        try:
+            tip = _a11y_widget_tooltip(widget)
+        except Exception:
+            tip = u""
         line = text if (not role or text == role) else (u"%s %s" % (role, text))
+        if tip and tip != text and tip not in line:
+            st.focus_tip = tip
+            line = line + u"，提示：" + tip
         if st.speech is not None:
             st.speech.say(line, kind=u"焦点", interrupt=True, dedupe=1.0)
 

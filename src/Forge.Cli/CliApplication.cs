@@ -294,6 +294,8 @@ public static class CliApplication
                     : ToolsCommand.RunAsync(options, stdout, stderr, cancellationToken)).ConfigureAwait(false),
                 CliCommand.Detect => await RunDetectAsync(options, stdout, stderr, cancellationToken).ConfigureAwait(false),
                 CliCommand.Auto => await PipelineCommands.RunAutoAsync(options, stdout, stderr, cancellationToken).ConfigureAwait(false),
+                CliCommand.Scan => await ScanCommand.RunAsync(options, stdout, stderr, cancellationToken).ConfigureAwait(false),
+                CliCommand.Tuning => await TuningCommand.RunAsync(options, stdout, stderr, cancellationToken).ConfigureAwait(false),
                 CliCommand.Analyze or CliCommand.Plan or CliCommand.Generate
                     or CliCommand.Build or CliCommand.Install or CliCommand.Verify
                     or CliCommand.Report or CliCommand.Clarify
@@ -1173,6 +1175,8 @@ public static class CliApplication
         writer.WriteLine("命令：");
         writer.WriteLine("  auto     一键流水线：识别→分析→能力评估→策略选择→依赖解析→方案→生成→构建→安装前检查→备份→安装→运行期验证→报告；");
         writer.WriteLine("           默认自动安装；失败会诊断、在安全范围内重试、必要时回滚。可加 --resume 从断点继续，--dry-run 只到方案，--confirm 要求安装前确认");
+        writer.WriteLine("  scan     只读扫描本机游戏库（自动发现 Steam 库 + --root 自定义目录 + 工作区历史），逐一识别引擎与安装状态");
+        writer.WriteLine("  tuning   管理自定义补丁微调（show 查看补丁点与 tuning.json；apply --from <json> 校验写入；reset 恢复默认）");
         writer.WriteLine("  detect   识别游戏引擎（内置指纹库；只读）");
         writer.WriteLine("  analyze  分析文本管线，产出候选与覆盖声明（只读游戏目录）");
         writer.WriteLine("  clarify  生成/更新澄清表 games/<slug>/clarify.json：列出只有玩家/AI 才知道的问题、自动探测值与保守默认；");

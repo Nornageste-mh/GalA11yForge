@@ -1,3 +1,4 @@
+using GalA11yForge.Core.Keyboard;
 using GalA11yForge.Core.Models;
 using GalA11yForge.Core.Results;
 
@@ -65,6 +66,16 @@ internal sealed class RenpyPlanner
             confidence -= 0.05;
         }
 
+        var hotkeys = AllocateRenpyHotkeys(analysis.Keyboard);
+        var warnings = new List<string>();
+        foreach (var hk in hotkeys)
+        {
+            if (hk.Skipped || hk.SkippedKeys.Count > 0)
+            {
+                warnings.Add($"[快捷键] {hk.DisplayName}：{hk.Reason}");
+            }
+        }
+
         var plan = new PatchPlan
         {
             SchemaVersion = 1,
@@ -82,6 +93,8 @@ internal sealed class RenpyPlanner
             Artifacts = RenpyOverlayCatalog.CreateArtifacts().ToList(),
             Risks = analysis.Risks.ToList(),
             ManualTodo = BuildManualTodo(facts, analysis),
+            Hotkeys = hotkeys,
+            Warnings = warnings,
         };
 
         plan.Risks.Add(new RiskItem
@@ -93,6 +106,22 @@ internal sealed class RenpyPlanner
         });
 
         return Task.FromResult(ForgeResult<PatchPlan>.Success(plan));
+    }
+
+    private static List<AllocatedHotkey> AllocateRenpyHotkeys(KeyboardSurfaceReport? keyboard)
+    {
+        return HotkeyAllocator.Allocate(
+            keyboard,
+            new HotkeyRequest[]
+            {
+                new() { ActionId = "reread", DisplayName = "重读上一句", Candidates = new[] { "K_F5", "K_F8", "K_F9", "K_F10", "K_F11" } },
+                new() { ActionId = "toggle", DisplayName = "朗读开关", Candidates = new[] { "K_F8", "K_F9", "K_F10", "K_F11", "K_F12" } },
+                new() { ActionId = "read_screen", DisplayName = "整屏朗读", Candidates = new[] { "K_F9", "K_F10", "K_F11", "K_F12" } },
+                new() { ActionId = "backend", DisplayName = "切换后端", Candidates = new[] { "K_F10", "K_F11", "K_F12" } },
+                new() { ActionId = "snapshot", DisplayName = "诊断快照", Candidates = new[] { "K_F11", "K_F12" } },
+                new() { ActionId = "menu_f", DisplayName = "打开游戏菜单", Candidates = new[] { "K_F6", "K_F12" } },
+                new() { ActionId = "quit_f", DisplayName = "退出游戏", Candidates = new[] { "K_F7", "K_F12" } },
+            });
     }
 
     private static List<PatchPoint> BuildPatchPoints(RenpyGameFacts facts)

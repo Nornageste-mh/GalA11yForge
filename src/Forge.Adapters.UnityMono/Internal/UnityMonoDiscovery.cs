@@ -42,6 +42,18 @@ internal static class UnityMonoDiscovery
         "UnityEngine", "Unity.", "UnityEditor", "System", "mscorlib", "netstandard", "Mono.",
         "Microsoft.", "Newtonsoft.", "0Harmony", "BepInEx", "Il2Cpp", "JetBrains.", "nunit.",
         "xunit.", "coverlet.", "testhost", "Accessibility", "WindowsBase", "PresentationCore",
+        "DOTween", "UniTask", "FMOD", "Steamworks", "com.rlabrecque", "BestHTTP", "com.Tivadar",
+        "TapSDK", "zxing", "Coffee.", "DemiLib", "Sirenix", "Febucci", "ToolGood", "MoonSharp",
+        "UniRx", "TextMeshPro", "TMPro", "Rewired", "InControl", "ICSharpCode", "Ionic.",
+        "Firebase", "Google.", "Facebook", "Sentry", "Spine", "Live2D", "Cubism", "CriWare",
+        "AVPro", "RenderHeads", "LitJson", "Astar", "Pathfinding", "Odin", "NaughtyAttributes",
+        "YuzeInspectorTool",
+    };
+
+    /// <summary>Managed/ 下优先扫描的对话/视觉小说框架 asmdef 关键词（按相关性排序）。</summary>
+    private static readonly string[] PriorityFrameworkKeywords =
+    {
+        "Naninovel", "Fungus", "Utage", "Yarn", "Dialogue", "Dialog", "Ink", "Novel", "Story", "Scenario",
     };
 
     public static ForgeResult<UnityMonoGameLayout> Locate(GameContext context)
@@ -278,6 +290,29 @@ internal static class UnityMonoDiscovery
 
         // Unity 默认的 firstpass 程序集（仍是游戏代码）。
         Consider(Path.Combine(managedDirectory, "Assembly-CSharp-firstpass.dll"));
+
+        // 0.2.91：现代 Unity（2019–Unity 6）大量用 asmdef 把对话框架（Elringus.Naninovel.Runtime.dll、
+        // Fungus.dll、YarnSpinner 等）与游戏模块直接放进 Managed/*.dll。
+        // 优先收已知对话框架关键词，再补扫其它非排除的 Managed 程序集，避免漏掉主对话管线。
+        if (Directory.Exists(managedDirectory))
+        {
+            try
+            {
+                var managedDlls = Directory.EnumerateFiles(managedDirectory, "*.dll", SearchOption.TopDirectoryOnly)
+                    .OrderByDescending(p => PriorityFrameworkKeywords.Any(k =>
+                        Path.GetFileName(p).Contains(k, StringComparison.OrdinalIgnoreCase)))
+                    .ThenBy(p => p, StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+                foreach (var dll in managedDlls)
+                {
+                    Consider(dll);
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                layout.Notes.Add($"Managed 附加程序集枚举失败（只读跳过）：{ex.Message}");
+            }
+        }
 
         foreach (var root in new[]
                  {

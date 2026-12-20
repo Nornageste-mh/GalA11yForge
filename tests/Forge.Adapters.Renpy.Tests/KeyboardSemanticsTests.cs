@@ -109,6 +109,14 @@ public sealed class KeyboardSemanticsTests
         Assert.Contains("cls.endswith(u\"DisplayAction\")", menu, StringComparison.Ordinal);
         Assert.Contains("return u\"显示模式\"", menu, StringComparison.Ordinal);
         Assert.Contains("if text.strip().lower() in (u\"bar\", u\"滑杆\"):", menu, StringComparison.Ordinal);
+        Assert.Contains("_A11Y_MIXER_LABELS", menu, StringComparison.Ordinal);
+        Assert.Contains("def _a11y_bar_percent(d):", menu, StringComparison.Ordinal);
+        Assert.Contains("u\"YScrollValue\"", menu, StringComparison.Ordinal);
+        Assert.Contains("def _a11y_widget_alt(w):", menu, StringComparison.Ordinal);
+        Assert.Contains("def _a11y_widget_tooltip(w):", menu, StringComparison.Ordinal);
+        Assert.Contains("u\"滚动条\"", focus, StringComparison.Ordinal);
+        Assert.Contains("u\"悬停提示：\"", focus, StringComparison.Ordinal);
+        Assert.Contains("nvdaControllerClient.dll", speech, StringComparison.Ordinal);
         Assert.Contains("u\"对话框透明度\"", menu, StringComparison.Ordinal);
         Assert.Contains("cls == u\"VoiceReplay\"", menu, StringComparison.Ordinal);
         Assert.Contains("return u\"重听语音\"", menu, StringComparison.Ordinal);

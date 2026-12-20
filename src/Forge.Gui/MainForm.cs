@@ -112,12 +112,13 @@ public sealed partial class MainForm : Form
             _browseButtons[i].Name = browseNames[i];
         }
 
+        AssignLibraryAutomationIds();
         AssignToolsAutomationIds();
         AssignMcpAutomationIds();
     }
 
     /// <summary>
-    /// 主界面两页：主流程（输入/操作/结果）与工具与 AI 接口（工具表格 + MCP 服务）。
+    /// 主界面三页：游戏库（自动扫描与幸运破解器式补丁菜单）、主流程（输入/分步操作/结果）与工具与 AI 接口（工具表格 + MCP 服务）。
     /// 状态区（提示行/状态行/进度条）留在页签外面，切页时播报仍然可见。
     /// </summary>
     private TabControl BuildMainTabs()
@@ -128,10 +129,12 @@ public sealed partial class MainForm : Form
             Dock = DockStyle.Fill,
             TabIndex = 0,
             AccessibleName = "功能页",
-            AccessibleDescription = "用 Ctrl+Tab 或方向键在两页之间切换：主流程执行命令，工具与 AI 接口管理工具并启动 MCP 服务。",
+            AccessibleDescription = "用 Ctrl+Tab 或方向键在三页之间切换：游戏库自动扫描并一键无障碍化，主流程提供分步精细调试，工具与 AI 接口管理工具并启动 MCP 服务。",
         };
+        tabs.TabPages.Add(BuildLibraryTabPage());
         tabs.TabPages.Add(BuildMainTabPage());
         tabs.TabPages.Add(BuildToolsTabPage());
+        _mainTabs = tabs;
         return tabs;
     }
 

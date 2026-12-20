@@ -302,6 +302,8 @@ internal sealed class UnityMonoCandidateView
 {
     public required string CandidateId { get; init; }
 
+    public string AssemblyFile { get; init; } = "Assembly-CSharp.dll";
+
     public required string MethodName { get; init; }
 
     public required string TypeFullName { get; init; }

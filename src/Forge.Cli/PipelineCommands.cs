@@ -815,6 +815,10 @@ internal static partial class PipelineCommands
         {
             await stdout.WriteLineAsync("  下一步：forge install（TyranoScript 是 JS 注入，不需要 build）→ forge verify。").ConfigureAwait(false);
         }
+        else if (IsHtmlScriptEngine(resolved))
+        {
+            await stdout.WriteLineAsync($"  下一步：forge install（{resolved.Detection.Family} 是纯 JS 注入，不需要 build）→ forge verify。").ConfigureAwait(false);
+        }
         else
         {
             await stdout.WriteLineAsync("  下一步：forge build（Unity Mono 需要 BepInEx 离线包）→ forge install → forge verify。").ConfigureAwait(false);
@@ -948,6 +952,24 @@ internal static partial class PipelineCommands
             return await WriteSuccessAsync(commandText, "构建已跳过（skipped: js-plugin-no-build）：JS 插件无需构建。", tyranoBuildData, stdout, stderr, options.Json).ConfigureAwait(false);
         }
 
+        if (IsHtmlScriptEngine(resolved))
+        {
+            var htmlGen = await PrepareGenerationAsync(resolved, options, plan, stdout, cancellationToken).ConfigureAwait(false);
+            var htmlSkippedBuild = CreateHtmlScriptSkippedBuild(resolved, htmlGen);
+            WriteStage(resolved, PipelineStage.Build, "build.json", htmlSkippedBuild, options.DryRun);
+            var htmlBuildData = new Dictionary<string, object?>
+            {
+                ["engine"] = resolved.Detection.Family,
+                ["reused"] = options.Reuse,
+                ["skipped"] = "js-plugin-no-build",
+                ["outputDirectory"] = htmlSkippedBuild.OutputDirectory,
+                ["artifacts"] = htmlSkippedBuild.Artifacts,
+                ["note"] = $"{resolved.Detection.Family} 是纯 JS 注入：没有 dotnet 构建步骤，直接 forge install。",
+            };
+            await stdout.WriteLineAsync($"[完成] 构建已跳过（skipped: js-plugin-no-build）：{resolved.Detection.Family} 是纯 JS 注入，不需要 dotnet 构建。").ConfigureAwait(false);
+            return await WriteSuccessAsync(commandText, "构建已跳过（skipped: js-plugin-no-build）：JS 插件无需构建。", htmlBuildData, stdout, stderr, options.Json).ConfigureAwait(false);
+        }
+
         var isIl2Cpp = IsUnityIl2Cpp(resolved);
         if (resolved.Adapter.Builder is null && !IsUnityMono(resolved) && !isIl2Cpp)
         {
@@ -1052,6 +1074,11 @@ internal static partial class PipelineCommands
         if (IsTyrano(resolved))
         {
             return await RunTyranoInstallAsync(resolved, options, plan, commandText, stdout, stderr, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (IsHtmlScriptEngine(resolved))
+        {
+            return await RunHtmlScriptInstallAsync(resolved, options, plan, commandText, stdout, stderr, cancellationToken).ConfigureAwait(false);
         }
 
         // 0.2.49 闸门：计划里没有任何正文入口时不装（否则就是“安装成功但一句台词都不读”，
@@ -1164,6 +1191,7 @@ internal static partial class PipelineCommands
                 {
                     AllowRedeploy = options.Force,
                     GenerationDirectory = generation.ProjectDirectory,
+                    SpeechRuntimeDirectory = options.SpeechRuntimePath,
                 });
         }
         else
@@ -1251,7 +1279,7 @@ internal static partial class PipelineCommands
         TextWriter stderr,
         CancellationToken cancellationToken)
     {
-        if (IsRpgMaker(resolved) || IsTyrano(resolved) || IsRenpy(resolved))
+        if (IsRpgMaker(resolved) || IsTyrano(resolved) || IsHtmlScriptEngine(resolved) || IsRenpy(resolved))
         {
             throw new CliFailure(ForgeError.Create(
                 ForgeErrorCodes.ArgumentInvalid,
@@ -1406,6 +1434,11 @@ internal static partial class PipelineCommands
         if (IsTyrano(resolved))
         {
             return await RunTyranoVerifyAsync(resolved, options, commandText, stdout, stderr, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (IsHtmlScriptEngine(resolved))
+        {
+            return await RunHtmlScriptVerifyAsync(resolved, options, commandText, stdout, stderr, cancellationToken).ConfigureAwait(false);
         }
 
         if (mode == VerifyMode.Install && !IsPatchInstalled(resolved, manifestPath))
@@ -2486,6 +2519,123 @@ internal static partial class PipelineCommands
 
     private static string NormalizeRelative(string relativePath)
         => relativePath.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
+
+    // ===== HTML5/JS 引擎（0.2.92：GameCreator / WebGAL）=====
+
+    private static bool IsHtmlScriptEngine(Resolved resolved)
+        => string.Equals(resolved.Adapter.EngineId, GalA11yForge.Detection.GameCreator.GameCreatorHookCatalog.EngineId, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(resolved.Adapter.EngineId, GalA11yForge.Detection.WebGal.WebGalHookCatalog.EngineId, StringComparison.OrdinalIgnoreCase);
+
+    private static HtmlScriptDeploySpec GetHtmlScriptSpec(Resolved resolved)
+        => string.Equals(resolved.Adapter.EngineId, GalA11yForge.Detection.WebGal.WebGalHookCatalog.EngineId, StringComparison.OrdinalIgnoreCase)
+            ? HtmlScriptDeploySpec.WebGal
+            : HtmlScriptDeploySpec.GameCreator;
+
+    private static BuildResult CreateHtmlScriptSkippedBuild(Resolved resolved, GenerationResult generation)
+        => new()
+        {
+            OutputDirectory = generation.ProjectDirectory,
+            Artifacts = generation.Artifacts.Select(static artifact => artifact.RelativePath).ToList(),
+            Metadata = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["skipped"] = "js-plugin-no-build",
+                ["note"] = $"{resolved.Detection.Family} 是纯 JS 注入：没有 dotnet 构建步骤，直接 forge install。",
+            },
+        };
+
+    private static async Task<int> RunHtmlScriptInstallAsync(
+        Resolved resolved,
+        CliOptions options,
+        PatchPlan plan,
+        string commandText,
+        TextWriter stdout,
+        TextWriter stderr,
+        CancellationToken cancellationToken)
+    {
+        var generation = await PrepareGenerationAsync(resolved, options, plan, stdout, cancellationToken).ConfigureAwait(false);
+        var build = CreateHtmlScriptSkippedBuild(resolved, generation);
+        WriteStage(resolved, PipelineStage.Build, "build.json", build, options.DryRun);
+
+        var spec = GetHtmlScriptSpec(resolved);
+        var deployed = HtmlScriptDeployer.Deploy(spec, resolved.GameDirectory, generation.ProjectDirectory, resolved.Workspace, options.Force, options.DryRun);
+        if (!deployed.Ok || deployed.Value is null)
+        {
+            throw new CliFailure(deployed.Error ?? ForgeError.Create(ForgeErrorCodes.Internal, $"{spec.Family} 安装失败。", null));
+        }
+
+        var outcome = deployed.Value;
+        WriteStage(resolved, PipelineStage.Deploy, "deploy.json", outcome, options.DryRun);
+        var data = new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["engine"] = resolved.Detection.Family,
+            ["manifestPath"] = outcome.ManifestPath,
+            ["indexHtmlPath"] = outcome.IndexHtmlPath,
+            ["pluginPath"] = outcome.PluginPath,
+            ["backupPath"] = outcome.BackupPath,
+            ["alreadyInstalled"] = outcome.AlreadyInstalled,
+        };
+        await stdout.WriteLineAsync($"[完成] {spec.Family} 无障碍脚本已安装：{outcome.PluginPath}（index.html 已备份为 {spec.BackupRelativePath}）。").ConfigureAwait(false);
+        return await WriteSuccessAsync(commandText, $"{spec.Family} 安装完成。", data, stdout, stderr, options.Json).ConfigureAwait(false);
+    }
+
+    private static async Task<int> RunHtmlScriptVerifyAsync(
+        Resolved resolved,
+        CliOptions options,
+        string commandText,
+        TextWriter stdout,
+        TextWriter stderr,
+        CancellationToken cancellationToken)
+    {
+        var spec = GetHtmlScriptSpec(resolved);
+        if (options.Rollback)
+        {
+            var rolled = HtmlScriptDeployer.Rollback(spec, resolved.GameDirectory);
+            if (!rolled.Ok || rolled.Value is null)
+            {
+                throw new CliFailure(rolled.Error ?? ForgeError.Create(ForgeErrorCodes.Internal, $"{spec.Family} 回滚失败。", null));
+            }
+
+            await stdout.WriteLineAsync($"[完成] {spec.Family} 已回滚：{spec.IndexHtmlRelativePath} 已恢复，新增脚本与账本已清理。").ConfigureAwait(false);
+            return await WriteSuccessAsync(
+                commandText,
+                $"{spec.Family} 回滚完成。",
+                new Dictionary<string, object?> { ["engine"] = spec.Family, ["mode"] = "rollback", ["rolledBack"] = true },
+                stdout, stderr, options.Json).ConfigureAwait(false);
+        }
+
+        var manifestPath = HtmlScriptDeployer.GetManifestPath(resolved.GameDirectory);
+        if (!File.Exists(manifestPath))
+        {
+            throw new CliFailure(ForgeError.Create(
+                CliErrorCodes.NotInstalled,
+                $"未找到 {spec.Family} 安装账本：{manifestPath}",
+                "先运行 forge install 或 forge auto。"));
+        }
+
+        var manifest = ForgeJson.Deserialize<HtmlScriptManifest>(File.ReadAllText(manifestPath, Encoding.UTF8));
+        var indexPath = Path.Combine(resolved.GameDirectory, spec.IndexHtmlRelativePath);
+        var pluginPath = Path.Combine(resolved.GameDirectory, spec.PluginRelativePath.Replace('/', Path.DirectorySeparatorChar));
+        var ok = manifest is not null
+            && !manifest.RolledBack
+            && File.Exists(pluginPath)
+            && File.Exists(indexPath)
+            && File.ReadAllText(indexPath, Encoding.UTF8).Contains(spec.InjectedLine, StringComparison.OrdinalIgnoreCase);
+
+        if (!ok)
+        {
+            throw new CliFailure(ForgeError.Create(
+                ForgeErrorCodes.ArtifactInvalid,
+                $"{spec.Family} 安装完整性校验未通过（脚本缺失或 index.html 注入行缺失）。",
+                "重新运行 forge install --force，或用 forge verify --rollback 还原。"));
+        }
+
+        await stdout.WriteLineAsync($"[完成] {spec.Family} 安装完整性检查通过（账本、注入行、脚本均完整；真机朗读需人工复核）。").ConfigureAwait(false);
+        return await WriteSuccessAsync(
+            commandText,
+            $"{spec.Family} 初检通过（真机朗读仍需人工复核）。",
+            new Dictionary<string, object?> { ["engine"] = spec.Family, ["mode"] = "install", ["overall"] = "pass_with_skips" },
+            stdout, stderr, options.Json).ConfigureAwait(false);
+    }
 
     // ===== TyranoScript（0.2.89 引擎扩展）=====
 

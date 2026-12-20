@@ -307,6 +307,137 @@ public static class TuningStore
         }
     }
 
+    /// <summary>原子写入 &lt;workspaceRoot&gt;/games/&lt;slug&gt;/tuning.json，写入前先校验格式与范围。</summary>
+    public static ForgeResult<string> SaveForSlug(string workspaceRoot, string slug, TuningDocument document)
+    {
+        if (string.IsNullOrWhiteSpace(workspaceRoot))
+        {
+            return ForgeResult<string>.Failure(ForgeError.Create(
+                ForgeErrorCodes.ArgumentInvalid,
+                "工作区根目录不能为空，无法保存 tuning.json。",
+                "用 --workspace 指定工作区，或去掉该参数使用默认工作区。"));
+        }
+
+        if (!PathSafety.IsValidSlug(slug))
+        {
+            return ForgeResult<string>.Failure(ForgeError.Create(
+                ForgeErrorCodes.ArgumentInvalid,
+                $"非法的游戏 slug “{slug}”，无法保存 tuning.json。",
+                "slug 只允许小写字母、数字、点、下划线和连字符。"));
+        }
+
+        var path = Path.Combine(workspaceRoot, "games", slug, FileName);
+        return Save(path, document);
+    }
+
+    /// <summary>原子写入指定路径的 tuning.json，并立即用 Load 复核，确保不会写出损坏配置。</summary>
+    public static ForgeResult<string> Save(string path, TuningDocument document)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return ForgeResult<string>.Failure(ForgeError.Create(
+                ForgeErrorCodes.ArgumentInvalid,
+                "tuning.json 路径不能为空。",
+                "传入 <workspace>/games/<slug>/tuning.json 的完整路径。"));
+        }
+
+        if (document is null)
+        {
+            return ForgeResult<string>.Failure(ForgeError.Create(
+                ForgeErrorCodes.ArgumentInvalid,
+                "微调配置对象为空。",
+                "提供有效的 TuningDocument（schemaVersion=1）。"));
+        }
+
+        if (document.SchemaVersion != 1)
+        {
+            return ForgeResult<string>.Failure(ForgeError.Create(
+                ForgeErrorCodes.ProfileInvalid,
+                $"不支持的 tuning.json schemaVersion：{document.SchemaVersion}。",
+                "当前只支持 schemaVersion=1。"));
+        }
+
+        if (document.MaxHooks is int maxHooks
+            && (maxHooks < PlanGenerationSettings.MinMaxHooks || maxHooks > PlanGenerationSettings.MaxMaxHooks))
+        {
+            return ForgeResult<string>.Failure(ForgeError.Create(
+                ForgeErrorCodes.ProfileInvalid,
+                $"maxHooks 超出范围：{maxHooks}（只允许 {PlanGenerationSettings.MinMaxHooks}..{PlanGenerationSettings.MaxMaxHooks}）。",
+                "改成 1..32 之间的整数，或留空使用默认值 6。"));
+        }
+
+        try
+        {
+            var fullPath = Path.GetFullPath(path);
+            var directory = Path.GetDirectoryName(fullPath);
+            if (!string.IsNullOrEmpty(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            var json = ForgeJson.Serialize(document);
+            var tmp = fullPath + ".tmp";
+            File.WriteAllText(tmp, json);
+
+            // 落盘前先走一遍完整 Load 校验，保证不会把无效文件覆盖到正式路径。
+            var check = Load(tmp);
+            if (!check.Ok)
+            {
+                try
+                {
+                    File.Delete(tmp);
+                }
+                catch (IOException)
+                {
+                    // 清理临时文件失败不影响返回校验错误。
+                }
+
+                return ForgeResult<string>.Failure(check.Error!);
+            }
+
+            File.Move(tmp, fullPath, overwrite: true);
+            return ForgeResult<string>.Success(fullPath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return ForgeResult<string>.Failure(ForgeError.Create(
+                ForgeErrorCodes.Io,
+                $"保存 tuning.json 失败：{ex.Message}",
+                "检查工作区路径与目录权限后重试。"));
+        }
+    }
+
+    /// <summary>删除 &lt;workspaceRoot&gt;/games/&lt;slug&gt;/tuning.json（恢复默认方案）；不存在时视为成功。</summary>
+    public static ForgeResult<bool> DeleteForSlug(string workspaceRoot, string slug)
+    {
+        if (string.IsNullOrWhiteSpace(workspaceRoot) || !PathSafety.IsValidSlug(slug))
+        {
+            return ForgeResult<bool>.Failure(ForgeError.Create(
+                ForgeErrorCodes.ArgumentInvalid,
+                "工作区或 slug 无效，无法重置 tuning.json。",
+                "检查 --workspace 与 --game。"));
+        }
+
+        var path = Path.Combine(workspaceRoot, "games", slug, FileName);
+        try
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+                return ForgeResult<bool>.Success(true);
+            }
+
+            return ForgeResult<bool>.Success(false);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return ForgeResult<bool>.Failure(ForgeError.Create(
+                ForgeErrorCodes.Io,
+                $"删除 tuning.json 失败：{ex.Message}",
+                "检查文件是否被其他程序占用后重试。"));
+        }
+    }
+
     /// <summary>绝对路径格式的来源路径，仅用于错误消息与日志展示。</summary>
     public static string DescribePath(string workspaceRoot, string slug)
         => string.IsNullOrWhiteSpace(workspaceRoot)

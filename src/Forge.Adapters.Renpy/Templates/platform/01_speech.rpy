@@ -48,7 +48,7 @@ init -1800 python:
 
         def _candidates(self):
             bits = 64 if _a11y_sys.maxsize > 2 ** 32 else 32
-            leaf = "nvdaControllerClient%d.dll" % bits
+            leaves = ("nvdaControllerClient%d.dll" % bits, "nvdaControllerClient.dll")
             dirs = []
             for getter in ("gamedir", "basedir"):
                 try:
@@ -57,10 +57,11 @@ init -1800 python:
                     pass
             dirs.append(_a11y_basedir())
             out = []
-            for d in dirs:
-                if d:
-                    out.append(_a11y_os.path.join(d, leaf))
-            out.append(leaf)
+            for leaf in leaves:
+                for d in dirs:
+                    if d:
+                        out.append(_a11y_os.path.join(d, leaf))
+                out.append(leaf)
             return out
 
         def _load(self):

@@ -25,6 +25,9 @@ public sealed class OverlayDeployOptions
     /// <summary>自定义账本路径；必须在工作区内，默认 05-deploy/install-manifest.json。</summary>
     public string? ManifestPath { get; set; }
 
+    /// <summary>可选：用户自备语音运行期 DLL 目录或文件（如 nvdaControllerClient64.dll）。</summary>
+    public string? SpeechRuntimeDirectory { get; set; }
+
     /// <summary>可选：每写成功一个文件时回调（测试注入崩溃；正常流程为 null）。</summary>
     public IDeploymentObserver? Observer { get; set; }
 }
@@ -122,7 +125,7 @@ public sealed class OverlayDeploymentPlan
                 Sha256After = operation.Sha256After,
                 SizeBefore = operation.SizeBefore,
                 SizeAfter = operation.SizeAfter,
-                Source = "renpy-overlay",
+                Source = Path.IsPathFullyQualified(operation.Source) ? "speech-runtime" : "renpy-overlay",
                 BackupRelativePath = operation.BackupRelativePath,
                 Planned = operation.Planned,
             }).ToList(),
@@ -157,7 +160,7 @@ public sealed class OverlayDeploymentPlan
                 Sha256After = operation.Sha256After,
                 SizeBefore = operation.SizeBefore,
                 SizeAfter = operation.SizeAfter,
-                Source = "renpy-overlay",
+                Source = Path.IsPathFullyQualified(operation.Source) ? "speech-runtime" : "renpy-overlay",
                 Version = PatchVersion,
                 DeployedAt = CreatedAt,
                 Planned = operation.Planned,
@@ -421,6 +424,65 @@ public sealed class OverlayDeployer : IDeployer
             });
         }
 
+        // 0.2.91：可选语音运行期 DLL（用户自备 nvdaControllerClient64/32.dll），部署到游戏根目录并写入 WAL 账本。
+        var speechResult = SpeechRuntimeCollector.Collect(
+            _options.SpeechRuntimeDirectory,
+            SpeechRuntimeCollector.DetectGameBitness(game),
+            forRenpy: true,
+            warnings);
+        if (!speechResult.Ok)
+        {
+            return ForgeResult<OverlayDeploymentPlan>.Failure(speechResult.Error!);
+        }
+
+        foreach (var speechFile in speechResult.Value!)
+        {
+            string relative;
+            string target;
+            try
+            {
+                relative = PathSafety.ValidateRelative(speechFile.FileName);
+                if (!seen.Add(relative))
+                {
+                    continue;
+                }
+
+                target = PathGuard.ResolveGameRelative(game, relative);
+            }
+            catch (ForgePathException ex)
+            {
+                return ForgeResult<OverlayDeploymentPlan>.Failure(ex.Error);
+            }
+
+            if (Directory.Exists(target))
+            {
+                warnings.Add($"语音运行期目标路径被目录占用，已跳过：{relative}");
+                continue;
+            }
+
+            var existed = File.Exists(target);
+            string? hashBefore = null;
+            var sizeBefore = 0L;
+            if (existed)
+            {
+                hashBefore = FileHashes.Sha256File(target);
+                sizeBefore = new FileInfo(target).Length;
+            }
+
+            operations.Add(new OverlayOperation
+            {
+                RelativePath = relative,
+                Action = existed ? DeployFileAction.Replace : DeployFileAction.Add,
+                ExistedBefore = existed,
+                Sha256Before = hashBefore,
+                Sha256After = FileHashes.Sha256Bytes(speechFile.Bytes),
+                SizeBefore = sizeBefore,
+                SizeAfter = speechFile.Bytes.LongLength,
+                Source = speechFile.SourcePath,
+                Planned = context.DryRun,
+            });
+        }
+
         var overwriteCount = operations.Count(operation => operation.Action == DeployFileAction.Replace);
         if (overwriteCount > 0)
         {
@@ -551,7 +613,7 @@ public sealed class OverlayDeployer : IDeployer
                 try
                 {
                     target = PathGuard.ResolveGameRelative(game, operation.RelativePath);
-                    source = SourcePath(plan.GenerationDirectory, operation.RelativePath);
+                    source = ResolveOperationSourcePath(plan.GenerationDirectory, operation);
                 }
                 catch (ForgePathException ex)
                 {
@@ -683,7 +745,7 @@ public sealed class OverlayDeployer : IDeployer
                 }
 
                 applied.Add(operation);
-                var source = SourcePath(plan.GenerationDirectory, operation.RelativePath);
+                var source = ResolveOperationSourcePath(plan.GenerationDirectory, operation);
                 transaction.BeforeWrite(operation.RelativePath);
                 WriteAtomic(target, File.ReadAllBytes(source));
                 if (!FileHashes.MatchesFile(target, operation.Sha256After)
@@ -1676,6 +1738,11 @@ public sealed class OverlayDeployer : IDeployer
 
         return slug!;
     }
+
+    private static string ResolveOperationSourcePath(string generationDirectory, OverlayOperation operation)
+        => !string.IsNullOrWhiteSpace(operation.Source) && Path.IsPathFullyQualified(operation.Source)
+            ? operation.Source
+            : SourcePath(generationDirectory, operation.RelativePath);
 
     private static string SourcePath(string generationDirectory, string relative)
         => Path.Combine(generationDirectory, relative.Replace('/', Path.DirectorySeparatorChar));

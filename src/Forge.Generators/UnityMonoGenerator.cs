@@ -4,6 +4,7 @@ using System.Text.Json;
 using GalA11yForge.Core;
 using GalA11yForge.Core.Abstractions;
 using GalA11yForge.Core.Generation;
+using GalA11yForge.Core.Keyboard;
 using GalA11yForge.Core.Models;
 using GalA11yForge.Core.Results;
 using GalA11yForge.Core.Serialization;
@@ -580,7 +581,7 @@ public sealed class UnityMonoGenerator : ICodeGenerator
         files = new List<GeneratedFile>();
         error = null;
 
-        var tokens = CreateTokens(settings, fingerprint);
+        var tokens = CreateTokens(settings, plan, fingerprint);
 
         if (!TryAddRendered(files, "Plugin.cs", ArtifactKind.Source,
                 "插件入口：配置、语音桥初始化、钩子挂载、重读键", PluginTemplate.Text, tokens, false, out error))
@@ -623,7 +624,13 @@ public sealed class UnityMonoGenerator : ICodeGenerator
         }
 
         if (!TryAddRendered(files, "Platform/SpeechGate.cs", ArtifactKind.Source,
-                "朗读闸门：去重、空白归一，主钩子朗读/辅助钩子只进缓冲", SpeechGateTemplate.Text, tokens, false, out error))
+                "朗读闸门：去重、打字机防抖、增量只读新增段，主钩子朗读/辅助钩子只进缓冲", SpeechGateTemplate.Text, tokens, false, out error))
+        {
+            return false;
+        }
+
+        if (!TryAddRendered(files, "Platform/UniversalNav.cs", ArtifactKind.Source,
+                "通用控件导航与悬停揭示：支持 uGUI、指针交互与世界空间触发器（F2/F3/F4）", UniversalNavTemplate.Text, tokens, false, out error))
         {
             return false;
         }
@@ -735,7 +742,7 @@ public sealed class UnityMonoGenerator : ICodeGenerator
         return true;
     }
 
-    private static Dictionary<string, string> CreateTokens(GeneratorSettings settings, string fingerprint)
+    private static Dictionary<string, string> CreateTokens(GeneratorSettings settings, PatchPlan plan, string fingerprint)
         => new(StringComparer.Ordinal)
         {
             ["GENERATOR_VERSION"] = ForgeInfo.Version,
@@ -757,6 +764,10 @@ public sealed class UnityMonoGenerator : ICodeGenerator
             ["GATE_UPDATE"] = "            SpeechGate.Update();\n            SpeechGate.TickWatcher();",
             ["WATCHER_INIT"] = "            SpeechGate.ConfigureWatcher(Config);",
             ["CHOICE_UPDATE"] = BuildChoiceUpdate(settings),
+            ["REPEAT_KEY"] = GeneratorSettings.EscapeCSharpString(HotkeyAllocator.ResolveAssignedKey(plan.Hotkeys, "repeat", "=")),
+            ["NAV_TOGGLE_KEY"] = GeneratorSettings.EscapeCSharpString(HotkeyAllocator.ResolveAssignedKey(plan.Hotkeys, "nav_toggle", "F2")),
+            ["HOVER_READ_KEY"] = GeneratorSettings.EscapeCSharpString(HotkeyAllocator.ResolveAssignedKey(plan.Hotkeys, "hover_read", "F3")),
+            ["READ_SCREEN_KEY"] = GeneratorSettings.EscapeCSharpString(HotkeyAllocator.ResolveAssignedKey(plan.Hotkeys, "read_screen", "F4")),
         };
 
     /// <summary>
