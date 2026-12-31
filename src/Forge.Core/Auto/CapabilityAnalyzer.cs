@@ -29,6 +29,7 @@ public enum InjectionKind
     JsPlugin = 4,
     HtmlInjection = 5,
     NativeProxy = 6,
+    StandalonePlugin = 7,
 }
 
 /// <summary>
@@ -480,6 +481,7 @@ public static class CapabilityAnalyzer
         "renpy" => InjectionKind.RenpyOverlay,
         "rpgmaker_mv" or "rpgmaker_mz" or "rpgmaker_mv_mz" => InjectionKind.JsPlugin,
         "tyranoscript" or "gamecreator" or "webgal" => InjectionKind.HtmlInjection,
+        "kirikiriz" or "kirikiri_z" => InjectionKind.StandalonePlugin,
         "unknown" => InjectionKind.None,
         _ => InjectionKind.NativeProxy,
     };
@@ -502,6 +504,7 @@ public static class CapabilityAnalyzer
         InjectionKind.JsPlugin => "js-plugin",
         InjectionKind.HtmlInjection => "html-injection",
         InjectionKind.NativeProxy => "native-proxy",
+        InjectionKind.StandalonePlugin => "standalone-plugin",
         _ => "none",
     };
 }

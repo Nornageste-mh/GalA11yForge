@@ -32,9 +32,9 @@ public sealed class Options
     public string Capture { get; set; } = "screen"; // screen | printwindow
     public string? OcrPngDir { get; set; }
 
-    public string Speech { get; set; } = "auto";  // auto | nvda | sapi | null
-    public int SapiRate { get; set; }
-    public string? NvdaDll { get; set; }
+    public string Speech { get; set; } = "auto";  // auto | nvda | zdsr | jaws | sapi | null | disabled
+    public string? PrismDll { get; set; }
+    public string? PrismSha256 { get; set; }
 
     public bool Hotkeys { get; set; } = true;
     public int Seconds { get; set; }
@@ -115,8 +115,8 @@ public sealed class Options
                 case "capture": o.Capture = (Next() ?? o.Capture).ToLowerInvariant(); break;
                 case "ocr-png": o.OcrPngDir = Next(); break;
                 case "speech": o.Speech = (Next() ?? o.Speech).ToLowerInvariant(); break;
-                case "sapi-rate": o.SapiRate = Int(Next(), o.SapiRate); break;
-                case "nvda-dll": o.NvdaDll = Next(); break;
+                case "prism-dll": o.PrismDll = Next(); break;
+                case "prism-sha256": o.PrismSha256 = Next(); break;
                 case "no-hotkeys": o.Hotkeys = false; break;
                 case "seconds": o.Seconds = Int(Next(), o.Seconds); break;
                 case "log": o.LogPath = Next(); break;

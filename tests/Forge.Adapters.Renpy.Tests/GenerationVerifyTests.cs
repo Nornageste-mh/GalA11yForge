@@ -105,7 +105,8 @@ public sealed class GenerationVerifyTests
         // 所以契约文件用别名 _a11y_os，其它文件统一引用它。
         var contract = File.ReadAllText(Path.Combine(fixture.GeneratedDirectory, "game", "a11y_platform", "00_contract.rpy"));
         Assert.Contains("import os as _a11y_os", contract, StringComparison.Ordinal);
-        Assert.Contains("_a11y_os.close(fd)", speech, StringComparison.Ordinal);
+        Assert.Contains("A11yPrismBackend", speech, StringComparison.Ordinal);
+        Assert.Contains("_a11y_os.path.join", speech, StringComparison.Ordinal);
         var bareOs = System.Text.RegularExpressions.Regex.IsMatch(speech, @"(?<![_a-zA-Z0-9])os\.");
         Assert.False(bareOs, "生成物不该直接引用裸 os（引擎 00keymap 会 del os）");
 

@@ -9,6 +9,7 @@
     <ProjectReference Include="..\Forge.Build\Forge.Build.csproj" />
     <ProjectReference Include="..\Forge.Adapters.GameCreator\Forge.Adapters.GameCreator.csproj" />
     <ProjectReference Include="..\Forge.Adapters.Il2Cpp\Forge.Adapters.Il2Cpp.csproj" />
+    <ProjectReference Include="..\Forge.Adapters.KiriKiriZ\Forge.Adapters.KiriKiriZ.csproj" />
     <ProjectReference Include="..\Forge.Adapters.Renpy\Forge.Adapters.Renpy.csproj" />
     <ProjectReference Include="..\Forge.Adapters.RpgMaker\Forge.Adapters.RpgMaker.csproj" />
     <ProjectReference Include="..\Forge.Adapters.Tyrano\Forge.Adapters.Tyrano.csproj" />

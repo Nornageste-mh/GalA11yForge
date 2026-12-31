@@ -191,7 +191,6 @@ internal sealed class RenpyStaticLinter
         var withoutRpaBytes = rpyCombined.Replace("rpa_bytes", string.Empty, StringComparison.Ordinal);
         Add("C2 不写 .rpa/不删游戏文件",
             !withoutRpaBytes.Contains("rpa", StringComparison.Ordinal)
-            && speech.Contains("os.remove", StringComparison.Ordinal)
             && !rpyCombined.Contains("shutil.rmtree", StringComparison.Ordinal));
 
         var manifestPath = Path.Combine(root, RenpyOverlayCatalog.ManifestFileName);

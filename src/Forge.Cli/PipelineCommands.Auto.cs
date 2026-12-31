@@ -331,7 +331,7 @@ internal static partial class PipelineCommands
             DryRun = options.DryRun,
             Force = options.Force,
             Yes = options.Yes,
-            ConfirmBeforeInstall = options.Confirm,
+            ConfirmBeforeInstall = options.Confirm || IsKiriKiriZ(resolved),
             LaunchGame = options.Launch,
             RollbackOnFailure = !options.NoRollback,
             MaxStageAttempts = 2,
@@ -1443,6 +1443,17 @@ internal static partial class PipelineCommands
                     : AutoStageResult.Failed(htmlRolled.Error ?? ForgeError.Create(ForgeErrorCodes.Internal, $"{spec.Family} 自动回滚失败。"));
             }
 
+            if (IsKiriKiriZ(_resolved))
+            {
+                var kkzManifestPath = Path.Combine(_resolved.Workspace.RootPath, "games", _resolved.Slug, "05-deploy", "deploy.json");
+                var kkzRolled = await new GalA11yForge.Adapters.KiriKiriZ.Deploy.KiriKiriZDeployer(_resolved.Workspace)
+                    .RollbackFromManifestFileAsync(_resolved.Context, kkzManifestPath, cancellationToken)
+                    .ConfigureAwait(false);
+                return kkzRolled.Ok
+                    ? AutoStageResult.Succeeded("KiriKiri Z 独立插件已按同一账本自动回滚。")
+                    : AutoStageResult.Failed(kkzRolled.Error ?? ForgeError.Create(ForgeErrorCodes.Internal, "KiriKiri Z 自动回滚失败。"));
+            }
+
             GalA11yForge.Core.Results.ForgeResult<RollbackReport> rolled;
             try
             {
@@ -1797,6 +1808,18 @@ internal static partial class PipelineCommands
                 {
                     var m = ForgeJson.Deserialize<HtmlScriptManifest>(File.ReadAllText(path));
                     return m is { RolledBack: true } ? null : path;
+                }
+
+                if (IsKiriKiriZ(_resolved))
+                {
+                    var m = ForgeJson.Deserialize<DeployManifest>(File.ReadAllText(path));
+                    if (m is null || m.Files.Count == 0)
+                    {
+                        return null;
+                    }
+
+                    var anyPresent = m.Files.Any(f => File.Exists(ResolveGamePath(_resolved.GameDirectory, f.RelativePath)));
+                    return anyPresent ? path : null;
                 }
 
                 var loaded = InstallManifestStore.Load(_resolved.Workspace, path);

@@ -29,6 +29,11 @@ public sealed class GameInstallProbe : IGameInstallProbe
             if (local is not null) return CheckLocal(gameDirectory, engine, local);
             if (workspace is null) return null;
 
+            if (engine is "kirikiriz" or "kirikiri_z")
+            {
+                return CheckKiriKiriZWorkspaceManifest(gameDirectory, workspace, slug);
+            }
+
             var path = InstallManifestStore.DefaultPath(workspace, slug);
             if (!File.Exists(path)) return null;
             var loaded = InstallManifestStore.Load(workspace, path);
@@ -56,7 +61,33 @@ public sealed class GameInstallProbe : IGameInstallProbe
     }
 
     public static string ManifestPath(string game, string engine, ForgeWorkspace workspace, string slug) =>
-        LocalManifestPath(game, engine) ?? InstallManifestStore.DefaultPath(workspace, slug);
+        LocalManifestPath(game, engine)
+        ?? (engine is "kirikiriz" or "kirikiri_z"
+            ? Path.Combine(workspace.RootPath, "games", slug, "05-deploy", "deploy.json")
+            : InstallManifestStore.DefaultPath(workspace, slug));
+
+    private static InstallCheck? CheckKiriKiriZWorkspaceManifest(string gameDirectory, ForgeWorkspace workspace, string slug)
+    {
+        var path = Path.Combine(workspace.RootPath, "games", slug, "05-deploy", "deploy.json");
+        if (!File.Exists(path)) return null;
+        var manifest = ForgeJson.Deserialize<DeployManifest>(File.ReadAllText(path));
+        if (manifest is null || string.IsNullOrWhiteSpace(manifest.GamePath)) return Unconfirmed;
+        if (!PathGuard.SamePath(manifest.GamePath, gameDirectory)) return null;
+        if (manifest.Files is not { Count: > 0 }) return Unconfirmed;
+
+        var anyPresent = false;
+        var allMatch = true;
+        foreach (var file in manifest.Files)
+        {
+            var target = PathGuard.ResolveGameRelative(gameDirectory, file.RelativePath);
+            if (File.Exists(target)) anyPresent = true;
+            if (!FileHashes.MatchesFile(target, file.Sha256After)) allMatch = false;
+        }
+
+        // 所有已部署文件都已不在游戏目录说明已回滚
+        if (!anyPresent) return null;
+        return new InstallCheck(allMatch, null, manifest.DeploymentId, manifest.Files.Count);
+    }
 
     private static string? LocalManifestPath(string game, string engine) =>
         engine switch

@@ -31,6 +31,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Forge.Core\Forge.Core.csproj" />
     <PackageReference Include="FlaUI.UIA3" Version="4.0.0" />
     <!-- UseWPF 的隐式 using 集合不含 System.IO；补回来，保持原 WinForms 工程的可用性 -->
     <Using Include="System.IO" />

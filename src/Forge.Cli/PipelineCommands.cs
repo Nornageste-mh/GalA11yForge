@@ -1146,6 +1146,7 @@ internal static partial class PipelineCommands
     {
         var isRenpy = IsRenpy(resolved);
         var isIl2Cpp = IsUnityIl2Cpp(resolved);
+        var isKiriKiriZ = IsKiriKiriZ(resolved);
 
         var deploymentOptions = new DeploymentOptions
         {
@@ -1159,7 +1160,7 @@ internal static partial class PipelineCommands
             // bepinex6\”自动发现。发布包自带 app\bepinex6\ 时用户不必再指定路径。
             deploymentOptions.BepInExPackagePath = ResolveBepInEx6Package(resolved, options);
         }
-        else if (!isRenpy)
+        else if (!isRenpy && !isKiriKiriZ)
         {
             // 与 build 阶段共用同一套“工作区 + exe 旁 bepinex/”查找逻辑，
             // 这样发布包里自带 app\bepinex\ 时 install 不必再传 --bepinex。
@@ -1489,26 +1490,44 @@ internal static partial class PipelineCommands
                 return options2;
             }
 
-            var rolledBack = isRenpy
-                ? await new OverlayDeployer(resolved.Workspace)
-                    .RollbackFromFileAsync(resolved.Context, manifestPath, rollbackOptions, cancellationToken)
-                    .ConfigureAwait(false)
-                : isIl2Cpp
-                    ? await new Il2CppPluginDeployer(resolved.Workspace, RollbackDeploymentOptions())
+            if (IsKiriKiriZ(resolved))
+            {
+                var kkzManifestPath = Path.Combine(resolved.Workspace.RootPath, "games", resolved.Slug, "05-deploy", "deploy.json");
+                var kkzRolled = await new GalA11yForge.Adapters.KiriKiriZ.Deploy.KiriKiriZDeployer(resolved.Workspace)
+                    .RollbackFromManifestFileAsync(resolved.Context, kkzManifestPath, cancellationToken)
+                    .ConfigureAwait(false);
+                if (!kkzRolled.Ok || kkzRolled.Value is null)
+                {
+                    throw new CliFailure(kkzRolled.Error ?? ForgeError.Create(ForgeErrorCodes.Internal, "KiriKiri Z 回滚失败。", null));
+                }
+
+                WriteStage(resolved, PipelineStage.Verify, "rollback.json", kkzRolled.Value, options.DryRun);
+                await stdout.WriteLineAsync(
+                    $"[完成] KiriKiri Z 回滚：还原 {kkzRolled.Value.RestoredFiles.Count} / 删除 {kkzRolled.Value.DeletedFiles.Count}。").ConfigureAwait(false);
+            }
+            else
+            {
+                var rolledBack = isRenpy
+                    ? await new OverlayDeployer(resolved.Workspace)
                         .RollbackFromFileAsync(resolved.Context, manifestPath, rollbackOptions, cancellationToken)
                         .ConfigureAwait(false)
-                    : await new PluginDeployer(resolved.Workspace, RollbackDeploymentOptions())
-                        .RollbackFromFileAsync(resolved.Context, manifestPath, rollbackOptions, cancellationToken)
-                        .ConfigureAwait(false);
-            if (!rolledBack.Ok || rolledBack.Value is null)
-            {
-                throw new CliFailure(rolledBack.Error ?? ForgeError.Create(ForgeErrorCodes.Internal, "回滚失败但没有错误信息。", null));
-            }
+                    : isIl2Cpp
+                        ? await new Il2CppPluginDeployer(resolved.Workspace, RollbackDeploymentOptions())
+                            .RollbackFromFileAsync(resolved.Context, manifestPath, rollbackOptions, cancellationToken)
+                            .ConfigureAwait(false)
+                        : await new PluginDeployer(resolved.Workspace, RollbackDeploymentOptions())
+                            .RollbackFromFileAsync(resolved.Context, manifestPath, rollbackOptions, cancellationToken)
+                            .ConfigureAwait(false);
+                if (!rolledBack.Ok || rolledBack.Value is null)
+                {
+                    throw new CliFailure(rolledBack.Error ?? ForgeError.Create(ForgeErrorCodes.Internal, "回滚失败但没有错误信息。", null));
+                }
 
-            var report = rolledBack.Value;
-            WriteStage(resolved, PipelineStage.Verify, "rollback.json", report, options.DryRun);
-            await stdout.WriteLineAsync(
-                $"[完成] 回滚：还原 {report.RestoredFiles.Count} / 删除 {report.DeletedFiles.Count} / 清理目录 {report.CleanedDirectories.Count}，哈希不一致 {report.HashMismatches.Count}。").ConfigureAwait(false);
+                var report = rolledBack.Value;
+                WriteStage(resolved, PipelineStage.Verify, "rollback.json", report, options.DryRun);
+                await stdout.WriteLineAsync(
+                    $"[完成] 回滚：还原 {report.RestoredFiles.Count} / 删除 {report.DeletedFiles.Count} / 清理目录 {report.CleanedDirectories.Count}，哈希不一致 {report.HashMismatches.Count}。").ConfigureAwait(false);
+            }
         }
 
         var service = new VerificationService();
@@ -1666,6 +1685,7 @@ internal static partial class PipelineCommands
         CancellationToken cancellationToken)
     {
         var isIl2Cpp = IsUnityIl2Cpp(resolved);
+        var isKiriKiriZ = IsKiriKiriZ(resolved);
         var buildOptions = new BuildOptions
         {
             Configuration = "Release",
@@ -1674,7 +1694,11 @@ internal static partial class PipelineCommands
             Version = "0.1.0.0",
         };
 
-        if (isIl2Cpp)
+        if (isKiriKiriZ)
+        {
+            // D2：KiriKiri Z 独立插件路线完全脱离 Unity BepInEx 暂存与依赖检查。
+        }
+        else if (isIl2Cpp)
         {
             // IL2CPP 的 BepInEx 6 核心与 interop 都在游戏目录里（首次启动生成），
             // 不走 BepInEx 5 的核心暂存；把 GameDir 显式传给生成工程（csproj 里的默认值只是生成时提示）。
@@ -1746,6 +1770,11 @@ internal static partial class PipelineCommands
 
     private static bool IsRenpy(Resolved resolved)
         => string.Equals(resolved.Adapter.EngineId, "renpy", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsKiriKiriZ(Resolved resolved)
+        => string.Equals(resolved.Adapter.EngineId, "kirikiriz", StringComparison.OrdinalIgnoreCase)
+           || string.Equals(resolved.Detection.Family, "kirikiriz", StringComparison.OrdinalIgnoreCase)
+           || string.Equals(resolved.Detection.Family, "kirikiri_z", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsRpgMaker(Resolved resolved)
         => string.Equals(resolved.Adapter.EngineId, RpgMakerHookCatalog.MvEngine, StringComparison.OrdinalIgnoreCase)

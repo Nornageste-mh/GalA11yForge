@@ -141,6 +141,31 @@ internal sealed class GameInspector(
             return entry;
         }
 
+        if (string.Equals(detection.Family, "kirikiriz", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(detection.Family, "kirikiri_z", StringComparison.OrdinalIgnoreCase))
+        {
+            var pluginDir = Path.Combine(gameDirectory, "plugin");
+            if (detection.Bitness == 64 || !Directory.Exists(pluginDir))
+            {
+                entry.Status = ScanStatus.Blocked;
+                entry.StatusLabel = "不符合首批条件";
+                entry.RecommendedAction = "none";
+                entry.Summary = detection.Bitness == 64
+                    ? "KiriKiri Z 64 位进程不在首批独立插件支持范围（仅支持 32 位 x86）；保留只读识别。"
+                    : "KiriKiri Z 目录缺少既有 plugin/ 目录，首批不支持新建或改写归档；保留只读识别。";
+                return entry;
+            }
+
+            if (adapter.Evidence != EngineEvidenceLevel.RealGameVerified)
+            {
+                entry.Status = ScanStatus.ManualAnalysis;
+                entry.StatusLabel = "待样本确认";
+                entry.RecommendedAction = "plan";
+                entry.Summary = "KiriKiri Z 独立插件路线尚未完成授权真机与 NVDA 验收，不进入一键安装列表；仅支持只读分析与方案预览。";
+                return entry;
+            }
+        }
+
         entry.Status = ScanStatus.ReadyForAuto;
         entry.StatusLabel = "可一键无障碍";
         entry.RecommendedAction = entry.CanResume ? "resume" : "auto";

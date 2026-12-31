@@ -65,6 +65,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Forge.E2E", "..\tests\Forge
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Forge.ExternalReader.Tests", "..\tests\Forge.ExternalReader.Tests\Forge.ExternalReader.Tests.csproj", "{047D06A5-1F5A-4611-BB7D-E3098EEB2AA2}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Forge.Adapters.KiriKiriZ", "Forge.Adapters.KiriKiriZ\Forge.Adapters.KiriKiriZ.csproj", "{B5258557-0E8F-4B0C-9C8F-FDDBCD258171}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Forge.Adapters.KiriKiriZ.Tests", "..\tests\Forge.Adapters.KiriKiriZ.Tests\Forge.Adapters.KiriKiriZ.Tests.csproj", "{12EC75E7-B3DA-4350-A97D-3FD5F4E7E525}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -198,5 +202,13 @@ Global
 		{047D06A5-1F5A-4611-BB7D-E3098EEB2AA2}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{047D06A5-1F5A-4611-BB7D-E3098EEB2AA2}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{047D06A5-1F5A-4611-BB7D-E3098EEB2AA2}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B5258557-0E8F-4B0C-9C8F-FDDBCD258171}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B5258557-0E8F-4B0C-9C8F-FDDBCD258171}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B5258557-0E8F-4B0C-9C8F-FDDBCD258171}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B5258557-0E8F-4B0C-9C8F-FDDBCD258171}.Release|Any CPU.Build.0 = Release|Any CPU
+		{12EC75E7-B3DA-4350-A97D-3FD5F4E7E525}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{12EC75E7-B3DA-4350-A97D-3FD5F4E7E525}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{12EC75E7-B3DA-4350-A97D-3FD5F4E7E525}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{12EC75E7-B3DA-4350-A97D-3FD5F4E7E525}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

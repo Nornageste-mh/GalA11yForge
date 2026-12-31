@@ -27,6 +27,7 @@ public static class SpeechRuntimeCollector
 
     private static readonly HashSet<string> AllowedDllNames = new(StringComparer.OrdinalIgnoreCase)
     {
+        "prism.dll",
         "nvdaControllerClient.dll",
         "nvdaControllerClient64.dll",
         "nvdaControllerClient32.dll",
@@ -171,9 +172,19 @@ public static class SpeechRuntimeCollector
         }
 
         var byName = new Dictionary<string, CollectedSpeechFile>(StringComparer.OrdinalIgnoreCase);
+        var prismFile = rawCollected.FirstOrDefault(f =>
+            string.Equals(f.FileName, "prism.dll", StringComparison.OrdinalIgnoreCase));
+        if (prismFile is not null)
+        {
+            // 统一语音出口（附录 B2/B7）：存在匹配位数的 prism.dll 时，只部署单一 prism.dll，不再复制旧厂商直连 DLL。
+            byName[prismFile.FileName] = prismFile;
+            result.Add(prismFile);
+            return ForgeResult<List<CollectedSpeechFile>>.Success(result);
+        }
+
         foreach (var file in rawCollected)
         {
-            // Ren'Py 只消费 nvdaControllerClient*.dll，不复制无关的 Tolk/ZDSR DLL 到游戏根目录。
+            // 旧路径兼容：无 prism.dll 时按原规则收集。
             if (forRenpy && !file.FileName.StartsWith("nvdaControllerClient", StringComparison.OrdinalIgnoreCase))
             {
                 continue;

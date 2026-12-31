@@ -116,7 +116,9 @@ public sealed class KeyboardSemanticsTests
         Assert.Contains("def _a11y_widget_tooltip(w):", menu, StringComparison.Ordinal);
         Assert.Contains("u\"滚动条\"", focus, StringComparison.Ordinal);
         Assert.Contains("u\"悬停提示：\"", focus, StringComparison.Ordinal);
-        Assert.Contains("nvdaControllerClient.dll", speech, StringComparison.Ordinal);
+        Assert.Contains("prism.dll", speech, StringComparison.Ordinal);
+        Assert.Contains("prism_backend_speak", speech, StringComparison.Ordinal);
+        Assert.DoesNotContain("nvdaControllerClient.dll", speech, StringComparison.Ordinal);
         Assert.Contains("u\"对话框透明度\"", menu, StringComparison.Ordinal);
         Assert.Contains("cls == u\"VoiceReplay\"", menu, StringComparison.Ordinal);
         Assert.Contains("return u\"重听语音\"", menu, StringComparison.Ordinal);
@@ -128,8 +130,7 @@ public sealed class KeyboardSemanticsTests
         Assert.Contains("u\"save\": u\"保存存档\"", focus, StringComparison.Ordinal);
         Assert.Contains("_a11y_say_screen_title()", focus, StringComparison.Ordinal);
 
-        // 0.2.45 修复：F5 重读必须查 speaker 自己的 history，不是 A11yHost.history（真机空读）
-        Assert.Contains("0.2.45 修复：历史记在 speaker 实例上", speech, StringComparison.Ordinal);
+        // F5 重读必须查 speaker 自己的 history，不是 A11yHost.history（真机空读）
         Assert.Contains("if not self.history:", speech, StringComparison.Ordinal);
         Assert.Contains("self.say(self.history[-1], kind=u\"重读\", dedupe=0)", speech, StringComparison.Ordinal);
 

@@ -1,5 +1,7 @@
 using GalA11yForge.Adapters.GameCreator;
 using GalA11yForge.Adapters.Il2Cpp;
+using GalA11yForge.Adapters.KiriKiriZ;
+using GalA11yForge.Adapters.KiriKiriZ.Deploy;
 using GalA11yForge.Adapters.Renpy;
 using GalA11yForge.Adapters.RpgMaker;
 using GalA11yForge.Adapters.Tyrano;
@@ -133,6 +135,10 @@ public static class BuiltInAdapters
         var tyrano = new TyranoAdapter();
         var gameCreator = new GameCreatorAdapter();
         var webGal = new WebGalAdapter();
+        var kirikiriZ = new KiriKiriZAdapter(
+            GalA11yForge.Adapters.KiriKiriZ.Build.MsvcX86NativeCompiler.LocateVcVars32() is not null
+                ? GalA11yForge.Adapters.KiriKiriZ.Build.MsvcX86NativeCompiler.CompileAsync
+                : null);
         var map = new Dictionary<string, BuiltInAdapter>(StringComparer.OrdinalIgnoreCase)
         {
             [UnityMonoAdapter.EngineId] = new BuiltInAdapter
@@ -277,6 +283,26 @@ public static class BuiltInAdapters
                 KnownLimitations =
                 [
                     "WebGAL 为 React DOM 纯 JS 注入方案（MutationObserver + aria-live），真机 NVDA 听读仍需人工验收。",
+                ],
+            },
+            [KiriKiriZConstants.EngineId] = new BuiltInAdapter
+            {
+                EngineId = KiriKiriZConstants.EngineId,
+                Name = KiriKiriZConstants.DisplayName,
+                Version = KiriKiriZConstants.AdapterVersion,
+                Analyzer = kirikiriZ,
+                Planner = kirikiriZ,
+                Generator = kirikiriZ,
+                Builder = kirikiriZ,
+                Verifier = kirikiriZ,
+                DeployerFactory = (workspace, _) => new KiriKiriZDeployer(workspace),
+                RequiresFramework = false,
+                SkipsBuild = false,
+                Evidence = EngineEvidenceLevel.SyntheticOnly,
+                KnownLimitations =
+                [
+                    "首批仅限 Windows x64 主机上的 x86（32 位）离线单机副本，且目录必须已有 plugin/。",
+                    "主动播报统一走 Prism v0.18.4 单一出口；尚未完成授权真实副本与 NVDA 真人听读验收。",
                 ],
             },
         };

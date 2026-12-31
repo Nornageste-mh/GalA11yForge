@@ -176,21 +176,39 @@ public sealed class Plugin : BasePlugin
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace __ROOT__.A11y;
 
 /// <summary>
-/// Tolk 屏幕阅读器桥（NVDA / ZDSR / SAPI 自动选择）。
+/// Prism v0.18.4 统一屏幕阅读器桥（单一语音出口，替代旧 Tolk 直连）。
 ///
-/// 声明来自 Framework/platform/Speech.cs（同一套 P/Invoke），运行期才加载 Tolk.dll：
-/// 找不到 DLL 时整体降级为日志输出，绝不抛异常进游戏逻辑。
+/// 运行期动态加载与游戏位数匹配的 prism.dll（优先插件目录，其次环境变量 GALA11Y_PRISM_DLL）；
+/// 找不到 DLL 时整体降级为日志输出，绝不抛异常进游戏逻辑，也不回退厂商直连 DLL。
 /// </summary>
 internal static class TolkBridge
 {
-    private const string DllName = "Tolk";
+    private const string DllName = "prism";
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PrismConfig
+    {
+        public byte Version;
+        public IntPtr Registry;
+        public IntPtr AvailabilityCallback;
+        public IntPtr AvailabilityUserdata;
+        public uint AvailabilityPollIntervalMs;
+        public uint AvailabilityDebounceSamples;
+        public uint AvailabilityBackoffMaxMs;
+        [MarshalAs(UnmanagedType.I1)]
+        public bool AvailabilityAutoPowerManage;
+        public IntPtr AvailabilityBaselineCallback;
+    }
 
     private static bool _available;
     private static bool _tried;
+    private static IntPtr _ctx;
+    private static IntPtr _backend;
 
     public static bool Available => _available;
 
@@ -205,60 +223,96 @@ internal static class TolkBridge
         try
         {
             var dll = Path.Combine(pluginDirectory, DllName + ".dll");
+            if (!File.Exists(dll))
+            {
+                var env = Environment.GetEnvironmentVariable("GALA11Y_PRISM_DLL");
+                if (!string.IsNullOrWhiteSpace(env))
+                {
+                    dll = Directory.Exists(env) ? Path.Combine(env, DllName + ".dll") : env;
+                }
+            }
+
             if (File.Exists(dll))
             {
-                // 先按绝对路径加载，之后 DllImport("Tolk") 会复用已加载模块。
                 NativeLibrary.Load(dll);
             }
 
-            Tolk_TrySAPI(true);
-            Tolk_Load();
-            _available = Tolk_IsLoaded();
+            var cfg = prism_config_init();
+            _ctx = prism_init(ref cfg);
+            if (_ctx != IntPtr.Zero)
+            {
+                _backend = prism_registry_create_best(_ctx);
+            }
+
+            _available = _backend != IntPtr.Zero;
             if (_available)
             {
-                var reader = Marshal.PtrToStringUni(Tolk_DetectScreenReader()) ?? "(未检测到阅读器)";
-                Plugin.Logger.LogInfo("[a11y] Tolk 已加载，阅读器=" + reader);
+                var namePtr = prism_backend_name(_backend);
+                var reader = namePtr != IntPtr.Zero ? (Marshal.PtrToStringUTF8(namePtr) ?? "(Prism)") : "(Prism)";
+                Plugin.Logger.LogInfo("[a11y] Prism v0.18.4 已加载，后端=" + reader);
             }
             else
             {
-                Plugin.Logger.LogWarning("[a11y] Tolk 加载失败：将以日志方式输出台词。");
+                Plugin.Logger.LogWarning("[a11y] Prism 未找到可用语音后端：将以日志方式输出台词。");
             }
         }
         catch (Exception ex)
         {
             _available = false;
-            Plugin.Logger.LogWarning("[a11y] Tolk 不可用（" + ex.GetType().Name + "）：将以日志方式输出台词。");
+            Plugin.Logger.LogWarning("[a11y] Prism 不可用（" + ex.GetType().Name + "）：将以日志方式输出台词。");
         }
     }
 
     public static bool Speak(string text, bool interrupt)
     {
-        if (!_available || string.IsNullOrEmpty(text))
+        if (!_available || _backend == IntPtr.Zero || string.IsNullOrEmpty(text))
         {
             return false;
         }
 
+        var ptr = IntPtr.Zero;
         try
         {
-            return Tolk_Output(text, interrupt);
+            var bytes = Encoding.UTF8.GetBytes(text);
+            ptr = Marshal.AllocHGlobal(bytes.Length + 1);
+            Marshal.Copy(bytes, 0, ptr, bytes.Length);
+            Marshal.WriteByte(ptr, bytes.Length, 0);
+            var rc = prism_backend_speak(_backend, ptr, interrupt);
+            if (rc != 0)
+            {
+                _available = false;
+                return false;
+            }
+            return true;
         }
         catch (Exception)
         {
             _available = false;
             return false;
         }
+        finally
+        {
+            if (ptr != IntPtr.Zero)
+            {
+                Marshal.FreeHGlobal(ptr);
+            }
+        }
     }
 
     public static void Shutdown()
     {
-        if (!_available)
-        {
-            return;
-        }
-
         try
         {
-            Tolk_Unload();
+            if (_backend != IntPtr.Zero)
+            {
+                prism_backend_free(_backend);
+                _backend = IntPtr.Zero;
+            }
+            if (_ctx != IntPtr.Zero)
+            {
+                prism_shutdown(_ctx);
+                _ctx = IntPtr.Zero;
+            }
         }
         catch (Exception)
         {
@@ -269,22 +323,25 @@ internal static class TolkBridge
     }
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-    private static extern void Tolk_Load();
+    private static extern PrismConfig prism_config_init();
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-    private static extern bool Tolk_IsLoaded();
+    private static extern IntPtr prism_init(ref PrismConfig cfg);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-    private static extern void Tolk_Unload();
+    private static extern void prism_shutdown(IntPtr ctx);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-    private static extern void Tolk_TrySAPI([MarshalAs(UnmanagedType.I1)] bool trySAPI);
+    private static extern IntPtr prism_registry_create_best(IntPtr ctx);
 
-    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Unicode)]
-    private static extern IntPtr Tolk_DetectScreenReader();
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    private static extern void prism_backend_free(IntPtr backend);
 
-    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Unicode)]
-    private static extern bool Tolk_Output(string str, [MarshalAs(UnmanagedType.I1)] bool interrupt);
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr prism_backend_name(IntPtr backend);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    private static extern int prism_backend_speak(IntPtr backend, IntPtr utf8Text, [MarshalAs(UnmanagedType.I1)] bool interrupt);
 }
 """.Replace("__ROOT__", rootNamespace);
     }

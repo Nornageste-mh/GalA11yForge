@@ -1,4 +1,4 @@
-#requires -Version 7.0
+﻿#requires -Version 7.0
 <#
 .SYNOPSIS
   RealGameValidation：在独立游戏副本上跑通 auto 流水线并采集可追溯证据。
@@ -291,29 +291,49 @@ if ($Launch -and $exePath) {
     $runtime.exitCode = if ($proc.HasExited) { $proc.ExitCode } else { $null }
     $runtime.windowTitle = $proc.MainWindowTitle
     $candidates = @()
-    if ($SpeechLog) { $candidates += $SpeechLog }
-    $candidates += (Join-Path $Game 'a11y_speech.log')
-    $candidates += (Join-Path $Game 'BepInEx\a11y_speech.log')
-    $candidates += (Join-Path $Game 'BepInEx\LogOutput.log')
-    foreach ($c in $candidates) {
-        if ($c -and (Test-Path -LiteralPath $c)) {
-            $dest = Join-Path $recordDir 'runtime\runtime.log'
-            New-Item -ItemType Directory -Path (Split-Path -Parent $dest) -Force | Out-Null
-            Copy-Item -LiteralPath $c -Destination $dest -Force
-            $runtime.runtimeLog = 'runtime/runtime.log'
-            $runtime.runtimeLogSource = $c
-            $runtime.runtimeLogLines = @(Get-Content -LiteralPath $c).Count
-            $runtime.runtimeLogTail = @(Get-Content -LiteralPath $c -Tail 12)
-            $evidence['runtimeLog'] = 'runtime/runtime.log'
-            break
+    if ($engineId -like 'kirikiri*') {
+        # D4（KiriKiri Z）：只采集本次脱敏结构化 JSONL 事件（run/epoch/seq/request），绝不复制旧日志尾部原文。
+        if ($SpeechLog) { $candidates += $SpeechLog }
+        $candidates += (Join-Path $Workspace "games\$Name\06-verify\kkz-events.jsonl")
+        foreach ($c in $candidates) {
+            if ($c -and (Test-Path -LiteralPath $c)) {
+                $dest = Join-Path $recordDir 'runtime\kkz-events.jsonl'
+                New-Item -ItemType Directory -Path (Split-Path -Parent $dest) -Force | Out-Null
+                Copy-Item -LiteralPath $c -Destination $dest -Force
+                $runtime.runtimeLog = 'runtime/kkz-events.jsonl'
+                $runtime.runtimeLogSource = $c
+                $runtime.runtimeLogLines = @(Get-Content -LiteralPath $c).Count
+                $runtime.runtimeLogTail = @()
+                $runtime.desensitizedOnly = $true
+                $evidence['runtimeLog'] = 'runtime/kkz-events.jsonl'
+                break
+            }
+        }
+    } else {
+        if ($SpeechLog) { $candidates += $SpeechLog }
+        $candidates += (Join-Path $Game 'a11y_speech.log')
+        $candidates += (Join-Path $Game 'BepInEx\a11y_speech.log')
+        $candidates += (Join-Path $Game 'BepInEx\LogOutput.log')
+        foreach ($c in $candidates) {
+            if ($c -and (Test-Path -LiteralPath $c)) {
+                $dest = Join-Path $recordDir 'runtime\runtime.log'
+                New-Item -ItemType Directory -Path (Split-Path -Parent $dest) -Force | Out-Null
+                Copy-Item -LiteralPath $c -Destination $dest -Force
+                $runtime.runtimeLog = 'runtime/runtime.log'
+                $runtime.runtimeLogSource = $c
+                $runtime.runtimeLogLines = @(Get-Content -LiteralPath $c).Count
+                $runtime.runtimeLogTail = @(Get-Content -LiteralPath $c -Tail 12)
+                $evidence['runtimeLog'] = 'runtime/runtime.log'
+                break
+            }
         }
     }
     # 部分 Ren'Py 构建是启动器：Start-Process 的主进程会退出、真正游戏进程仍在。
     # 结束游戏目录下的所有进程，避免把游戏留在运行状态。
     Stop-GameProcesses
     $verifyArgs = @('verify', '--game', $Game, '--workspace', $Workspace, '--json')
-    if ($engineId -like 'renpy*' -and $runtime.runtimeLog) {
-        $verifyArgs = @('verify', '--game', $Game, '--workspace', $Workspace, '--speech-log', (Join-Path $recordDir 'runtime\runtime.log'), '--json')
+    if (($engineId -like 'renpy*' -or $engineId -like 'kirikiri*') -and $runtime.runtimeLog) {
+        $verifyArgs = @('verify', '--game', $Game, '--workspace', $Workspace, '--speech-log', (Join-Path $recordDir $runtime.runtimeLog), '--json')
     }
     $vr = Invoke-Forge $verifyArgs (Join-Path $recordDir 'runtime\verify-runtime.stdout.json')
     Save-Text $vr.Stderr (Join-Path $recordDir 'runtime\verify-runtime.stderr.log')

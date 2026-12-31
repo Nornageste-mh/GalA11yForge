@@ -288,6 +288,7 @@ public static class StrategySelector
             InjectionKind.BepInEx5 or InjectionKind.BepInEx6 => 15,
             InjectionKind.RenpyOverlay => 20,
             InjectionKind.JsPlugin or InjectionKind.HtmlInjection => 10,
+            InjectionKind.StandalonePlugin => 5,
             InjectionKind.NativeProxy => -10,
             _ => 0,
         };
@@ -308,6 +309,19 @@ public static class StrategySelector
         {
             candidate.Risks.Add("没有文本捕获证据：安装后可能完全读不到正文。");
             candidate.BlockingTodos.Add(CapabilityAnalyzerTodo(capability));
+        }
+
+        if (capability.Injection == InjectionKind.StandalonePlugin
+            && adapter.Evidence != EngineEvidenceLevel.RealGameVerified)
+        {
+            candidate.Risks.Add("独立插件路线（KiriKiri Z）尚未完成授权真实副本验收，禁止仅凭引擎命中自动写入。");
+            candidate.BlockingTodos.Add(AutoTodo.Create(
+                "S-KKZ-01",
+                "独立插件路线需要人工确认样本资格与真机验证",
+                "仅识别为 KiriKiri Z、仅有合成样本或参考宿主时，无论评分多高都不得自动写入游戏目录；请先确认隔离副本授权、独立插件加载与前台正文来源。",
+                AutoTodoCategory.Strategy,
+                blocking: true,
+                suggestedAction: "先使用 --dry-run 预览计划；在隔离副本获得授权后再显式确认安装。"));
         }
 
         if (capability.Loader == LoaderCompatibility.Unsupported)
@@ -377,6 +391,12 @@ public static class StrategySelector
         }
 
         if (!capability.CanGenerate || !capability.CanDeploy)
+        {
+            return AutoStrategyRoute.HumanRequired;
+        }
+
+        if (capability.Injection == InjectionKind.StandalonePlugin
+            && capability.Evidence != EngineEvidenceLevel.RealGameVerified)
         {
             return AutoStrategyRoute.HumanRequired;
         }
