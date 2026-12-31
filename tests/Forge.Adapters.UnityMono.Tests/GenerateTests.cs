@@ -3,6 +3,7 @@ using GalA11yForge.Core.Abstractions;
 using GalA11yForge.Core.Models;
 using GalA11yForge.Core.Results;
 using GalA11yForge.Generators;
+using GalA11yForge.TestFixtures;
 
 namespace GalA11yForge.Adapters.UnityMono.Tests;
 
@@ -127,8 +128,7 @@ public sealed class GenerateTests
         var planResult = await new UnityMonoPlanner().PlanAsync(bed.Context(), analysis);
         Assert.True(planResult.Ok, planResult.Error?.ToString());
 
-        var framework = FindFrameworkDirectory();
-        Assert.NotNull(framework);
+        var framework = SyntheticFramework.Create(bed.Root);
         var generator = new UnityMonoGenerator(
             null,
             new GeneratorOptions { FrameworkDirectory = framework });
@@ -153,21 +153,6 @@ public sealed class GenerateTests
         var result = await new UnityMonoAnalyzer().AnalyzeAsync(bed.Context(), TestBed.UnityMonoDetection());
         Assert.True(result.Ok, result.Error?.ToString());
         return result.Value!;
-    }
-
-    private static string? FindFrameworkDirectory()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        for (var depth = 0; depth < 10 && directory is not null; depth++, directory = directory.Parent)
-        {
-            var candidate = Path.Combine(directory.FullName, "Framework");
-            if (File.Exists(Path.Combine(candidate, "platform", "Speech.cs")))
-            {
-                return candidate;
-            }
-        }
-
-        return null;
     }
 
     private static PatchPlan SimplePlan(TestBed bed) => SimplePlan(bed.GameDirectory);

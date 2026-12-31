@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 using GalA11yForge.Core.Results;
 
@@ -149,29 +151,42 @@ public static partial class PathSafety
 
     public static string SanitizeSlug(string name)
     {
-        var builder = new System.Text.StringBuilder();
-        foreach (var ch in (name ?? string.Empty).ToLowerInvariant())
-        {
-            builder.Append(char.IsAsciiLetterOrDigit(ch) || ch is '.' or '_' or '-' ? ch : '-');
-        }
-
-        var slug = builder.ToString().Trim('-', '.');
-        while (slug.Contains("..", StringComparison.Ordinal))
-        {
-            slug = slug.Replace("..", ".", StringComparison.Ordinal);
-        }
-
-        if (slug.Length > 64)
-        {
-            slug = slug[..64].TrimEnd('-', '.');
-        }
-
-        return string.IsNullOrEmpty(slug) ? "game" : slug;
+        var slug = NormalizeSlug(name ?? string.Empty, fromDirectory: false);
+        return slug.Length == 0 ? "game" : slug;
     }
 
+    /// <summary>流水线、部署与只读扫描必须用同一套游戏目录到工作区标识的映射。</summary>
     public static string SlugFromGameDirectory(string gameDirectory)
     {
-        var trimmed = Path.TrimEndingDirectorySeparator(Path.GetFullPath(gameDirectory));
-        return SanitizeSlug(Path.GetFileName(trimmed));
+        var fullPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(gameDirectory));
+        var name = Path.GetFileName(fullPath);
+        if (string.IsNullOrWhiteSpace(name)) return "game";
+
+        var slug = NormalizeSlug(name, fromDirectory: true);
+        if (slug.Length > 0) return slug;
+
+        // 纯非 ASCII 目录用完整路径哈希区分，沿用 CLI 已有的工作区标识。
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fullPath)));
+        return "game-" + hash[..8].ToLowerInvariant();
+    }
+
+    private static string NormalizeSlug(string name, bool fromDirectory)
+    {
+        var builder = new StringBuilder(name.Length);
+        foreach (var ch in name.ToLowerInvariant())
+        {
+            var safe = char.IsAsciiLetterOrDigit(ch) || ch is '.' or '_' or '-' ? ch : '-';
+            if ((safe == '.' || (fromDirectory && safe == '-')) && builder.Length > 0 && builder[^1] == safe)
+            {
+                continue;
+            }
+
+            builder.Append(safe);
+        }
+
+        // 保留显式 slug 中的下划线和连续连字符；目录派生的 slug 还须裁剪首尾下划线。
+        char[] trim = fromDirectory ? ['-', '.', '_'] : ['-', '.'];
+        var slug = builder.ToString().Trim(trim);
+        return slug.Length > 64 ? slug[..64].TrimEnd(trim) : slug;
     }
 }

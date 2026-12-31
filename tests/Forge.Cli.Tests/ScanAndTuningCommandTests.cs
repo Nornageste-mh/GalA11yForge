@@ -1,5 +1,7 @@
 using System.Text.Json;
+using GalA11yForge.Adapters;
 using GalA11yForge.Cli;
+using GalA11yForge.Core.Auto;
 using GalA11yForge.Core.Tuning;
 
 namespace GalA11yForge.Cli.Tests;
@@ -46,6 +48,17 @@ public sealed class ScanAndTuningCommandTests
     }
 
     [Fact]
+    public void AdapterEvidence_DoesNotClaimIl2CppRealGameValidation()
+    {
+        var fact = BuiltInAdapters.Find("unity_il2cpp")!.ToFact()!;
+        Assert.Equal(EngineEvidenceLevel.SyntheticOnly, fact.Evidence);
+        Assert.True(fact.RequiresIl2CppInterop);
+        Assert.True(fact.HasBuilder && fact.HasGenerator && fact.HasDeployer);
+        Assert.Contains(fact.KnownLimitations, s => s.Contains("真机"));
+        Assert.Equal(EngineEvidenceLevel.RealGamePartial, BuiltInAdapters.Find("unity_mono")!.Evidence);
+    }
+
+    [Fact]
     public async Task Scan_NoSteam_ClassifiesReadyExternalAndUnknownGames()
     {
         var root = CreateTempDir("scanroot");
@@ -71,8 +84,15 @@ public sealed class ScanAndTuningCommandTests
             Assert.Equal(ExitCodes.Success, exit);
             using var doc = JsonDocument.Parse(stdout.ToString().Trim());
             Assert.True(doc.RootElement.GetProperty("ok").GetBoolean());
-            var games = doc.RootElement.GetProperty("data").GetProperty("games");
+            var data = doc.RootElement.GetProperty("data");
+            Assert.Equal(ws, data.GetProperty("workspace").GetString());
+            Assert.Equal(root, Assert.Single(data.GetProperty("rootsScanned").EnumerateArray()).GetString());
+            Assert.Equal(3, data.GetProperty("total").GetInt32());
+            Assert.Equal(1, data.GetProperty("counts").GetProperty("patched_external").GetInt32());
+            var games = data.GetProperty("games");
             Assert.Equal(3, games.GetArrayLength());
+            Assert.Equal("CleanRenpy", games[0].GetProperty("name").GetString());
+            Assert.Equal("not_applicable", games[0].GetProperty("loaderVerdict").GetString());
 
             var byName = games.EnumerateArray().ToDictionary(
                 el => el.GetProperty("name").GetString()!,

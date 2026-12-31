@@ -44,7 +44,7 @@ public enum EngineEvidenceLevel
     RealGameVerified = 3,
 }
 
-/// <summary>内置适配器的事实描述（由 CLI 从 BuiltInAdapters 投影，避免 Core 依赖适配器程序集）。</summary>
+/// <summary>内置适配器的事实描述（由内置适配器注册表投影，避免 Core 依赖适配器程序集）。</summary>
 public sealed class AdapterFact
 {
     public string EngineId { get; set; } = string.Empty;
@@ -405,10 +405,13 @@ public static class CapabilityAnalyzer
         {
             profile.Todos.Add(AutoTodo.Create(
                 "C-19",
-                "该引擎路线未在真实游戏上完成端到端验证",
-                profile.Evidence == EngineEvidenceLevel.SyntheticOnly
-                    ? "当前只有合成夹具证据；自动流程能跑通不等于真实游戏能读，必须人工验收。"
-                    : "证据等级未知：必须人工验收。",
+                "该引擎路线仍需人工验收",
+                profile.Evidence switch
+                {
+                    EngineEvidenceLevel.SyntheticOnly => "当前只有合成夹具证据；自动流程能跑通不等于真实游戏能读，必须人工验收。",
+                    EngineEvidenceLevel.RealGamePartial => "真实样本仅覆盖部分场景，仍需在目标游戏中验收朗读与键盘操作。",
+                    _ => "证据等级未知：必须人工验收。",
+                },
                 AutoTodoCategory.Verification,
                 blocking: false));
         }
@@ -464,7 +467,8 @@ public static class CapabilityAnalyzer
         "unity_mono" => RuntimeKind.Mono,
         "unity_il2cpp" => RuntimeKind.Il2Cpp,
         "renpy" => RuntimeKind.RenpyPython,
-        "rpgmaker_mv" or "rpgmaker_mz" or "rpgmaker_mv_mz" or "tyranoscript" => RuntimeKind.JavaScriptNwjs,
+        "rpgmaker_mv" or "rpgmaker_mz" or "rpgmaker_mv_mz" or "tyranoscript"
+            or "gamecreator" or "webgal" => RuntimeKind.JavaScriptNwjs,
         "unknown" => RuntimeKind.Unknown,
         _ => RuntimeKind.Native,
     };
@@ -475,7 +479,7 @@ public static class CapabilityAnalyzer
         "unity_il2cpp" => InjectionKind.BepInEx6,
         "renpy" => InjectionKind.RenpyOverlay,
         "rpgmaker_mv" or "rpgmaker_mz" or "rpgmaker_mv_mz" => InjectionKind.JsPlugin,
-        "tyranoscript" => InjectionKind.HtmlInjection,
+        "tyranoscript" or "gamecreator" or "webgal" => InjectionKind.HtmlInjection,
         "unknown" => InjectionKind.None,
         _ => InjectionKind.NativeProxy,
     };

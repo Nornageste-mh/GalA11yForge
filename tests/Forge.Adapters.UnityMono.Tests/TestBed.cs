@@ -125,7 +125,7 @@ internal sealed class ThrowingGenerator : ICodeGenerator
 /// <summary>真实游戏路径；不存在时测试应 Skip（xunit 2.x 由 Attribute 设置 Skip）。</summary>
 internal static class RealGamePaths
 {
-    public const string GameDirectory = @"D:\Steam\steamapps\common\Build";
+    public static readonly string GameDirectory = Environment.GetEnvironmentVariable("FORGE_TEST_BUILD") ?? string.Empty;
 
     public static string AssemblyPath =>
         Path.Combine(GameDirectory, "5omeday_Data", "Managed", "Assembly-CSharp.dll");
@@ -139,7 +139,7 @@ internal sealed class RealGameFactAttribute : FactAttribute
     {
         if (!RealGamePaths.Exists)
         {
-            Skip = "未实测：真实游戏不存在（" + RealGamePaths.GameDirectory + "）";
+            Skip = "未实测：请用 FORGE_TEST_BUILD 指定五天一夜游戏副本。";
         }
     }
 }

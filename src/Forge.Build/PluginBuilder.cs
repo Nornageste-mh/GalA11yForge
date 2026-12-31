@@ -151,7 +151,7 @@ public sealed class PluginBuilder : IBuilder
                 new Dictionary<string, string>
                 {
                     ["dotnet"] = _options.DotnetPath ?? "<auto>",
-                    ["checked"] = @"GALA11Y_DOTNET, DOTNET_HOST_PATH, D:\dotnet\dotnet.exe, PATH",
+                    ["checked"] = @"GALA11Y_DOTNET, DOTNET_HOST_PATH, PATH",
                 }));
         }
 
@@ -435,7 +435,7 @@ public sealed class PluginBuilder : IBuilder
         }
     }
 
-    /// <summary>依次尝试显式值、GALA11Y_DOTNET、DOTNET_HOST_PATH、D:\dotnet\dotnet.exe、PATH。</summary>
+    /// <summary>依次尝试显式值、GALA11Y_DOTNET、DOTNET_HOST_PATH、PATH。</summary>
     public static string? ResolveDotnet(string? configured)
     {
         foreach (var candidate in new[]
@@ -443,7 +443,6 @@ public sealed class PluginBuilder : IBuilder
                      configured,
                      Environment.GetEnvironmentVariable("GALA11Y_DOTNET"),
                      Environment.GetEnvironmentVariable("DOTNET_HOST_PATH"),
-                     @"D:\dotnet\dotnet.exe",
                  })
         {
             if (string.IsNullOrWhiteSpace(candidate))

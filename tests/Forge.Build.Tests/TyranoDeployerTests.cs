@@ -77,6 +77,8 @@ public sealed class TyranoDeployerTests
         var result = TyranoDeployer.Deploy(context, plugin);
 
         Assert.True(result.Ok, result.Error?.ToString());
+        Assert.True(new GameInstallProbe().CheckInstall(area.GameDirectory, "tyranoscript", null, "game")
+            is { Complete: true, FileCount: 2 });
         var content = area.GameText("index.html");
         Assert.Contains(TyranoDeployer.InjectedLine, content, StringComparison.Ordinal);
         Assert.True(

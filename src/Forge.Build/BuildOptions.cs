@@ -3,7 +3,7 @@ namespace GalA11yForge.Build;
 /// <summary>构建选项。所有路径都会被校验：构建产物与日志只能落在工作区内。</summary>
 public sealed class BuildOptions
 {
-    /// <summary>dotnet 可执行文件。为空时依次尝试 GALA11Y_DOTNET、DOTNET_HOST_PATH、D:\dotnet\dotnet.exe、PATH。</summary>
+    /// <summary>dotnet 可执行文件。为空时依次尝试 GALA11Y_DOTNET、DOTNET_HOST_PATH、PATH。</summary>
     public string? DotnetPath { get; set; }
 
     public string Configuration { get; set; } = "Release";

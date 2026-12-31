@@ -1,4 +1,5 @@
 using System.Text;
+using GalA11yForge.Core.Results;
 using GalA11yForge.Core.Serialization;
 
 namespace GalA11yForge.Core.Auto;
@@ -275,6 +276,11 @@ public static class AutoReportWriter
     private static string AutomationConclusion(AutoRunState state)
     {
         var failed = state.Stages.FirstOrDefault(s => s.Status == AutoStageStatus.Failed);
+        if (failed?.Error?.Code == ForgeErrorCodes.EngineUnsupported)
+        {
+            return $"「{failed.Stage.DisplayName()}」不支持自动处理（{failed.Error.Code}），需要人工处理。请查看下方人工待办。";
+        }
+
         if (failed is not null)
         {
             return $"失败于「{failed.Stage.DisplayName()}」" + (failed.Error is null ? "。" : $"（{failed.Error.Code}）。");

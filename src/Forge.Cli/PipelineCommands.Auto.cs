@@ -461,7 +461,7 @@ internal static partial class PipelineCommands
                 var detection = _resolved.Detection;
                 WriteStage(_resolved, PipelineStage.Detect, "detect.json", detection, _options.DryRun);
                 var path = Path.Combine(_resolved.Workspace.StageDirectory(_resolved.Slug, PipelineStage.Detect), "detect.json");
-                var hasAdapter = HasUsableAdapter(_resolved.Adapter);
+                var hasAdapter = _resolved.Adapter.IsUsable;
                 var summary = detection.Family == "unknown"
                     ? $"未识别出已知引擎（置信度 {detection.Confidence:P0}）；后续只能走人工路径。"
                     : $"识别为 {detection.Family} {detection.Version ?? "（版本未识别）"}（{DescribeBitness(detection.Bitness)}，置信度 {detection.Confidence:P0}）";
@@ -526,16 +526,9 @@ internal static partial class PipelineCommands
             {
                 Analysis ??= TryReadStage<AnalysisReport>(_resolved, PipelineStage.Analyze, "analysis.json")
                     ?? BuildAdapterlessAnalysis(_resolved);
-                var adapterFact = ToAdapterFact(_resolved.Adapter);
+                var adapterFact = _resolved.Adapter.ToFact();
                 var voice = ProbeVoiceBackends();
-                var loaderProbe = LoaderCompatProbe.Probe(_resolved.GameDirectory);
-                var loader = loaderProbe.Verdict switch
-                {
-                    LoaderCompatProbe.VerdictSupported => LoaderCompatibility.Supported,
-                    LoaderCompatProbe.VerdictDegraded => LoaderCompatibility.Degraded,
-                    LoaderCompatProbe.VerdictUnsupported => LoaderCompatibility.Unsupported,
-                    _ => LoaderCompatibility.Unknown,
-                };
+                var loader = LoaderCompatProbe.Probe(_resolved.GameDirectory).Compatibility;
                 var ghidra = ProbeGhidraLocation();
                 var profile = CapabilityAnalyzer.Analyze(new CapabilityInput
                 {
@@ -582,7 +575,7 @@ internal static partial class PipelineCommands
                 var selection = StrategySelector.Select(new StrategySelectionInput
                 {
                     Capability = Capability,
-                    Adapter = ToAdapterFact(_resolved.Adapter),
+                    Adapter = _resolved.Adapter.ToFact(),
                     GhidraAvailable = ghidra.Available,
                     HasRootExecutable = FindGameExecutable(_resolved.GameDirectory) is not null,
                 });
@@ -863,8 +856,11 @@ internal static partial class PipelineCommands
                         $"[恢复] 已用事务日志恢复上次未完成安装（{recovered.Value.Count} 个事务）。").ConfigureAwait(false);
                 }
 
-                var manifestPath = InstallManifestStore.DefaultPath(_resolved.Workspace, _resolved.Slug);
-                AlreadyInstalled = ComputeAlreadyInstalled(manifestPath);
+                // 与 scan 共用路径、账本、文件哈希校验，半装不能被误判为已装。
+                var manifestPath = CurrentManifestPath();
+                AlreadyInstalled = new GameInstallProbe().CheckInstall(
+                    _resolved.GameDirectory, _resolved.Detection.Family, _resolved.Workspace, _resolved.Slug)
+                    is { Complete: true };
 
                 var loader = LoaderCompatProbe.Probe(_resolved.GameDirectory);
                 if (loader.Verdict == LoaderCompatProbe.VerdictUnsupported)
@@ -989,116 +985,6 @@ internal static partial class PipelineCommands
                 return result;
             });
 
-        /// <summary>
-        /// 严格判断“补丁是否完整安装”：账本存在、未回滚、每个文件在位且哈希一致。
-        /// 不能用“任一文件存在”判已装——半装/旧版本会被跳过安装，随后验证失败得很隐蔽。
-        /// </summary>
-        private bool ComputeAlreadyInstalled(string workspaceManifestPath)
-        {
-            try
-            {
-                if (IsRpgMaker(_resolved))
-                {
-                    var manifest = TryLoadRpgMakerManifest(RpgMakerDeployer.DefaultManifestPath(_resolved.GameDirectory));
-                    if (manifest is null || manifest.RolledBack || manifest.Files.Count == 0)
-                    {
-                        return false;
-                    }
-
-                    foreach (var file in manifest.Files)
-                    {
-                        if (!FileMatches(ResolveGamePath(_resolved.GameDirectory, file.RelativePath), file.Sha256After))
-                        {
-                            return false;
-                        }
-                    }
-
-                    return true;
-                }
-
-                if (IsTyrano(_resolved))
-                {
-                    var manifest = TryLoadTyranoManifest(TyranoDeployer.DefaultManifestPath(_resolved.GameDirectory));
-                    if (manifest is null || manifest.RolledBack)
-                    {
-                        return false;
-                    }
-
-                    if (!FileMatches(
-                            ResolveGamePath(_resolved.GameDirectory, TyranoDeployer.IndexHtmlRelativePath),
-                            manifest.IndexHtmlShaAfter))
-                    {
-                        return false;
-                    }
-
-                    foreach (var file in manifest.NewFiles)
-                    {
-                        if (!FileMatches(ResolveGamePath(_resolved.GameDirectory, file.RelativePath), file.Sha256))
-                        {
-                            return false;
-                        }
-                    }
-
-                    return manifest.NewFiles.Count > 0;
-                }
-
-                if (IsHtmlScriptEngine(_resolved))
-                {
-                    var mPath = HtmlScriptDeployer.GetManifestPath(_resolved.GameDirectory);
-                    if (!File.Exists(mPath))
-                    {
-                        return false;
-                    }
-
-                    var m = ForgeJson.Deserialize<HtmlScriptManifest>(File.ReadAllText(mPath));
-                    if (m is null || m.RolledBack)
-                    {
-                        return false;
-                    }
-
-                    return FileMatches(ResolveGamePath(_resolved.GameDirectory, m.IndexHtmlRelativePath), m.IndexHtmlShaAfter)
-                        && FileMatches(ResolveGamePath(_resolved.GameDirectory, m.PluginRelativePath), m.PluginSha256);
-                }
-
-                var loaded = InstallManifestStore.Load(_resolved.Workspace, workspaceManifestPath);
-                if (!loaded.Ok || loaded.Value is null)
-                {
-                    return false;
-                }
-
-                var installManifest = loaded.Value;
-                if (installManifest.RolledBack || installManifest.DryRun || installManifest.Files.Count == 0)
-                {
-                    return false;
-                }
-
-                foreach (var file in installManifest.Files)
-                {
-                    var target = ResolveGamePath(_resolved.GameDirectory, file.RelativePath);
-                    if (file.Action == DeployFileAction.Remove)
-                    {
-                        if (File.Exists(target) || Directory.Exists(target))
-                        {
-                            return false;
-                        }
-
-                        continue;
-                    }
-
-                    if (!FileMatches(target, file.Sha256After))
-                    {
-                        return false;
-                    }
-                }
-
-                return true;
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                return false;
-            }
-        }
-
         private bool TryProbeWorkspaceWritable()
         {
             try
@@ -1118,11 +1004,6 @@ internal static partial class PipelineCommands
                 return false;
             }
         }
-
-        private static bool FileMatches(string path, string? sha256)
-            => !string.IsNullOrWhiteSpace(sha256)
-               && File.Exists(path)
-               && string.Equals(FileHashes.Sha256File(path), sha256, StringComparison.OrdinalIgnoreCase);
 
         private Task<AutoStageResult> BackupAsync(AutoStageContext context, CancellationToken cancellationToken)
             => GuardAsync(async () =>
@@ -1196,7 +1077,7 @@ internal static partial class PipelineCommands
                             "检查 .gala11y 账本与 plugins.js 后重试。"));
                     }
 
-                    var manifestPath = RpgMakerManifestPath();
+                    var manifestPath = CurrentManifestPath();
                     var manifest = TryLoadRpgMakerManifest(manifestPath);
                     _state.InstallTransactionId = manifest is null ? null : Path.GetFileName(manifestPath);
                     return AutoStageResult.Succeeded("RPG Maker JS 插件已安装（账本在游戏目录 .gala11y）。", new[] { manifestPath });
@@ -1531,13 +1412,7 @@ internal static partial class PipelineCommands
         public async Task<AutoStageResult> RollbackAsync(AutoStageContext context, CancellationToken cancellationToken)
         {
             // 每个部署器的账本位置不同：Unity/Ren'Py 在工作区，RPG Maker/Tyrano 在游戏目录 .gala11y/。
-            var manifestPath = IsRpgMaker(_resolved)
-                ? RpgMakerDeployer.DefaultManifestPath(_resolved.GameDirectory)
-                : IsTyrano(_resolved)
-                    ? TyranoDeployer.DefaultManifestPath(_resolved.GameDirectory)
-                    : IsHtmlScriptEngine(_resolved)
-                        ? HtmlScriptDeployer.GetManifestPath(_resolved.GameDirectory)
-                        : InstallManifestStore.DefaultPath(_resolved.Workspace, _resolved.Slug);
+            var manifestPath = CurrentManifestPath();
             if (!File.Exists(manifestPath))
             {
                 return AutoStageResult.Failed(ForgeError.Create(
@@ -1720,16 +1595,14 @@ internal static partial class PipelineCommands
         private DependencyProbeResult ProbeDotnet()
         {
             var explicitPath = _options.OptionOverrides.TryGetValue("dotnet.path", out var value) ? value : null;
-            var path = !string.IsNullOrWhiteSpace(explicitPath) && File.Exists(explicitPath)
-                ? explicitPath
-                : FindOnPath("dotnet") ?? (File.Exists(@"D:\dotnet\dotnet.exe") ? @"D:\dotnet\dotnet.exe" : null);
+            var path = PluginBuilder.ResolveDotnet(explicitPath);
             return new DependencyProbeResult
             {
                 Id = "dotnet",
                 Present = path is not null,
                 Path = path,
-                Source = path is null ? null : "PATH/显式路径",
-                Detail = path is null ? "PATH 里没有 dotnet。" : "dotnet SDK。",
+                Source = path is null ? null : "显式路径/环境变量/PATH",
+                Detail = path is null ? "未找到 dotnet。" : "已找到 dotnet 可执行文件。",
             };
         }
 
@@ -1890,8 +1763,8 @@ internal static partial class PipelineCommands
             }
         }
 
-        private string RpgMakerManifestPath()
-            => Path.Combine(_resolved.GameDirectory, ".gala11y", "install-manifest.json");
+        private string CurrentManifestPath() => GameInstallProbe.ManifestPath(
+            _resolved.GameDirectory, _resolved.Detection.Family, _resolved.Workspace, _resolved.Slug);
 
         /// <summary>
         /// 当前引擎“仍生效”的账本路径（不存在或已回滚则 null）。
@@ -1900,13 +1773,7 @@ internal static partial class PipelineCommands
         /// </summary>
         private string? ExistingManifestPath()
         {
-            var path = IsRpgMaker(_resolved)
-                ? RpgMakerDeployer.DefaultManifestPath(_resolved.GameDirectory)
-                : IsTyrano(_resolved)
-                    ? TyranoDeployer.DefaultManifestPath(_resolved.GameDirectory)
-                    : IsHtmlScriptEngine(_resolved)
-                        ? HtmlScriptDeployer.GetManifestPath(_resolved.GameDirectory)
-                        : InstallManifestStore.DefaultPath(_resolved.Workspace, _resolved.Slug);
+            var path = CurrentManifestPath();
             if (!File.Exists(path))
             {
                 return null;
@@ -1941,7 +1808,7 @@ internal static partial class PipelineCommands
                     return null;
                 }
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ForgePathException)
             {
                 // 账本损坏时仍交给 PF-08 让人处理，不要静默当成“未安装”。
             }
@@ -2055,39 +1922,6 @@ internal static partial class PipelineCommands
     }
 
     // ---------- 通用小工具 ----------
-
-    private static bool HasUsableAdapter(BuiltInAdapter adapter)
-        => adapter.Analyzer is not null
-            || adapter.Planner is not null
-            || adapter.Generator is not null
-            || adapter.Deployer is not null
-            || adapter.DeployerFactory is not null;
-
-    private static AdapterFact? ToAdapterFact(BuiltInAdapter adapter)
-    {
-        if (!HasUsableAdapter(adapter))
-        {
-            return null;
-        }
-
-        return new AdapterFact
-        {
-            EngineId = adapter.EngineId,
-            Name = adapter.Name,
-            Version = adapter.Version,
-            HasAnalyzer = adapter.Analyzer is not null,
-            HasPlanner = adapter.Planner is not null,
-            HasGenerator = adapter.Generator is not null,
-            HasBuilder = adapter.Builder is not null || adapter.BuilderFactory is not null,
-            HasDeployer = adapter.Deployer is not null || adapter.DeployerFactory is not null,
-            HasVerifier = adapter.Verifier is not null,
-            RequiresIl2CppInterop = adapter.RequiresIl2CppInterop,
-            RequiresFramework = adapter.RequiresFramework,
-            SkipsBuild = adapter.SkipsBuild,
-            Evidence = adapter.Evidence,
-            KnownLimitations = new List<string>(adapter.KnownLimitations),
-        };
-    }
 
     private static BuildResult CreateRenpySkippedBuild(GenerationResult generation) => new()
     {
@@ -2207,35 +2041,6 @@ internal static partial class PipelineCommands
                 }
             }
             catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
-            {
-            }
-        }
-
-        return null;
-    }
-
-    private static string? FindOnPath(string fileName)
-    {
-        var path = Environment.GetEnvironmentVariable("PATH");
-        if (string.IsNullOrWhiteSpace(path))
-        {
-            return null;
-        }
-
-        foreach (var directory in path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
-        {
-            try
-            {
-                foreach (var extension in new[] { ".exe", string.Empty })
-                {
-                    var candidate = Path.Combine(directory.Trim(), fileName + extension);
-                    if (File.Exists(candidate))
-                    {
-                        return Path.GetFullPath(candidate);
-                    }
-                }
-            }
-            catch (Exception ex) when (ex is ArgumentException or NotSupportedException)
             {
             }
         }

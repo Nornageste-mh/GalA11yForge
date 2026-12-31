@@ -1,14 +1,15 @@
 # Gal 无障碍辅助 Demo 快速生成工具（GalA11y Demo） 发布打包脚本
 #
 # 用法：
-#   pwsh -File tools\release.ps1 -Version 0.2.87.0
-#   pwsh -File tools\release.ps1 -Version 0.2.87.0 -SkipTests        # 已知测试全绿时可跳过
-#   pwsh -File tools\release.ps1 -Version 0.2.86.0 -OutRoot C:\tmp\dryrun -AllowOverwrite   # 干跑，不碰 releases/
+#   pwsh -File tools\release.ps1 -Version 0.2.92.0
+#   pwsh -File tools\release.ps1 -Version 0.2.92.0 -SkipTests        # 已知测试全绿时可跳过
+#   pwsh -File tools\release.ps1 -Version 0.2.92.0 -OutRoot .\tmp\package  # 在新目录生成整包
 #
 # 产物（releases/v<短版本>/）：
 #   app/forge.exe                     CLI（自包含、单文件，PE 版本 = -Version）
 #   app/Fingerprints/engine-fingerprints.json
-#   app/bepinex*/                     BepInEx 官方离线包 + LGPL 许可证/声明（本机有才打）
+#   app/bepinex*/                     BepInEx 官方离线包 + 对应许可证/声明（本机有才打）
+#   tools/tools-manifest.json          随包的工具清单
 #   gui/Forge.Gui.exe                 WinForms 读屏界面（自包含、单文件，PE 版本 = -Version）
 #   Framework/                        语音桥源码（随包；干净机 generate 不再报 E_DEPENDENCY_MISSING）
 #   GalA11yForge-v<短版本>-win-x64.zip  整包（app/ + gui/ + Framework/ + 校验和，目录结构完整）
@@ -17,12 +18,12 @@
 # 关键约束（T12 / 0.2.87 F6）：
 #   1. Framework 是 Unity Mono generate 的硬依赖；找不到源就硬失败，不静默跳过。
 #      来源顺序：-FrameworkDir → 环境变量 GALA11Y_FRAMEWORK_DIR → <仓库上级>\Framework
-#                → <仓库根>\Framework → D:\DSHWorkBase\Framework（只读复制，绝不写 D 盘）。
+#                → <仓库根>\Framework（只读复制）。
 #   2. 版本号参数化：构建时传 Version/FileVersion/AssemblyVersion/InformationalVersion，
 #      发版前断言 forge.exe/Forge.Gui.exe 的 FileVersion 与 ProductVersion 均等于期望版本。
 #   3. 整包 zip 是给用户的正式分发物：GitHub Release 的资产是扁平文件名，会丢掉
 #      app\ gui\ Framework\ 目录结构；上传时以 zip 为主，散文件仅作单独下载备选。
-#   4. PII 不入库：脚本与 tools/mail 不再内置个人邮箱/手机号；通知地址用 -NotifyTo 传入。
+#   4. PII 不入库：脚本不内置个人邮箱/手机号；通知地址用 -NotifyTo 传入。
 #   5. 发布后自检：把 zip 解包到临时目录，校验目录结构、Framework 文件、--version 输出、
 #      两份 SHA256 清单逐文件复算，全部通过才打印 PASS。
 #
@@ -49,10 +50,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
-$dotnet = 'D:\dotnet\dotnet.exe'
-if (-not (Test-Path $dotnet)) { $dotnet = 'dotnet' }
+$dotnet = if ($env:FORGE_DOTNET) { $env:FORGE_DOTNET } else { 'dotnet' }
 
-# 目标版本统一为四段（0.2.87 -> 0.2.87.0）；目录沿用历史三段命名（releases/v0.2.87）。
+# 目标版本统一为四段（0.2.92 -> 0.2.92.0）；目录沿用历史三段命名（releases/v0.2.92）。
 $version4 = if (($Version -split '\.').Count -eq 3) { "$Version.0" } else { $Version }
 $short = ($Version -split '\.')[0..2] -join '.'
 if ($OutRoot) {
@@ -71,15 +71,16 @@ function Write-Step([string]$number, [string]$text) {
 
 function Test-FrameworkCandidate([string]$path) {
     if (-not $path) { return $false }
-    return ((Test-Path (Join-Path $path 'platform\Speech.cs')) -and
-            (Test-Path (Join-Path $path 'contract\A11yHost.cs')))
+    return ((Test-Path -LiteralPath (Join-Path $path 'platform\Speech.cs') -PathType Leaf) -and
+            (Test-Path -LiteralPath (Join-Path $path 'contract\A11yHost.cs') -PathType Leaf) -and
+            (Test-Path -LiteralPath (Join-Path $path 'tools\l1-files.txt') -PathType Leaf))
 }
 
 function Resolve-FrameworkSource {
     # 1) 显式参数最优先；显式指定但不可用时立即失败，不静默回退（防止打错目录却误用别的 Framework）。
     if ($FrameworkDir) {
         if (Test-FrameworkCandidate $FrameworkDir) { return (Resolve-Path -LiteralPath $FrameworkDir).Path }
-        throw "显式指定的 -FrameworkDir 不可用（要求含 platform\Speech.cs 与 contract\A11yHost.cs）：$FrameworkDir"
+        throw "显式指定的 -FrameworkDir 不可用（要求含 platform\Speech.cs、contract\A11yHost.cs、tools\l1-files.txt）：$FrameworkDir"
     }
 
     # 2) 环境变量；不可用时警告后继续试后备来源（环境变量可能来自旧会话）。
@@ -90,11 +91,10 @@ function Resolve-FrameworkSource {
         Write-Warning "环境变量 GALA11Y_FRAMEWORK_DIR 指向的目录不可用：$($env:GALA11Y_FRAMEWORK_DIR)；继续尝试后备来源。"
     }
 
-    # 3) 仓库上级 Framework → 4) 仓库根 Framework → 5) D:\DSHWorkBase\Framework（只读复制，不写 D 盘）。
+    # 3) 仓库上级 Framework → 4) 仓库根 Framework（只读复制）。
     $candidates = @(
         (Join-Path (Split-Path $repo -Parent) 'Framework'),
-        (Join-Path $repo 'Framework'),
-        'D:\DSHWorkBase\Framework'
+        (Join-Path $repo 'Framework')
     )
     foreach ($candidate in $candidates) {
         if (Test-FrameworkCandidate $candidate) { return (Resolve-Path -LiteralPath $candidate).Path }
@@ -102,13 +102,13 @@ function Resolve-FrameworkSource {
 
     $tried = ($candidates | Where-Object { $_ } | ForEach-Object { "  - $_" }) -join [Environment]::NewLine
     throw @"
-找不到可用的 Framework 目录（要求含 platform\Speech.cs 与 contract\A11yHost.cs）。已尝试：
+找不到可用的 Framework 目录（要求含 platform\Speech.cs、contract\A11yHost.cs、tools\l1-files.txt）。已尝试：
 $tried
 
 修复办法（任选其一）：
   1. 设置环境变量 GALA11Y_FRAMEWORK_DIR 指向 Framework 目录；
   2. 用 -FrameworkDir <路径> 显式指定；
-  3. 把 Framework 放到 <仓库上级>\Framework（例如 D:\DSHWorkBase\Framework 的镜像）。
+  3. 把 Framework 放到 <仓库上级>\Framework。
 注意：发布包必须自带 Framework，否则干净机器上 Unity Mono generate 会报 E_DEPENDENCY_MISSING。
 "@
 }
@@ -119,12 +119,14 @@ $forgeInfo = Join-Path $repo 'src\Forge.Core\ForgeInfo.cs'
 $infoText = Get-Content $forgeInfo -Raw -Encoding UTF8
 if ($infoText -notmatch "Version\s*=\s*`"$([regex]::Escape($version4))`"") {
     Write-Warning "src\Forge.Core\ForgeInfo.cs 里没有找到 Version = `"$version4`"。"
-    Write-Warning "请先把版本常量改成 $version4 并重生成 golden（FORGE_UPDATE_GOLDEN=1）。"
-    if (-not $AllowOverwrite) { throw '版本常量未就绪；确认要继续请加 -AllowOverwrite。' }
+    throw "请先把版本常量改成 $version4 并核对 golden；-AllowOverwrite 不会跳过版本检查。"
 }
 
 Write-Step '2' '定位 Framework 源（随包硬依赖；找不到直接失败）...'
 $frameworkSrc = Resolve-FrameworkSource
+if ($outRoot -eq $frameworkSrc -or $outRoot.StartsWith($frameworkSrc.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
+    throw '输出目录不能位于只读 Framework 内。'
+}
 $frameworkFileCount = (Get-ChildItem -LiteralPath $frameworkSrc -Recurse -File -Force | Where-Object { $_.FullName -notmatch '\\\.git\\' }).Count
 Write-Host "  Framework 源：$frameworkSrc（$frameworkFileCount 个文件）"
 
@@ -138,33 +140,40 @@ if (-not $SkipTests) {
 
 # ---------------------------------------------------------------------------
 Write-Step '4' '发布 CLI + 复制 Framework/BepInEx...'
-# README 与 tools\ 清单不是构建产物：README 由发版流程维护、tools\ 由 tools-manifest.json 手工放进包。
-# 覆盖旧发布目录前先备份、建好新目录后自动恢复，避免重跑 release.ps1 把这两样静默清掉。
-$preservedNames = @()
-$preserveRoot = $null
-if (Test-Path $outRoot) {
+# 仅保留旧版的用户说明；工具清单从仓库取，禁止把旧版 tools/ 下的缓存或私有脚本带入新包。
+$manifestSource = Join-Path $repo 'tools\tools-manifest.json'
+if (-not (Test-Path -LiteralPath $manifestSource -PathType Leaf)) { throw "缺少工具清单：$manifestSource" }
+$readme = Join-Path $outRoot 'README.md'
+$previousReadme = $null
+if (Test-Path -LiteralPath $outRoot) {
     if (-not $AllowOverwrite) { throw "$outRoot 已存在；确认要覆盖请加 -AllowOverwrite。" }
-    $preserveRoot = Join-Path $env:TEMP ("gala11yforge-preserve-" + [guid]::NewGuid().ToString('N'))
-    New-Item -ItemType Directory -Path $preserveRoot -Force | Out-Null
-    foreach ($name in @('README.md', 'tools')) {
-        $candidate = Join-Path $outRoot $name
-        if (Test-Path -LiteralPath $candidate) {
-            Copy-Item -LiteralPath $candidate -Destination $preserveRoot -Recurse -Force
-            $preservedNames += $name
+    $outRoot = (Resolve-Path -LiteralPath $outRoot).Path
+    # 不递归删除调用者指定的目录。只接受可辨认的旧发布目录，改名保留整份备份。
+    foreach ($required in @('app\forge.exe', 'gui\Forge.Gui.exe', 'SHA256SUMS.all.txt')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $outRoot $required) -PathType Leaf)) {
+            throw "不是完整的旧发布目录，拒绝覆盖：$outRoot。请用 -OutRoot 指定新目录。"
         }
     }
-    Remove-Item -LiteralPath $outRoot -Recurse -Force
+    if ((Get-Item -LiteralPath $outRoot).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+        throw "拒绝覆盖联接点或符号链接：$outRoot"
+    }
+    foreach ($protected in @($repo, $frameworkSrc, (Get-Location).Path)) {
+        if ($protected -eq $outRoot -or $protected.StartsWith($outRoot.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
+            throw "拒绝覆盖仓库、Framework 或当前工作目录的上级：$outRoot"
+        }
+    }
+    $previous = [IO.Path]::GetFullPath($outRoot.TrimEnd('\') + '.backup-' + [guid]::NewGuid().ToString('N'))
+    if ((Split-Path $previous -Parent) -ne (Split-Path $outRoot -Parent)) { throw '备份目录必须与旧发布目录同级。' }
+    Rename-Item -LiteralPath $outRoot -NewName (Split-Path $previous -Leaf)
+    Write-Host "  旧发布目录已备份到：$previous"
+    $previousReadme = Join-Path $previous 'README.md'
 }
 New-Item -ItemType Directory -Path $outRoot -Force | Out-Null
-if ($preservedNames.Count -gt 0) {
-    foreach ($name in $preservedNames) {
-        Copy-Item -LiteralPath (Join-Path $preserveRoot $name) -Destination $outRoot -Recurse -Force
-    }
-    Write-Host "  已从旧发布目录恢复：$($preservedNames -join '、')（避免重打包丢 README/tools 清单）"
+if ($previousReadme -and (Test-Path -LiteralPath $previousReadme -PathType Leaf)) {
+    Copy-Item -LiteralPath $previousReadme -Destination $readme
 }
-if ($null -ne $preserveRoot) {
-    Remove-Item -LiteralPath $preserveRoot -Recurse -Force -ErrorAction SilentlyContinue
-}
+$toolDir = New-Item -ItemType Directory -Path (Join-Path $outRoot 'tools') -Force
+Copy-Item -LiteralPath $manifestSource -Destination $toolDir.FullName
 
 $appDir = Join-Path $outRoot 'app'
 New-Item -ItemType Directory -Path $appDir -Force | Out-Null
@@ -183,7 +192,7 @@ $frameworkDst = Join-Path $outRoot 'Framework'
 New-Item -ItemType Directory -Path $frameworkDst -Force | Out-Null
 Get-ChildItem -LiteralPath $frameworkSrc -Force | Where-Object { $_.Name -ne '.git' } |
     Copy-Item -Destination $frameworkDst -Recurse -Force
-foreach ($required in @('platform\Speech.cs', 'contract\A11yHost.cs')) {
+foreach ($required in @('platform\Speech.cs', 'contract\A11yHost.cs', 'tools\l1-files.txt')) {
     if (-not (Test-Path (Join-Path $frameworkDst $required))) {
         throw "Framework 复制后缺少 $required；发布包不可用。"
     }
@@ -329,6 +338,8 @@ try {
             'app\Fingerprints\engine-fingerprints.json',
             'Framework\platform\Speech.cs',
             'Framework\contract\A11yHost.cs',
+            'Framework\tools\l1-files.txt',
+            'tools\tools-manifest.json',
             'SHA256SUMS.txt',
             'SHA256SUMS.all.txt')) {
         if (-not (Test-Path (Join-Path $checkDir $required))) {
@@ -381,12 +392,12 @@ Write-Host ''
 Write-Host "完成：$outRoot" -ForegroundColor Green
 Write-Host "产物：$zipName（整包，含 app/、gui/、Framework/、SHA256SUMS*.txt）"
 Write-Host "下一步（手动）："
-Write-Host "  1. releases/v$short/README.md 已在重跑时自动保留；如要更新内容，改完用 tools\repack 或重跑本脚本（-AllowOverwrite）。"
-Write-Host "     tools\tools-manifest.json 同样会被自动保留，不需要每次手工复制。"
-Write-Host "  2. 更新 docs/20 发布说明、docs/12/19 测试数、docs/18 使用指南"
+Write-Host "  1. 核对本版 README.md；更新后可用 -AllowOverwrite 重新打包，旧目录会保留为同级备份。"
+Write-Host "     tools\tools-manifest.json 每次从仓库复制。"
+Write-Host "  2. 核对本版发布说明、CI 结果和使用指南。"
 Write-Host "  3. 用真实游戏跑一次发布版 detect/analyze（确认 Fingerprints 在包内可用）"
 if ($NotifyTo) {
     Write-Host "  4. 通知用户：$NotifyTo（本版要点、已验证/未验证、下一步）"
 } else {
-    Write-Host "  4. 通知用户：地址见 README 反馈渠道（也可用 -NotifyTo 指定，不内置任何个人邮箱）"
+    Write-Host "  4. 发布说明中区分已验证和待人工验收的能力。"
 }

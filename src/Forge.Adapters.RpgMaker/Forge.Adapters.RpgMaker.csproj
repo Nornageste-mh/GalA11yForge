@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>GalA11yForge.Adapters.RpgMaker</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Forge.Core\Forge.Core.csproj" />
+    <ProjectReference Include="..\Forge.Detection\Forge.Detection.csproj" />
+    <ProjectReference Include="..\Forge.Generators\Forge.Generators.csproj" />
+  </ItemGroup>
+</Project>

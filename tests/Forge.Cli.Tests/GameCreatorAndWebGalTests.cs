@@ -1,5 +1,9 @@
 using System.Text;
+using GalA11yForge.Adapters;
+using GalA11yForge.Adapters.GameCreator;
+using GalA11yForge.Adapters.WebGal;
 using GalA11yForge.Build;
+using GalA11yForge.Core.Auto;
 using GalA11yForge.Core.Keyboard;
 using GalA11yForge.Core.Models;
 using GalA11yForge.Detection.GameCreator;
@@ -9,6 +13,23 @@ namespace GalA11yForge.Cli.Tests;
 
 public sealed class GameCreatorAndWebGalTests
 {
+    [Theory]
+    [InlineData("gamecreator")]
+    [InlineData("webgal")]
+    public void Registry_UsesHtmlInjectionInsteadOfNativeProxy(string family)
+    {
+        var adapter = BuiltInAdapters.Find(family)!.ToFact()!;
+        var profile = CapabilityAnalyzer.Analyze(new CapabilityInput
+        {
+            Detection = new EngineDetection { Family = family },
+            Adapter = adapter,
+        });
+        Assert.Equal(RuntimeKind.JavaScriptNwjs, profile.Runtime);
+        Assert.Equal(InjectionKind.HtmlInjection, profile.Injection);
+        Assert.True(profile.SkipsBuild && profile.CanDeploy);
+        Assert.Equal(EngineEvidenceLevel.SyntheticOnly, profile.Evidence);
+    }
+
     [Fact]
     public async Task GameCreator_FullLifecycle_SkipsOccupiedKeys_DeploysAndRollsBackCleanly()
     {
@@ -51,7 +72,10 @@ public sealed class GameCreatorAndWebGalTests
             Assert.True(deploy.Ok, deploy.Error?.Message);
             Assert.Contains(HtmlScriptDeploySpec.GameCreator.InjectedLine, File.ReadAllText(Path.Combine(gameDir, "index.html")));
 
+            var probe = new GameInstallProbe();
+            Assert.True(probe.CheckInstall(gameDir, detection.Family, null, "game") is { Complete: true, FileCount: 2 });
             var rollback = HtmlScriptDeployer.Rollback(HtmlScriptDeploySpec.GameCreator, gameDir);
+            Assert.Null(probe.CheckInstall(gameDir, detection.Family, null, "game"));
             Assert.True(rollback.Ok, rollback.Error?.Message);
             Assert.Equal(originalIndex, File.ReadAllText(Path.Combine(gameDir, "index.html")));
             Assert.False(File.Exists(Path.Combine(gameDir, "gala11y", "GalA11y_GameCreator.js")));
@@ -97,7 +121,10 @@ public sealed class GameCreatorAndWebGalTests
             Assert.True(deploy.Ok, deploy.Error?.Message);
             Assert.Contains(HtmlScriptDeploySpec.WebGal.InjectedLine, File.ReadAllText(Path.Combine(gameDir, "index.html")));
 
+            var probe = new GameInstallProbe();
+            Assert.True(probe.CheckInstall(gameDir, detection.Family, null, "game") is { Complete: true, FileCount: 2 });
             var rollback = HtmlScriptDeployer.Rollback(HtmlScriptDeploySpec.WebGal, gameDir);
+            Assert.Null(probe.CheckInstall(gameDir, detection.Family, null, "game"));
             Assert.True(rollback.Ok, rollback.Error?.Message);
             Assert.Equal(originalIndex, File.ReadAllText(Path.Combine(gameDir, "index.html")));
             Assert.False(File.Exists(Path.Combine(gameDir, "gala11y", "GalA11y_WebGAL.js")));

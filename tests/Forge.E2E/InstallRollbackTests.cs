@@ -114,18 +114,9 @@ public sealed class InstallRollbackTests
             $"A7：备份文件哈希与账本 Sha256Before 不一致：{Environment.NewLine}- {Bullet(badBackupHashes)}"
             + $"{Environment.NewLine}账本：{manifestPath}");
 
-        var rollback = RunRollback(sandbox, game, manifestPath, out var attempts);
-        if (rollback is null || rollback.ExitCode != 0)
-        {
-            throw new XunitException(
-                "install 成功，但没有可用的回滚入口，A8 无法自动验收。"
-                + $"{Environment.NewLine}已尝试：{Environment.NewLine}- {Bullet(attempts)}"
-                + (rollback is null ? string.Empty : $"{Environment.NewLine}最后一次输出：{Environment.NewLine}{rollback.Describe()}")
-                + $"{Environment.NewLine}已知接口缺口：docs/06 的 CLI 命令列表没有 rollback；"
-                + "src/Forge.Build/PluginDeployer 只有 RollbackFromFile/RollbackAsync API，尚未暴露成 CLI 命令。"
-                + "请 Lead 提供 `forge verify --rollback <install-manifest.json>`，或明确 uninstall.ps1 的稳定参数契约后重跑本测试。"
-                + $"{Environment.NewLine}sandbox：{sandbox.Root}");
-        }
+        // 只走产品公开的回滚入口，不猜测或执行生成目录中的脚本。
+        var rollback = ForgeCli.Run("verify", game, sandbox.Workspace, sandbox.OutRoot, ["--rollback"]);
+        E2EAssert.Succeeded(rollback, "verify --rollback", hint: $"sandbox：{sandbox.Root}");
 
         var afterRollback = HashSnapshot.Capture(game);
         var remaining = HashSnapshot.Diff(before, afterRollback);
@@ -143,99 +134,6 @@ public sealed class InstallRollbackTests
             added.Count == 0,
             $"A8：rollback 后仍有 install 新增的文件未删除：{Environment.NewLine}- {Bullet(added)}"
             + $"{Environment.NewLine}回滚输出：{Environment.NewLine}{rollback.Describe()}{Environment.NewLine}sandbox：{sandbox.Root}");
-    }
-
-    private static CommandResult? RunRollback(
-        E2ESandbox sandbox,
-        string game,
-        string manifestPath,
-        out List<string> attempts)
-    {
-        attempts = new List<string>();
-
-        // ① 契约外的探测：若 Lead 后续加了 forge rollback，这里直接可用。
-        var cliRollback = ForgeCli.Run(
-            "rollback",
-            game,
-            sandbox.Workspace,
-            sandbox.OutRoot,
-            new[] { "--manifest", manifestPath });
-
-        if (cliRollback.ExitCode == 0)
-        {
-            return cliRollback;
-        }
-
-        attempts.Add($"forge verify --rollback：退出码 {cliRollback.ExitCode}；{FirstMeaningfulLine(cliRollback)}");
-
-        // ② 退而求其次：运行生成工程自带的反安装脚本，并按脚本 param 名映射已知参数。
-        var uninstall = ArtifactLocator
-            .FindFilesContaining(new[] { sandbox.Workspace, sandbox.OutRoot }, "uninstall", ".ps1")
-            .OrderByDescending(File.GetLastWriteTimeUtc)
-            .FirstOrDefault();
-
-        if (uninstall is null)
-        {
-            attempts.Add("未找到 uninstall*.ps1");
-            return null;
-        }
-
-        var scriptArgs = BuildScriptArguments(uninstall, game, sandbox.Workspace, manifestPath);
-        var scriptResult = ForgeCli.RunScript(uninstall, scriptArgs, sandbox.Root);
-        attempts.Add($"uninstall 脚本：{scriptResult.Invocation} → 退出码 {scriptResult.ExitCode}");
-        return scriptResult;
-    }
-
-    private static IReadOnlyList<string> BuildScriptArguments(
-        string scriptPath,
-        string game,
-        string workspace,
-        string manifestPath)
-    {
-        var text = File.ReadAllText(scriptPath);
-        var parameterNames = new List<string>();
-
-        var paramBlock = System.Text.RegularExpressions.Regex.Match(
-            text,
-            @"param\s*\((?<body>.*?)\)",
-            System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-
-        if (paramBlock.Success)
-        {
-            foreach (System.Text.RegularExpressions.Match match in System.Text.RegularExpressions.Regex.Matches(
-                         paramBlock.Groups["body"].Value, @"\$(\w+)"))
-            {
-                var name = match.Groups[1].Value;
-                if (!parameterNames.Contains(name, StringComparer.OrdinalIgnoreCase))
-                {
-                    parameterNames.Add(name);
-                }
-            }
-        }
-
-        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["GameDir"] = game,
-            ["GameDirectory"] = game,
-            ["Game"] = game,
-            ["Workspace"] = workspace,
-            ["WorkspaceRoot"] = workspace,
-            ["Manifest"] = manifestPath,
-            ["ManifestPath"] = manifestPath,
-            ["InstallManifest"] = manifestPath,
-        };
-
-        var args = new List<string>();
-        foreach (var name in parameterNames)
-        {
-            if (values.TryGetValue(name, out var value))
-            {
-                args.Add($"-{name}");
-                args.Add(value);
-            }
-        }
-
-        return args;
     }
 
     private static ManifestData ReadManifest(string path)
@@ -325,22 +223,6 @@ public sealed class InstallRollbackTests
         }
 
         return normalized;
-    }
-
-    private static string FirstMeaningfulLine(CommandResult result)
-    {
-        var text = result.Envelope?.Message;
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            text = result.Combined
-                .Replace("\r\n", "\n")
-                .Split('\n')
-                .Select(line => line.Trim())
-                .FirstOrDefault(line => line.Length > 0);
-        }
-
-        text ??= "(无输出)";
-        return text.Length <= 240 ? text : text[..240] + "…";
     }
 
     private static string Short(string? hash)

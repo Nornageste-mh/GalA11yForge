@@ -146,7 +146,6 @@ internal static class ForgeCli
     public const string NotImplementedCode = "E_NOT_IMPLEMENTED";
 
     private static readonly Lazy<CliTarget> Target = new(ResolveTarget);
-    private static readonly Lazy<string> PowerShell = new(ResolvePowerShell);
     private static readonly TimeSpan CommandTimeout = ResolveTimeout();
 
     public static CommandResult Run(
@@ -155,7 +154,8 @@ internal static class ForgeCli
         string workspace,
         string outDir,
         IEnumerable<string>? extraArgs = null,
-        TimeSpan? timeout = null)
+        TimeSpan? timeout = null,
+        string? frameworkDirectory = null)
     {
         var target = Target.Value;
         var args = new List<string>
@@ -172,15 +172,7 @@ internal static class ForgeCli
             args.AddRange(extraArgs);
         }
 
-        return Execute(target, args, E2ESandbox.RepoRoot, timeout ?? CommandTimeout);
-    }
-
-    /// <summary>用 pwsh 运行生成的 uninstall.ps1 等脚本（回滚兜底路径）。</summary>
-    public static CommandResult RunScript(string scriptPath, IEnumerable<string> scriptArgs, string workingDirectory)
-    {
-        var args = new List<string> { "-NoProfile", "-NonInteractive", "-File", scriptPath };
-        args.AddRange(scriptArgs);
-        return Execute(new CliTarget(PowerShell.Value, IsDll: false), args, workingDirectory, CommandTimeout);
+        return Execute(target, args, E2ESandbox.RepoRoot, timeout ?? CommandTimeout, frameworkDirectory);
     }
 
     public static string TailText(string text, int lines)
@@ -196,7 +188,8 @@ internal static class ForgeCli
         return string.Join(Environment.NewLine, tail).TrimEnd();
     }
 
-    private static CommandResult Execute(CliTarget target, IReadOnlyList<string> args, string workingDirectory, TimeSpan timeout)
+    private static CommandResult Execute(CliTarget target, IReadOnlyList<string> args, string workingDirectory, TimeSpan timeout,
+        string? frameworkDirectory = null)
     {
         var fullArgs = new List<string>();
         string fileName;
@@ -224,6 +217,11 @@ internal static class ForgeCli
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8,
         };
+
+        if (frameworkDirectory is not null)
+        {
+            startInfo.Environment["GALA11Y_FRAMEWORK_DIR"] = frameworkDirectory;
+        }
 
         foreach (var argument in fullArgs)
         {
@@ -356,30 +354,6 @@ internal static class ForgeCli
         }
 
         return new CliTarget(full, isDll);
-    }
-
-    private static string ResolvePowerShell()
-    {
-        var fromEnvironment = Environment.GetEnvironmentVariable("FORGE_PWSH");
-        if (!string.IsNullOrWhiteSpace(fromEnvironment))
-        {
-            return fromEnvironment;
-        }
-
-        var path = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
-        foreach (var directory in path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
-        {
-            var candidate = Path.Combine(directory.Trim(), "pwsh.exe");
-            if (File.Exists(candidate))
-            {
-                return candidate;
-            }
-        }
-
-        var windowsPowerShell = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.System),
-            "WindowsPowerShell", "v1.0", "powershell.exe");
-        return File.Exists(windowsPowerShell) ? windowsPowerShell : "pwsh";
     }
 
     private static TimeSpan ResolveTimeout()

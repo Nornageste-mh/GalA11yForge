@@ -32,7 +32,7 @@ internal static class E2EAssert
         {
             throw new XunitException(
                 $"接线未完成：{step} 返回 E_NOT_IMPLEMENTED（退出码 {result.ExitCode}）。"
-                + "CLI 的七步引擎尚未接入，这不是夹具或测试代码的问题；请 Lead 完成接线后重跑。"
+                + "请核对 CLI 版本和当前引擎支持范围。"
                 + $"{hintText}{Environment.NewLine}{result.Describe()}");
         }
 

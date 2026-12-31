@@ -4,9 +4,6 @@
     <!-- GUI 是 net8.0-windows（WinForms），测试项目必须能引用它才能覆盖 ForgeProcessRunner 与启动参数解析。 -->
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <LangVersion>latest</LangVersion>
     <RootNamespace>GalA11yForge.Gui.Tests</RootNamespace>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>

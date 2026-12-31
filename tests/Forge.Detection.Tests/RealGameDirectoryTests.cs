@@ -4,13 +4,13 @@ namespace GalA11yForge.Detection.Tests;
 
 /// <summary>
 /// 真实游戏目录的只读用例：目录不存在（或无权读取）时跳过而不是失败。
-/// 这些目录属于本机 Steam 安装，测试只读取，不写入、不启动任何可执行文件。
+/// 只有显式提供游戏副本才读取，不写入、不启动任何可执行文件。
 /// </summary>
 public class RealGameDirectoryTests
 {
-    private const string BuildDirectory = @"D:\Steam\steamapps\common\Build";
-    private const string DdlcDirectory = @"D:\Steam\steamapps\common\Doki Doki Literature Club";
-    private const string SenrenBankaDirectory = @"D:\Steam\steamapps\common\SenrenBanka";
+    private static readonly string BuildDirectory = Environment.GetEnvironmentVariable("FORGE_TEST_BUILD") ?? string.Empty;
+    private static readonly string DdlcDirectory = Environment.GetEnvironmentVariable("FORGE_TEST_DDLC") ?? string.Empty;
+    private static readonly string SenrenBankaDirectory = Environment.GetEnvironmentVariable("FORGE_TEST_SENREN") ?? string.Empty;
 
     private static readonly EngineDetector Detector = new();
 

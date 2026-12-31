@@ -35,8 +35,8 @@ pwsh -NoProfile -File tests/fixtures/make-fixture.ps1
 
 # 指定 dotnet / 输出目录 / 保留编译临时目录排查问题
 pwsh -NoProfile -File tests/fixtures/make-fixture.ps1 `
-  -DotnetPath D:\dotnet\dotnet.exe `
-  -OutDir D:\temp\fake-game `
+  -DotnetPath (Get-Command dotnet).Source `
+  -OutDir .\tmp\fake-game `
   -KeepWork
 ```
 

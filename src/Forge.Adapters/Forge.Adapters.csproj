@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>GalA11yForge.Adapters</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Forge.Core\Forge.Core.csproj" />
+    <ProjectReference Include="..\Forge.Detection\Forge.Detection.csproj" />
+    <ProjectReference Include="..\Forge.Build\Forge.Build.csproj" />
+    <ProjectReference Include="..\Forge.Adapters.GameCreator\Forge.Adapters.GameCreator.csproj" />
+    <ProjectReference Include="..\Forge.Adapters.Il2Cpp\Forge.Adapters.Il2Cpp.csproj" />
+    <ProjectReference Include="..\Forge.Adapters.Renpy\Forge.Adapters.Renpy.csproj" />
+    <ProjectReference Include="..\Forge.Adapters.RpgMaker\Forge.Adapters.RpgMaker.csproj" />
+    <ProjectReference Include="..\Forge.Adapters.Tyrano\Forge.Adapters.Tyrano.csproj" />
+    <ProjectReference Include="..\Forge.Adapters.UnityMono\Forge.Adapters.UnityMono.csproj" />
+    <ProjectReference Include="..\Forge.Adapters.WebGal\Forge.Adapters.WebGal.csproj" />
+  </ItemGroup>
+</Project>

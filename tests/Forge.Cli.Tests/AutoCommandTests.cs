@@ -170,11 +170,21 @@ public sealed class AutoCommandTests : IDisposable
         Assert.True((await RunForgeAsync(
             "auto", "--game", fixture.GameDirectory, "--workspace", fixture.Workspace)).Exit is 0 or 5);
 
+        async Task<string?> ScanStatus()
+        {
+            var scan = await RunForgeAsync("scan", "--game", fixture.GameDirectory, "--workspace", fixture.Workspace,
+                "--no-steam", "--json");
+            Assert.Equal(0, scan.Exit);
+            return ParseSingleJsonLine(scan.Stdout).GetProperty("data").GetProperty("games")[0].GetProperty("status").GetString();
+        }
+
+        Assert.Equal("patched", await ScanStatus());
         // 删除一个已安装的覆盖层文件 = 半装/被改动（只动补丁目录，不碰原游戏脚本）。
         var overlayDir = Path.Combine(fixture.GameDirectory, "game", "a11y_platform");
         Assert.True(Directory.Exists(overlayDir), "补丁覆盖层目录应已安装。");
         var overlayFile = Directory.GetFiles(overlayDir, "*", SearchOption.AllDirectories).First();
         File.Delete(overlayFile);
+        Assert.Equal("partial_install", await ScanStatus());
 
         var (exit, stdout, _) = await RunForgeAsync(
             "auto", "--game", fixture.GameDirectory, "--workspace", fixture.Workspace);

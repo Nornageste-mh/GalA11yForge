@@ -49,6 +49,29 @@ public static class RpgMakerHookCatalog
     /// <summary>MV/MZ 结构同时命中时的冲突 family（EngineAliasMap 里 rm_mv_mz 的契约 id）。</summary>
     public const string ConflictEngine = "rpgmaker_mv_mz";
 
+    public static bool TryNormalizeFamily(string? family, out string normalized, out bool isMz)
+    {
+        normalized = string.Empty;
+        isMz = false;
+        var value = family?.Trim();
+        if (string.Equals(value, MvEngine, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(value, "mv", StringComparison.OrdinalIgnoreCase))
+        {
+            normalized = MvEngine;
+            return true;
+        }
+
+        if (string.Equals(value, MzEngine, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(value, "mz", StringComparison.OrdinalIgnoreCase))
+        {
+            normalized = MzEngine;
+            isMz = true;
+            return true;
+        }
+
+        return false;
+    }
+
     /// <summary>钩子补丁点的默认置信度（设计文档 §4 约定 0.8）。</summary>
     public const double DefaultConfidence = 0.8;
 

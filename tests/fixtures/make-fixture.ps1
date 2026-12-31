@@ -21,7 +21,7 @@
     生成的二进制默认不提交（见夹具目录下 .gitignore）。
 
 .PARAMETER DotnetPath
-    dotnet 可执行文件路径，默认 D:\dotnet\dotnet.exe；找不到时回退 PATH 中的 dotnet。
+    dotnet 可执行文件路径，优先使用 FORGE_DOTNET，否则使用 PATH 中的 dotnet。
 
 .PARAMETER OutDir
     输出目录，默认脚本旁的 fake-game-unity-mono/。
@@ -36,11 +36,11 @@
     pwsh -NoProfile -File tests/fixtures/make-fixture.ps1
 
 .EXAMPLE
-    pwsh -NoProfile -File tests/fixtures/make-fixture.ps1 -OutDir D:\temp\fake-game -KeepWork
+    pwsh -NoProfile -File tests/fixtures/make-fixture.ps1 -OutDir .\tmp\fake-game -KeepWork
 #>
 [CmdletBinding()]
 param(
-    [string]$DotnetPath = 'D:\dotnet\dotnet.exe',
+    [string]$DotnetPath = $env:FORGE_DOTNET,
     [string]$OutDir,
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Release',
@@ -56,10 +56,10 @@ if ([string]::IsNullOrWhiteSpace($OutDir)) {
 }
 $OutDir = [IO.Path]::GetFullPath($OutDir)
 
-if (-not (Test-Path -LiteralPath $DotnetPath -PathType Leaf)) {
+if ([string]::IsNullOrWhiteSpace($DotnetPath) -or -not (Test-Path -LiteralPath $DotnetPath -PathType Leaf)) {
     $dotnetCmd = Get-Command dotnet -ErrorAction SilentlyContinue
     if ($null -eq $dotnetCmd) {
-        throw "找不到 dotnet：$DotnetPath；请用 -DotnetPath 指定 D:\dotnet\dotnet.exe"
+        throw "找不到 dotnet：$DotnetPath；请用 -DotnetPath 指定 dotnet.exe 的完整路径"
     }
     $DotnetPath = $dotnetCmd.Source
 }

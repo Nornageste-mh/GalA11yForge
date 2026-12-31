@@ -6,7 +6,7 @@ using GalA11yForge.Generators;
 namespace GalA11yForge.Adapters.UnityMono.Tests;
 
 /// <summary>
-/// 真实游戏只读回归：D:\Steam\steamapps\common\Build（Unity Mono 6000.0.49f1）。
+/// 真实游戏只读回归：五天一夜（Unity Mono 6000.0.49f1）。
 /// 目录不存在时由 <see cref="RealGameFactAttribute"/> 标记 Skip，并明确写“未实测”。
 /// </summary>
 public sealed class RealGameTests
@@ -74,8 +74,8 @@ public sealed class RealGameTests
         using var bed = new TestBed();
         bed.InstallTestAssemblyAsGame();
         var context = GameContext.Create(RealGamePaths.GameDirectory, bed.Workspace, "5omeday");
-        var framework = FindFrameworkDirectory();
-        Assert.False(string.IsNullOrEmpty(framework), "未找到 Framework/platform/Speech.cs，无法验证真实生成。");
+        var framework = Environment.GetEnvironmentVariable("GALA11Y_FRAMEWORK_DIR");
+        Assert.False(string.IsNullOrEmpty(framework), "真实生成测试需要用 GALA11Y_FRAMEWORK_DIR 指定 Framework。");
         var adapter = new UnityMonoAdapter(
             new UnityMonoDetector(new EngineDetector()),
             new UnityMonoGenerator(null, new GeneratorOptions { FrameworkDirectory = framework }));
@@ -99,20 +99,5 @@ public sealed class RealGameTests
         Assert.EndsWith(".cs", hookArtifact.RelativePath, StringComparison.Ordinal);
         Assert.True(File.Exists(Path.Combine(output, hookArtifact.RelativePath.Replace('/', Path.DirectorySeparatorChar))));
         Assert.Equal(before, TestBed.Sha256(RealGamePaths.AssemblyPath));
-    }
-
-    private static string? FindFrameworkDirectory()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        for (var depth = 0; depth < 10 && directory is not null; depth++, directory = directory.Parent)
-        {
-            var candidate = Path.Combine(directory.FullName, "Framework");
-            if (File.Exists(Path.Combine(candidate, "platform", "Speech.cs")))
-            {
-                return candidate;
-            }
-        }
-
-        return null;
     }
 }

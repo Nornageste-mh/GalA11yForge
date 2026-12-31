@@ -47,6 +47,8 @@ public sealed class RpgMakerDeployerTests
         Assert.True(result.Ok, result.Error?.ToString());
         var outcome = result.Value!;
         Assert.False(outcome.AlreadyInstalled);
+        Assert.True(new GameInstallProbe().CheckInstall(area.GameDirectory, "rpgmaker_mv", null, "game")
+            is { Complete: true, FileCount: 2 });
         Assert.Equal(ManifestPath(area.GameDirectory), outcome.ManifestPath);
         Assert.True(File.Exists(outcome.ManifestPath));
         Assert.True(File.Exists(PluginTarget(area.GameDirectory, mv: true)));

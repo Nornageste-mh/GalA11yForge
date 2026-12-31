@@ -17,6 +17,7 @@ public static class SentenceSplitter
 
     public static IReadOnlyList<string> Split(string text, int target = 80)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(target);
         var parts = new List<string>();
         if (string.IsNullOrWhiteSpace(text)) return parts;
 
@@ -42,14 +43,6 @@ public static class SentenceSplitter
             if (tail.Length > 0) parts.Add(tail);
         }
 
-        // 极端长句（无标点）再硬切一次，避免单段过长
-        var final = new List<string>(parts.Count);
-        foreach (var p in parts)
-        {
-            if (p.Length <= target) { final.Add(p); continue; }
-            for (var i = 0; i < p.Length; i += target)
-                final.Add(p.Substring(i, Math.Min(target, p.Length - i)));
-        }
-        return final;
+        return parts;
     }
 }

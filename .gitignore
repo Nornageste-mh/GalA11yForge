@@ -1,36 +1,56 @@
-# GalA11y Forge —— 只跟踪本项目源码/测试/文档/工具脚本。
-# 工作区根目录还有用户其它项目与运行产物，一律不纳入版本库。
-
+# 只跟踪本项目。Framework、发布包、研究资料与个人配置留在本地。
 /*
 !/.gitignore
 !/.gitattributes
+!/.github/
+!/global.json
 !/AGENTS.md
 !/README.md
-!/src
-!/tests
-!/docs
-!/tools
+!/LICENSE
+!/SECURITY.md
+!/CONTRIBUTING.md
+!/src/
+!/tests/
+!/docs/
+!/tools/
 
-# 构建产物
+# 构建及测试产物
 **/bin/
 **/obj/
 **/TestResults/
+/src/experiments/**/build/
+/src/experiments/**/dist/
+/src/experiments/**/*.dll
+/src/experiments/**/*.lib
+/src/experiments/**/*.obj
+/src/experiments/**/*.exp
+/src/experiments/**/*.map
 **/*.user
 **/*.suo
-
-# Python 缓存
 **/__pycache__/
 *.pyc
 
-# tools：只保留脚本与文本；第三方二进制、用户项目、临时文件不进库
-/tools/ghostlock/
-/tools/mtkclient-main/
-/tools/mtkclient.zip
-/tools/zadig-2.9.exe
-/tools/bepinex/*.zip
-/tools/bepinex6/*.zip
-/tools/re/
-# 邮箱脚本的临时产物（正文草稿、收发缓存、调试脚本）含个人邮箱地址，不入库
-/tools/mail/_*
-!/tools/mail/mail163.py
-/tools/_tmp*
+# tools 根目录采用白名单；新增可分发工具时显式列出。
+/tools/*
+!/tools/ai-usability-l2.ps1
+!/tools/check-repo.ps1
+!/tools/e2e-v01.ps1
+!/tools/gui-*-e2e.ps1
+!/tools/gui-uia-check.ps1
+!/tools/release.ps1
+!/tools/renpy-minimal-e2e.ps1
+!/tools/unity-mono-e2e.ps1
+!/tools/tools-manifest.json
+!/tools/realgame/
+!/tools/kkz-proxy/
+!/tools/bepinex/
+!/tools/bepinex6/
+/tools/mail/
+/tools/_*
+/tools/**/_*
+/tools/**/*.log
+/tools/**/*.zip
+/tools/**/*.exe
+/tools/**/*.dll
+/tools/kkz-proxy/build/
+/tools/kkz-proxy/dist/

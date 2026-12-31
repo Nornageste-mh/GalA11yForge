@@ -6,7 +6,7 @@ namespace GalA11yForge.ExternalReader.Speech;
 /// <summary>
 /// NVDA 直连（nvdaControllerClient64.dll，LGPL-2.1，不随包）。
 ///
-/// 探测顺序：--nvda-dll → 本 exe 目录 → %TEMP%\forgereader\dll → D:\DSHWorkSpace\_tolk_probe
+/// 探测顺序：--nvda-dll → 本 exe 目录 → %TEMP%\forgereader\dll
 /// → %ProgramFiles%\NVDA → 系统搜索。加载成功不等于 NVDA 在跑：
 /// 还要 nvdaController_testIfRunning()==0 才算可用（R6 实测 rc=0 表示运行中）。
 /// </summary>
@@ -48,7 +48,6 @@ public sealed class NvdaBackend : ISpeechBackend
         if (!string.IsNullOrWhiteSpace(explicitPath)) candidates.Add(explicitPath);
         candidates.Add(Path.Combine(AppContext.BaseDirectory, "nvdaControllerClient64.dll"));
         candidates.Add(Path.Combine(Path.GetTempPath(), "forgereader", "dll", "nvdaControllerClient64.dll"));
-        candidates.Add(@"D:\DSHWorkSpace\_tolk_probe\nvdaControllerClient64.dll");
         var pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
         var pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
         candidates.Add(Path.Combine(pf, "NVDA", "nvdaControllerClient64.dll"));

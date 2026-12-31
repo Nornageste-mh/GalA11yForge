@@ -1,7 +1,6 @@
 using System.Text;
 using System.Text.Json;
-using GalA11yForge.Cli.ControlScan;
-using GalA11yForge.Cli.KeyboardScan;
+using GalA11yForge.Adapters.Tyrano;
 
 namespace GalA11yForge.Cli.Tests;
 

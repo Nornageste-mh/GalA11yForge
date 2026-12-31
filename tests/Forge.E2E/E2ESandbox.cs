@@ -13,7 +13,7 @@ internal sealed class E2ESandbox
     {
         Root = root;
         Workspace = Path.Combine(root, "workspace");
-        OutRoot = Path.Combine(root, "out");
+        OutRoot = Path.Combine(Workspace, "out");
         Directory.CreateDirectory(Workspace);
         Directory.CreateDirectory(OutRoot);
     }
@@ -82,7 +82,7 @@ internal sealed class E2ESandbox
             return fromEnvironment;
         }
 
-        return File.Exists(@"D:\dotnet\dotnet.exe") ? @"D:\dotnet\dotnet.exe" : "dotnet";
+        return "dotnet";
     }
 
     private static string ResolveRepoRoot()

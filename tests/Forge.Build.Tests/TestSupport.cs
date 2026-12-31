@@ -75,14 +75,7 @@ internal sealed class TempArea : IDisposable
 
 internal static class TestArtifacts
 {
-    public static string DotnetPath
-    {
-        get
-        {
-            var local = @"D:\dotnet\dotnet.exe";
-            return File.Exists(local) ? local : "dotnet";
-        }
-    }
+    public static string DotnetPath => PluginBuilder.ResolveDotnet(null) ?? "dotnet";
 
     public static string CreateBepInExPackage(string directory, bool includeRequiredFiles = true)
     {

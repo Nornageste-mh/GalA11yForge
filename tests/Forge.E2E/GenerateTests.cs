@@ -1,4 +1,5 @@
 using System.Text;
+using GalA11yForge.TestFixtures;
 using Xunit.Sdk;
 
 namespace Forge.E2E;
@@ -17,43 +18,29 @@ public sealed class GenerateTests
         Pipeline.Analyze(sandbox, game);
         Pipeline.Plan(sandbox, game);
 
-        var result = ForgeCli.Run("generate", game, sandbox.Workspace, sandbox.OutRoot);
+        var result = ForgeCli.Run("generate", game, sandbox.Workspace, sandbox.OutRoot,
+            frameworkDirectory: SyntheticFramework.Create(sandbox.Root));
         E2EAssert.Succeeded(result, "generate", allowPartial: true, hint: $"sandbox：{sandbox.Root}");
 
         var roots = new[] { sandbox.Workspace, sandbox.OutRoot };
         var generatedRoot = ArtifactLocator.RequireGeneratedRoot(roots);
         var problems = new List<string>();
 
-        var hooks = Directory.EnumerateDirectories(generatedRoot, "Hooks", SearchOption.AllDirectories).FirstOrDefault();
-        if (hooks is null || !Directory.EnumerateFiles(hooks, "*.cs", SearchOption.AllDirectories).Any())
+        foreach (var relative in new[] { "Platform/Speech.cs", "Platform/A11yHost.cs", "README.md", "profile.json", "forge.manifest.json" })
+        {
+            if (!File.Exists(Path.Combine(generatedRoot, relative))) problems.Add($"缺少 {relative}（A5）");
+        }
+
+        var hooks = Path.Combine(generatedRoot, "Hooks");
+        if (!Directory.Exists(hooks) || !Directory.EnumerateFiles(hooks, "*.cs", SearchOption.AllDirectories).Any())
         {
             problems.Add("缺少 Hooks/ 目录或 Hooks/*.cs（A5）");
         }
 
-        var speechDirectory = Directory.EnumerateDirectories(generatedRoot, "Speech", SearchOption.AllDirectories).FirstOrDefault();
-        var speechOk = (speechDirectory is not null
-                        && Directory.EnumerateFiles(speechDirectory, "*", SearchOption.AllDirectories).Any())
-                       || Directory.EnumerateFiles(generatedRoot, "*", SearchOption.AllDirectories).Any(file =>
-                           Path.GetFileName(file).Contains("Speech", StringComparison.OrdinalIgnoreCase)
-                           && IsTextArtifact(file));
-        if (!speechOk)
+        var uninstall = Path.Combine(generatedRoot, "卸载说明.md");
+        if (!File.Exists(uninstall) || !File.ReadAllText(uninstall).Contains("verify --rollback", StringComparison.Ordinal))
         {
-            problems.Add("缺少 Speech/ 目录（含文件）或等价的 Speech 相关源文件（A5）");
-        }
-
-        if (!Directory.GetFiles(generatedRoot, "README*", SearchOption.TopDirectoryOnly).Any())
-        {
-            problems.Add("生成根目录缺少 README*（A5 要求 README-A11Y.txt）");
-        }
-
-        if (!Directory.EnumerateFiles(generatedRoot, "uninstall*", SearchOption.AllDirectories).Any())
-        {
-            problems.Add("缺少 uninstall*（A5 要求 uninstall.ps1）");
-        }
-
-        if (!Directory.EnumerateFiles(generatedRoot, "profile.json", SearchOption.AllDirectories).Any())
-        {
-            problems.Add("缺少 profile.json（A5）");
+            problems.Add("缺少卸载说明或 CLI 回滚命令（A5）");
         }
 
         if (problems.Count > 0)
@@ -70,15 +57,6 @@ public sealed class GenerateTests
             $"A5/版权红线：生成物包含假游戏的合成台词原文（哨兵），不得随补丁工程分发："
             + $"{Environment.NewLine}- {string.Join($"{Environment.NewLine}- ", offenders)}"
             + $"{Environment.NewLine}生成根：{generatedRoot}");
-    }
-
-    private static bool IsTextArtifact(string path)
-    {
-        var extension = Path.GetExtension(path);
-        return extension.Equals(".cs", StringComparison.OrdinalIgnoreCase)
-               || extension.Equals(".json", StringComparison.OrdinalIgnoreCase)
-               || extension.Equals(".txt", StringComparison.OrdinalIgnoreCase)
-               || extension.Equals(".md", StringComparison.OrdinalIgnoreCase);
     }
 
     private static List<string> FindSentinelFiles(string root)

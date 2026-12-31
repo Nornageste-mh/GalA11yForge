@@ -1,4 +1,5 @@
 using System.Text.Json;
+using GalA11yForge.Adapters;
 using GalA11yForge.Analyzers.Ghidra;
 using GalA11yForge.Build;
 using GalA11yForge.Cli.Mcp;
@@ -294,7 +295,7 @@ public static class CliApplication
                     : ToolsCommand.RunAsync(options, stdout, stderr, cancellationToken)).ConfigureAwait(false),
                 CliCommand.Detect => await RunDetectAsync(options, stdout, stderr, cancellationToken).ConfigureAwait(false),
                 CliCommand.Auto => await PipelineCommands.RunAutoAsync(options, stdout, stderr, cancellationToken).ConfigureAwait(false),
-                CliCommand.Scan => await ScanCommand.RunAsync(options, stdout, stderr, cancellationToken).ConfigureAwait(false),
+                CliCommand.Scan => await ScanCommand.RunAsync(options, stdout, cancellationToken).ConfigureAwait(false),
                 CliCommand.Tuning => await TuningCommand.RunAsync(options, stdout, stderr, cancellationToken).ConfigureAwait(false),
                 CliCommand.Analyze or CliCommand.Plan or CliCommand.Generate
                     or CliCommand.Build or CliCommand.Install or CliCommand.Verify

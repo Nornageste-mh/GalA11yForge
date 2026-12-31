@@ -36,7 +36,8 @@ public sealed class RpgMakerGenerator : ICodeGenerator
     /// <summary>写进 forge.manifest.json 的 generator 名，用于防止多个生成器互相覆盖。</summary>
     public const string GeneratorName = "rpgmaker";
 
-    public const string PluginFileName = RpgMakerScriptTemplate.PluginName + ".js";
+    public const string PluginName = RpgMakerScriptTemplate.PluginName;
+    public const string PluginFileName = PluginName + ".js";
 
     public const string InstallScriptFileName = "install.ps1";
 

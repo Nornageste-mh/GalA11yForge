@@ -12,15 +12,16 @@ public sealed class RealGameTests
     private readonly RenpyAdapter _adapter = new();
 
     [SkippableTheory]
-    [InlineData(@"D:\Steam\steamapps\common\Doki Doki Literature Club", "6.99.12.4", "real-ddlc")]
-    [InlineData(@"D:\Steam\steamapps\common\mei", "8.5.2.26010301", "real-mei")]
-    [InlineData(@"D:\Steam\steamapps\common\永恒与星辰与日常", "8.6.0.26032101", "real-obe")]
+    [InlineData("FORGE_TEST_DDLC", "6.99.12.4", "real-ddlc")]
+    [InlineData("FORGE_TEST_MEI", "8.5.2.26010301", "real-mei")]
+    [InlineData("FORGE_TEST_OBE", "8.6.0.26032101", "real-obe")]
     public async Task RealGame_DetectAnalyzePlanGenerateVerify_IsReadOnly(
-        string gamePath,
+        string pathVariable,
         string expectedVersion,
         string slug)
     {
-        Skip.IfNot(Directory.Exists(gamePath), $"本机未安装该游戏：{gamePath}");
+        var gamePath = Environment.GetEnvironmentVariable(pathVariable) ?? string.Empty;
+        Skip.IfNot(Directory.Exists(gamePath), $"未实测：请用 {pathVariable} 指定游戏副本。");
 
         var before = Snapshot(gamePath);
         using var temp = new TempWorkspace(slug);

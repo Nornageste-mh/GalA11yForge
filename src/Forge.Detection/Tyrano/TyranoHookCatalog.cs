@@ -34,6 +34,24 @@ public static class TyranoHookCatalog
     /// <summary>TyranoScript 的引擎 id（与指纹库 engines[].id、EngineAliasMap 契约 id 一致）。</summary>
     public const string EngineId = "tyranoscript";
 
+    public static bool TryNormalizeFamily(string? family, out string normalized)
+    {
+        normalized = string.Empty;
+        if (string.IsNullOrWhiteSpace(family))
+        {
+            return false;
+        }
+
+        var value = family.Trim();
+        if (string.Equals(value, EngineId, StringComparison.OrdinalIgnoreCase))
+        {
+            normalized = EngineId;
+            return true;
+        }
+
+        return false;
+    }
+
     /// <summary>钩子补丁点的默认置信度（检测侧契约：与 RPG Maker 目录保持同一口径 0.8）。</summary>
     public const double DefaultConfidence = 0.8;
 

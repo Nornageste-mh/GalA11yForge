@@ -1,8 +1,8 @@
 using System.Globalization;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using GalA11yForge.Adapters;
 using GalA11yForge.Build;
 using GalA11yForge.Core;
 using GalA11yForge.Core.Abstractions;
@@ -1753,11 +1753,11 @@ internal static partial class PipelineCommands
 
     /// <summary>JSON/DOM 引擎：没有 Cecil 方法证据，tuning 的 addHooks 不适用（只有内置钩子目录）。</summary>
     private static bool IsJavaScriptEngine(Resolved resolved)
-        => string.Equals(resolved.Detection.Family, "tyranoscript", StringComparison.OrdinalIgnoreCase)
-           || RpgMakerAdapter.TryNormalizeFamily(resolved.Detection.Family, out _, out _);
+        => IsHtmlScriptEngine(resolved) || IsTyrano(resolved)
+           || RpgMakerHookCatalog.TryNormalizeFamily(resolved.Detection.Family, out _, out _);
 
     private static string RpgMakerFamily(Resolved resolved)
-        => RpgMakerAdapter.TryNormalizeFamily(resolved.Detection.Family, out var family, out _)
+        => RpgMakerHookCatalog.TryNormalizeFamily(resolved.Detection.Family, out var family, out _)
             ? family
             : resolved.Detection.Family;
 
@@ -2643,7 +2643,7 @@ internal static partial class PipelineCommands
         => string.Equals(resolved.Adapter.EngineId, TyranoHookCatalog.EngineId, StringComparison.OrdinalIgnoreCase);
 
     private static string TyranoFamily(Resolved resolved)
-        => TyranoAdapter.TryNormalizeFamily(resolved.Detection.Family, out var family)
+        => TyranoHookCatalog.TryNormalizeFamily(resolved.Detection.Family, out var family)
             ? family
             : resolved.Detection.Family;
 
@@ -3745,7 +3745,7 @@ internal static partial class PipelineCommands
             return null;
         }
 
-        // JSON/DOM 引擎（RPG Maker MV/MZ、TyranoScript）没有 Cecil 方法证据，addHooks 的
+        // JSON/DOM 引擎没有 Cecil 方法证据，addHooks 的
         // target/signature 无法验证，生成器也不会接线；明确拒绝而不是“接受后只计数、不朗读”。
         if (loaded.Value.AddHooks.Count > 0 && IsJavaScriptEngine(resolved))
         {
@@ -3753,7 +3753,7 @@ internal static partial class PipelineCommands
                 ForgeErrorCodes.ProfileInvalid,
                 $"tuning.json 的 addHooks 不适用于 {resolved.Detection.Family}：该引擎没有可验证的方法签名证据（JSON/DOM 引擎），"
                 + "追加钩子无法确认是否存在，生成器也不会接线。",
-                "RPG Maker / TyranoScript 请用 mainHook / dropPoints 选择或排除内置钩子；内置钩子见 plan.json 的 patchPoints[].id。"
+                "请用 mainHook / dropPoints 选择或排除内置钩子；内置钩子见 plan.json 的 patchPoints[].id。"
                 + "如需新增钩子，请等该引擎有证据化钩子目录后再用。",
                 new Dictionary<string, string>(StringComparer.Ordinal)
                 {
@@ -4235,42 +4235,7 @@ internal static partial class PipelineCommands
         _ => "位数未识别",
     };
 
-    internal static string SlugFrom(string gameDirectory)
-    {
-        var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(gameDirectory));
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            name = "game";
-        }
-
-        var builder = new StringBuilder(name.Length);
-        foreach (var ch in name.ToLowerInvariant())
-        {
-            // 只保留工作区允许的 ASCII 字符；中文/日文目录名走下面的稳定哈希兜底。
-            builder.Append(ch is >= 'a' and <= 'z' or >= '0' and <= '9' or '.' or '_' or '-' ? ch : '-');
-        }
-
-        var slug = builder.ToString().Trim('-', '.', '_');
-        while (slug.Contains("--", StringComparison.Ordinal))
-        {
-            slug = slug.Replace("--", "-", StringComparison.Ordinal);
-        }
-
-        if (slug.Length == 0)
-        {
-            // 中文/日文等非 ASCII 目录名：用完整路径的 SHA-256 前 8 位做稳定后缀，
-            // 保证同一款游戏每次落到同一个工作区，且不同游戏不会撞车。
-            var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(gameDirectory))));
-            slug = "game-" + hash[..8].ToLowerInvariant();
-        }
-
-        if (slug.Length > 64)
-        {
-            slug = slug[..64].TrimEnd('-', '.', '_');
-        }
-
-        return slug.Length == 0 ? "game" : slug;
-    }
+    internal static string SlugFrom(string gameDirectory) => PathSafety.SlugFromGameDirectory(gameDirectory);
 
     private static async Task<int> WriteSuccessAsync(
         string command,

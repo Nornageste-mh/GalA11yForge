@@ -1,4 +1,5 @@
 using System.Text;
+using GalA11yForge.Core.Auto;
 
 namespace GalA11yForge.Build;
 
@@ -218,6 +219,15 @@ public static class LoaderCompatProbe
 /// <summary>加载器兼容性预检结果（只读、可序列化）。</summary>
 public sealed class LoaderCompatReport
 {
+    [System.Text.Json.Serialization.JsonIgnore]
+    public LoaderCompatibility Compatibility => Verdict switch
+    {
+        LoaderCompatProbe.VerdictSupported => LoaderCompatibility.Supported,
+        LoaderCompatProbe.VerdictDegraded => LoaderCompatibility.Degraded,
+        LoaderCompatProbe.VerdictUnsupported => LoaderCompatibility.Unsupported,
+        _ => LoaderCompatibility.Unknown,
+    };
+
     /// <summary>supported | degraded | unsupported | unknown。</summary>
     public string Verdict { get; init; } = LoaderCompatProbe.VerdictUnknown;
 
