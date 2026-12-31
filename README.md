@@ -8,14 +8,16 @@
 
 ## 当前版本与安装
 
-**0.2.92.0**：新增 GameCreator 和 WebGAL 适配器、游戏占用键检查与自动跳过。两种新引擎已用合成样本验证部署和回滚；尚未完成人工 NVDA 听读。版本记录和验收边界见 [第五阶段报告](docs/158-第五阶段-幸运破解器式游戏库与质量加固-v0.md)。
+**0.2.93.0**：新增 **KiriKiri Z（x86）独立插件适配器**（`src/Forge.Adapters.KiriKiriZ/`），并将全仓主动语音输出统一收口至 **Prism v0.18.4 单一出口**（`src/Forge.Core/Speech/`），移除 `Forge.ExternalReader`、`Ren'Py`（`01_speech.rpy`）和 `Unity IL2CPP` 模板中的旧厂商直连与备用语音后端。详细变更与验收边界见 [v0.2.93.0 发布说明](docs/160-发布说明-v0.2.93.md)。
 
-1. 在 [GitHub Release v0.2.92.0](https://github.com/Nornageste-mh/GalA11yForge/releases/tag/v0.2.92.0) 下载 Windows x64 **整包** `GalA11yForge-v0.2.92-win-x64.zip` 和对应的 SHA256 校验文件。不要把 GitHub 自动生成的 Source code 当成整包。
-2. 用 `Get-FileHash .\GalA11yForge-v0.2.92-win-x64.zip -Algorithm SHA256` 与发布页的校验值比对。不一致时不要运行。解压到空目录，确认 `app/`、`gui/`、`Framework/` 三个目录同级。
+1. 在 [GitHub Release v0.2.93.0](https://github.com/Nornageste-mh/GalA11yForge/releases/tag/v0.2.93.0) 下载 Windows x64 **整包** `GalA11yForge-v0.2.93-win-x64.zip` 和对应的 SHA256 校验文件。不要把 GitHub 自动生成的 Source code 当成整包。
+2. 用 `Get-FileHash .\GalA11yForge-v0.2.93-win-x64.zip -Algorithm SHA256` 与发布页的校验值（`958D92AC7C1D36B335BD5683968A12EE97E199A4C7ED90804B4AD9A4C1965DEA`）比对。不一致时不要运行。解压到空目录，确认 `app/`、`gui/`、`Framework/` 三个目录同级。
 3. 双击 `gui\Forge.Gui.exe`，或在解压目录运行 `app\forge.exe version`。不要只拷贝 exe；Unity 补丁生成需要随包的语音桥源码。包未签名，包内全文件清单为 `SHA256SUMS.all.txt`。
 
 <details>
 <summary>早期版本和各阶段验收记录（仅描述当时的工作区，不代表当前测试结果）</summary>
+
+- **0.2.92.0（2026-12-31，GitHub Release）**：新增 GameCreator 和 WebGAL 适配器、游戏占用键检查与自动跳过。两种新引擎已用合成样本验证部署和回滚；尚未完成人工 NVDA 听读。详见 `docs/158-第五阶段-幸运破解器式游戏库与质量加固-v0.md`。
 
 - **0.2.91.0（2026-12-20，本机交付）**：在 0.2.90 第五阶段「幸运破解器」式游戏库（`forge scan`、GUI「游戏库」首页、可视化 `TuningEditorDialog`、实时进度条、统一 `SpeechRuntimeCollector`）基础上，针对 F 盘真实 Steam Galgame 的高频特殊场景完成通用化升级与运行期加固：现代 Unity `asmdef` 框架程序集（Naninovel/Fungus）自动发现；`SpeechGate` 打字机防抖稳定器、分段增量只读新增段、`CanvasGroup`/`maxVisibleCharacters`/Prefab 过滤与 Utage 说话人拼接；新增 `Platform/UniversalNav.cs` 三层控件导航（Selectable + 非 Selectable 指针控件 + 世界空间碰撞体热点）与两阶段悬停揭示选项捕获（`F2`/`F3`/`F4`），并统一走 `KeyEdge.Pressed`（兼容 New Input System、防回车/空格双触发、输入框打字保护）；Ren'Py 支持 `MixerValue` 滑杆命名与原生 `alt`/`tooltip` + 延迟 `hovered` 提示；修复跨程序集 `UnityMonoPlanner` 前缀。当时实测：F 盘 5 款真实游戏只读 `forge build` 全通过；隔离副本 `meikong` 真机短暂拉起零异常、6/6 钩子全挂载、`语音后端: NVDA`、回滚哈希 diff = 0。人工 NVDA 人耳验收仍为 PENDING。详见 `docs/158-第五阶段-幸运破解器式游戏库与质量加固-v0.md`。
 - **0.2.90.0（2026-12-03，本机交付）**：一键流水线 `forge auto --game <目录>` —— 识别→分析→能力评估→策略选择→依赖解析→方案→生成→构建→安装前检查→备份→安装→运行期验证→报告，单进程内复用现有阶段实现（不再逐条命令拼接）。新增统一状态机（`games/<slug>/auto/state.json`）、结构化事件（`events.jsonl`）、`--resume` 断点续跑、`--confirm` 人工确认节点、安装后 P0 失败自动按账本回滚、规则式诊断与安全重试、能力评估/策略评分/依赖解析、JSON+Markdown 报告，并把“自动检查通过”与“人工体验验收”分开声明。MCP 新增 `forge_auto`；GUI 新增「一键流水线(Alt+W)」「续跑流水线(Alt+Z)」，直接呈现流水线状态，旧一键保留。合成 Ren'Py 夹具上完成 13 阶段安装闭环；Unity/IL2CPP/RPG Maker/Tyrano 的一键链路未在本轮真机复验，GUI 未做 NVDA 人工走查。详见 `docs/142-一键流水线-审计与改造-v0.md`、`docs/143-发布说明-v0.2.90.md`。
@@ -38,8 +40,9 @@
 | **一键流水线（0.2.90 起）** | 复用各引擎识别 | 按能力→策略→依赖自动决策；无法自动处理时停在人工待办 | 真实游戏：妹控计划/DDLC 自动链路通过（见下）；Unity IL2CPP 等未真机复验 |
 | Unity Mono | 已覆盖 | 有（BepInEx5，自动接线朗读；选项+数字键） | **真实游戏自动验收**：《妹控计划》安装 23 文件、6/6 Hook、SAPI 朗读 13 行、严格 verify 0 失败、回滚哈希 diff 0/0/0（`docs/150`）；`s-04` 跳过（正文未验证）；**无人工 NVDA** |
 | Ren'Py | 已覆盖 | 有（覆盖层）；install/rollback 已接 CLI；键盘导航/语义修复（0.2.90 第四阶段） | **真实游戏自动验收**：DDLC 安装 9 文件、首句朗读、严格 verify 0 失败、回滚哈希 0/0/0（`docs/151`）；TheWhisperingGodBoundGirl 纯键盘存读档/退出/回主菜单闭环 + NVDA 通道 `backend=NVDA`（`docs/156`/`157`）；**NVDA 人耳听读 PENDING** |
-| Unity IL2CPP | 已覆盖 | 有（interop/dump.cs，BepInEx6） | 合成测试；真机朗读仅有文字转述，原始日志不在仓库，不能视为已验收（`docs/144`） |
-| KiriKiri Z | 已覆盖 | 只研究/原型，**本版无产品适配器与自动安装能力** | 未真机验证；可行性报告见 `docs/147`（探针仅合成宿主通过），真机需另行研究 |
+| 统一语音出口（0.2.93 起） | 复用各引擎与外部读屏器 | `Forge.Core/Speech/` 统一封装 Prism v0.18.4（MPL-2.0）；`KiriKiriZ`、`ExternalReader`、`Ren'Py`、`Unity IL2CPP` 已迁至 `prism.dll` 单一出口，`SpeechRuntimeCollector` 优先收集单一 `prism.dll`；`Framework/` 保持只读，Web 类保留原生 `aria-live` | 本机已实测 x64 `prism.dll` v0.18.4 加载与 NVDA 受理（`PRISM_OK`）；各迁移旧引擎的真机 NVDA 人耳回归仍待补测 |
+| Unity IL2CPP | 已覆盖 | 有（interop/dump.cs，BepInEx6；0.2.93 起语音模板改调 Prism v0.18.4，移除 Tolk 直连） | 合成测试；真机朗读仅有文字转述，原始日志不在仓库，不能视为已验收（`docs/144`） |
+| KiriKiri Z（0.2.93 起） | 已覆盖（仅限 x86；KiriKiri 2 与 x64 明确拒绝） | 有（独立 `.tpm` 适配器 `Forge.Adapters.KiriKiriZ`，MSVC x86 原生构建 + WAL 部署/回滚 + 命名管道接 x64 Prism 桥；不替换游戏原件，不放厂商 DLL） | 合成端到端（F01–F15 / PR01–PR08 / R01–R07 / 命名管道）23/23 通过；授权真机（KKZ 1.4.0.8）已完成独立 `.tpm` 加载、KAG 挂钩与零差异回滚；自动化 5 句脱敏正文对账待补齐，暂不宣称全引擎兼容（见 `docs/160`） |
 | RPG Maker MV/MZ（0.2.88 起） | 已覆盖（MV/MZ 指纹，双命中不猜） | 有（6 件套 JS 插件；build 跳过 js-plugin-no-build） | 未验证（合成夹具；无真机样本、未在浏览器/NVDA 实测 aria-live） |
 | TyranoScript（0.2.89 起） | 已覆盖（.ks + kag.js 等证据；版本不编造） | 有（6 件套 JS 注入；备份并改写 index.html；build 跳过） | 未验证（合成夹具 E2E 107/107；未真机、未在 NW.js+NVDA 实测 aria-live） |
 | GameCreator（0.2.92 起） | 已覆盖 | 有（6 钩子纯 JS 注入 + WAL 部署/回滚 + 占用键跳过；build 跳过） | 合成夹具部署/回滚通过；F 盘真实游戏 `LoveNest~V0.098~` 通过只读 scan/plan；**真机 NW.js + NVDA PENDING** |
@@ -55,8 +58,8 @@
 |---|---|
 | `docs/` | 方案、决策、架构、合规、使用指南、发布说明、阶段证据 |
 | `src/GalA11yForge.sln` | 产品与测试的统一入口；不包含 `src/experiments/` 下的实验及生成的样例工程 |
-| `src/Forge.Core/` | 领域模型、只读游戏库扫描（`Scanning/`）、一键流水线（`Auto/`）、工作区和安装事务 |
-| `src/Forge.Adapters/`、`src/Forge.Adapters.*/` | 内置注册表及 7 个适配器类库：UnityMono、Il2Cpp、Renpy、RpgMaker、Tyrano、GameCreator、WebGal |
+| `src/Forge.Core/` | 领域模型、统一语音出口（`Speech/`，Prism v0.18.4）、只读游戏库扫描（`Scanning/`）、一键流水线（`Auto/`）、工作区和安装事务 |
+| `src/Forge.Adapters/`、`src/Forge.Adapters.*/` | 内置注册表及 8 个适配器类库：UnityMono、Il2Cpp、Renpy、RpgMaker、Tyrano、GameCreator、WebGal、KiriKiriZ |
 | `src/` 其他工程 | CLI、GUI、检测、生成、构建部署、验证、Ghidra 和外部读屏器原型 |
 | `tests/` | 单元测试、合成夹具和显式启用的 CLI 黑盒测试（`Forge.E2E`） |
 | `tools/` | 仓库检查、发布、验证脚本和第三方声明。整包发布入口是 `tools/release.ps1` |
