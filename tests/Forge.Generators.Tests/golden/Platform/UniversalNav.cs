@@ -1,4 +1,4 @@
-// 本文件由 Gal 无障碍辅助 Demo 快速生成工具（GalA11y Demo）生成，生成器版本 0.2.92.0。
+// 本文件由 Gal 无障碍辅助 Demo 快速生成工具（GalA11y Demo）生成，生成器版本 0.2.93.0。
 // 作用：通用控件导航 + 悬停揭示选项捕获 + 非标准指针/世界空间按钮交互 + 整屏朗读。
 // 平台纪律：所有播报统一经 Repeat.Say，不直接调 Speech.Speak；不引用 Assembly-CSharp。
 using System;
