@@ -69,6 +69,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Forge.Adapters.KiriKiriZ", 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Forge.Adapters.KiriKiriZ.Tests", "..\tests\Forge.Adapters.KiriKiriZ.Tests\Forge.Adapters.KiriKiriZ.Tests.csproj", "{12EC75E7-B3DA-4350-A97D-3FD5F4E7E525}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Forge.Adapters.Html5.Tests", "..\tests\Forge.Adapters.Html5.Tests\Forge.Adapters.Html5.Tests.csproj", "{FFA8D7D9-1C04-4EBB-B46F-638A946F9FC9}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -210,5 +212,9 @@ Global
 		{12EC75E7-B3DA-4350-A97D-3FD5F4E7E525}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{12EC75E7-B3DA-4350-A97D-3FD5F4E7E525}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{12EC75E7-B3DA-4350-A97D-3FD5F4E7E525}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FFA8D7D9-1C04-4EBB-B46F-638A946F9FC9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FFA8D7D9-1C04-4EBB-B46F-638A946F9FC9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FFA8D7D9-1C04-4EBB-B46F-638A946F9FC9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FFA8D7D9-1C04-4EBB-B46F-638A946F9FC9}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

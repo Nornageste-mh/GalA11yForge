@@ -240,14 +240,21 @@ public sealed class WebGalAdapter : IEngineAnalyzer, IPlanner, ICodeGenerator
     };
 
     var SETTLE_MS = 280;
-    var lastSpoken = "";
-    var lastSpokenAt = 0;
+    var lastDialogue = "";
+    var lastDialogueAt = 0;
     var lastChoiceSig = "";
     var pendingTimer = null;
     var liveNode = null;
     var navActive = false;
     var navItems = [];
     var navIndex = 0;
+
+    function isEditableTarget(el) {
+        if (!el) { return false; }
+        var tag = (el.tagName || "").toUpperCase();
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") { return true; }
+        return !!el.isContentEditable;
+    }
 
     function ensureLiveRegion() {
         if (liveNode && document.body && document.body.contains(liveNode)) { return liveNode; }
@@ -267,28 +274,45 @@ public sealed class WebGalAdapter : IEngineAnalyzer, IPlanner, ICodeGenerator
         return String(raw).replace(/\s+/g, " ").trim();
     }
 
-    function speakNow(text, force) {
-        var clean = cleanText(text);
-        if (!clean) { return; }
-        var now = Date.now();
-        if (!force && clean === lastSpoken && now - lastSpokenAt < 1800) { return; }
-        var out = clean;
-        if (!force && lastSpoken.length >= 2 && clean.length > lastSpoken.length && clean.indexOf(lastSpoken) === 0) {
-            var delta = clean.slice(lastSpoken.length).trim();
-            if (delta.length > 0) { out = delta; }
-        }
-        lastSpoken = clean;
-        lastSpokenAt = now;
+    function emitLive(text, tag) {
+        if (!text) { return; }
+        if (typeof document !== "undefined" && document.hidden) { return; }
         var node = ensureLiveRegion();
         if (node) {
             node.textContent = "";
-            setTimeout(function () { if (node) { node.textContent = out; } }, 15);
+            setTimeout(function () {
+                if (node && !(typeof document !== "undefined" && document.hidden)) {
+                    node.textContent = text;
+                }
+            }, 15);
         }
         try {
             if (window.console && console.info) {
-                console.info("[GalA11y:WebGAL][朗读] " + out);
+                console.info("[GalA11y:WebGAL][" + (tag || "朗读") + "] " + text);
             }
         } catch (_) {}
+    }
+
+    // UI 焦点、选项提示与整屏摘要绝不覆盖正文缓存 lastDialogue（F05）
+    function announceUi(text) {
+        var clean = cleanText(text);
+        if (!clean) { return; }
+        emitLive(clean, "界面");
+    }
+
+    function speakDialogue(text) {
+        var clean = cleanText(text);
+        if (!clean) { return; }
+        var now = Date.now();
+        if (clean === lastDialogue && now - lastDialogueAt < 1800) { return; }
+        var out = clean;
+        if (lastDialogue.length >= 2 && clean.length > lastDialogue.length && clean.indexOf(lastDialogue) === 0) {
+            var delta = clean.slice(lastDialogue.length).trim();
+            if (delta.length > 0) { out = delta; }
+        }
+        lastDialogue = clean;
+        lastDialogueAt = now;
+        emitLive(out, "正文");
     }
 
     function readCurrentDialogue() {
@@ -315,7 +339,7 @@ public sealed class WebGalAdapter : IEngineAnalyzer, IPlanner, ICodeGenerator
         var sig = labels.join("|");
         if (sig && sig !== lastChoiceSig) {
             lastChoiceSig = sig;
-            speakNow("出现 " + labels.length + " 个选项：" + labels.join("；"), true);
+            announceUi("出现 " + labels.length + " 个选项：" + labels.join("；"));
         }
     }
 
@@ -325,7 +349,7 @@ public sealed class WebGalAdapter : IEngineAnalyzer, IPlanner, ICodeGenerator
             pendingTimer = null;
             checkChoices();
             var line = readCurrentDialogue();
-            if (line) { speakNow(line, false); }
+            if (line) { speakDialogue(line); }
         }, SETTLE_MS);
     }
 
@@ -355,61 +379,70 @@ public sealed class WebGalAdapter : IEngineAnalyzer, IPlanner, ICodeGenerator
         return list;
     }
 
+    function focusNavItem(idx) {
+        var item = navItems[idx];
+        if (!item) { return; }
+        var beforeLabel = item.label;
+        try {
+            if (item.node && item.node.dispatchEvent) {
+                item.node.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
+                item.node.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+                var after = cleanText(item.node.getAttribute("aria-label") || item.node.getAttribute("title") || item.node.textContent || beforeLabel);
+                if (after) { item.label = after; }
+            }
+        } catch (_) {}
+        announceUi(item.label + "，第 " + (idx + 1) + "/" + navItems.length + " 项");
+    }
+
     document.addEventListener("keydown", function (ev) {
+        if (isEditableTarget(ev.target)) { return; }
+
         if (matchesHotkey(ev, KEYS.repeat)) {
             ev.preventDefault();
-            speakNow(lastSpoken || readCurrentDialogue() || "暂无可重读内容。", true);
+            emitLive(lastDialogue || readCurrentDialogue() || "暂无可重读正文。", "重读");
             return;
         }
         if (matchesHotkey(ev, KEYS.readScreen)) {
             ev.preventDefault();
             var ctrls = collectControls();
-            var line = readCurrentDialogue() || lastSpoken;
-            speakNow("整屏朗读，可交互控件 " + ctrls.length + " 个。" + (line || ""), true);
+            var line = readCurrentDialogue() || lastDialogue;
+            announceUi("整屏朗读，可交互控件 " + ctrls.length + " 个。" + (line || ""));
             return;
         }
         if (matchesHotkey(ev, KEYS.navToggle)) {
             ev.preventDefault();
             if (navActive) {
                 navActive = false;
-                speakNow("已退出控件导航。", true);
+                announceUi("已退出控件导航。");
             } else {
                 navItems = collectControls();
                 if (navItems.length === 0) {
-                    speakNow("当前界面没有找到可交互控件。", true);
+                    announceUi("当前界面没有找到可交互控件。");
                     return;
                 }
                 navActive = true;
                 navIndex = 0;
-                speakNow("控件导航，共 " + navItems.length + " 项。" + navItems[0].label + "，第 1/" + navItems.length + " 项", true);
+                announceUi("控件导航，共 " + navItems.length + " 项。" + navItems[0].label + "，第 1/" + navItems.length + " 项");
             }
             return;
         }
         if (navActive && navItems.length > 0) {
             if (ev.key === "Escape") {
                 navActive = false;
-                speakNow("已退出控件导航。", true);
-            } else if (ev.key === "ArrowDown" || ev.key === "Tab") {
+                announceUi("已退出控件导航。");
+            } else if (ev.key === "ArrowDown" || (ev.key === "Tab" && !ev.shiftKey)) {
                 ev.preventDefault();
                 navIndex = (navIndex + 1) % navItems.length;
-                var next = navItems[navIndex];
-                if (next.node && next.node.dispatchEvent) {
-                    next.node.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
-                }
-                speakNow(next.label + "，第 " + (navIndex + 1) + "/" + navItems.length + " 项", true);
-            } else if (ev.key === "ArrowUp") {
+                focusNavItem(navIndex);
+            } else if (ev.key === "ArrowUp" || (ev.key === "Tab" && ev.shiftKey)) {
                 ev.preventDefault();
                 navIndex = (navIndex - 1 + navItems.length) % navItems.length;
-                var prev = navItems[navIndex];
-                if (prev.node && prev.node.dispatchEvent) {
-                    prev.node.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
-                }
-                speakNow(prev.label + "，第 " + (navIndex + 1) + "/" + navItems.length + " 项", true);
+                focusNavItem(navIndex);
             } else if (ev.key === "Enter" || ev.key === " ") {
                 ev.preventDefault();
                 var cur = navItems[navIndex];
                 if (cur && cur.node && cur.node.click) { cur.node.click(); }
-                speakNow("已点击：" + (cur ? cur.label : ""), true);
+                announceUi("已点击：" + (cur ? cur.label : ""));
             }
         }
     }, true);

@@ -241,14 +241,33 @@ public sealed class GameCreatorAdapter : IEngineAnalyzer, IPlanner, ICodeGenerat
     };
 
     var SETTLE_MS = 320;
-    var lastSpoken = "";
-    var lastSpokenAt = 0;
+    var lastDialogue = "";
+    var lastDialogueSeq = 0;
+    var lastDialogueAt = 0;
+    var lastGameDialogAt = 0;
     var pendingText = "";
+    var pendingForce = false;
     var pendingTimer = null;
     var liveNode = null;
     var navActive = false;
     var navItems = [];
     var navIndex = 0;
+
+    function isEditableTarget(el) {
+        if (!el) { return false; }
+        var tag = (el.tagName || "").toUpperCase();
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") { return true; }
+        if (el.isContentEditable) { return true; }
+        try {
+            if (window.Laya && window.Laya.Input && window.Laya.Input.isInputting) { return true; }
+        } catch (_) {}
+        return false;
+    }
+
+    function isHudNoise(text) {
+        if (!text) { return true; }
+        return /^[\d\s:\/.,%+-]+$/.test(text);
+    }
 
     function ensureLiveRegion() {
         if (liveNode && document.body && document.body.contains(liveNode)) { return liveNode; }
@@ -272,41 +291,63 @@ public sealed class GameCreatorAdapter : IEngineAnalyzer, IPlanner, ICodeGenerat
             .trim();
     }
 
-    function speakNow(text, force) {
-        var clean = cleanText(text);
-        if (!clean) { return; }
-        var now = Date.now();
-        if (!force && clean === lastSpoken && now - lastSpokenAt < 1800) { return; }
-
-        // 增量只读新增段
-        var out = clean;
-        if (!force && lastSpoken.length >= 2 && clean.length > lastSpoken.length && clean.indexOf(lastSpoken) === 0) {
-            var delta = clean.slice(lastSpoken.length).trim();
-            if (delta.length > 0) { out = delta; }
-        }
-
-        lastSpoken = clean;
-        lastSpokenAt = now;
+    function emitLive(text, tag) {
+        if (!text) { return; }
+        if (typeof document !== "undefined" && document.hidden) { return; }
         var node = ensureLiveRegion();
         if (node) {
             node.textContent = "";
-            setTimeout(function () { if (node) { node.textContent = out; } }, 15);
+            setTimeout(function () {
+                if (node && !(typeof document !== "undefined" && document.hidden)) {
+                    node.textContent = text;
+                }
+            }, 15);
         }
         try {
             if (window.console && console.info) {
-                console.info("[GalA11y:GC][朗读] " + out);
+                console.info("[GalA11y:GC][" + (tag || "朗读") + "] " + text);
             }
         } catch (_) {}
     }
 
-    function enqueueTypewriter(text) {
+    // UI 焦点、选项提示、菜单摘要绝不覆盖正文缓存 lastDialogue（F05）
+    function announceUi(text) {
+        var clean = cleanText(text);
+        if (!clean) { return; }
+        emitLive(clean, "界面");
+    }
+
+    function speakDialogue(text, explicitNewLine) {
+        var clean = cleanText(text);
+        if (!clean) { return; }
+        var now = Date.now();
+        if (!explicitNewLine && clean === lastDialogue && now - lastDialogueAt < 1800) { return; }
+
+        // 打字机分段增量：只读新增段，避免重复朗读前半句
+        var out = clean;
+        if (!explicitNewLine && lastDialogue.length >= 2 && clean.length > lastDialogue.length && clean.indexOf(lastDialogue) === 0) {
+            var delta = clean.slice(lastDialogue.length).trim();
+            if (delta.length > 0) { out = delta; }
+        }
+
+        lastDialogue = clean;
+        lastDialogueSeq++;
+        lastDialogueAt = now;
+        emitLive(out, "正文");
+    }
+
+    function enqueueTypewriter(text, explicitNewLine) {
         var clean = cleanText(text);
         if (!clean) { return; }
         if (pendingTimer) { clearTimeout(pendingTimer); }
         pendingText = clean;
+        pendingForce = !!explicitNewLine;
         pendingTimer = setTimeout(function () {
             pendingTimer = null;
-            speakNow(pendingText, false);
+            var t = pendingText;
+            var f = pendingForce;
+            pendingForce = false;
+            speakDialogue(t, f);
         }, SETTLE_MS);
     }
 
@@ -323,16 +364,79 @@ public sealed class GameCreatorAdapter : IEngineAnalyzer, IPlanner, ICodeGenerat
         return k === main || c === main || c === "key" + main;
     }
 
+    function extractLayaLabel(node, depth) {
+        if (!node || depth > 4) { return ""; }
+        var direct = node.label || node.text || node.title || node.innerHTML || "";
+        var cleaned = cleanText(direct);
+        if (cleaned && !isHudNoise(cleaned)) { return cleaned; }
+        var children = node._children || [];
+        for (var i = 0; i < children.length; i++) {
+            var sub = extractLayaLabel(children[i], depth + 1);
+            if (sub) { return sub; }
+        }
+        return "";
+    }
+
+    function collectLayaNodes(root, list, depth) {
+        if (!root || depth > 24 || list.length >= 128) { return; }
+        if (root.visible === false || root.displayedInStage === false) { return; }
+        var isClickable = false;
+        try {
+            if (root.mouseEnabled) {
+                var ctorName = (root.constructor && root.constructor.name) || "";
+                if (/Button|Tab|CheckBox|Radio|Option|Item/i.test(ctorName)) {
+                    isClickable = true;
+                } else if (typeof root.hasListener === "function" && (root.hasListener("click") || root.hasListener("mousedown"))) {
+                    isClickable = true;
+                }
+            }
+        } catch (_) {}
+
+        if (isClickable) {
+            var lbl = extractLayaLabel(root, 0) || cleanText(root.name) || "控件";
+            list.push({ kind: "laya", node: root, label: lbl });
+        }
+
+        var children = root._children || [];
+        for (var i = 0; i < children.length; i++) {
+            collectLayaNodes(children[i], list, depth + 1);
+        }
+    }
+
     function collectInteractiveNodes() {
         var list = [];
+        try {
+            if (window.Laya && window.Laya.stage) {
+                collectLayaNodes(window.Laya.stage, list, 0);
+            }
+        } catch (_) {}
+
         var domNodes = document.querySelectorAll("button, [role='button'], a[href], input, select");
         for (var i = 0; i < domNodes.length; i++) {
             var el = domNodes[i];
             if (el.offsetParent !== null) {
-                list.push({ kind: "dom", node: el, label: cleanText(el.getAttribute("aria-label") || el.textContent || el.value || "按钮") });
+                list.push({ kind: "dom", node: el, label: cleanText(el.getAttribute("aria-label") || el.getAttribute("title") || el.textContent || el.value || "按钮") });
             }
         }
         return list;
+    }
+
+    function focusNavItem(idx) {
+        var item = navItems[idx];
+        if (!item) { return; }
+        var beforeLabel = item.label;
+        try {
+            if (item.kind === "laya" && item.node && typeof item.node.event === "function") {
+                item.node.event("mouseover");
+                var afterLaya = extractLayaLabel(item.node, 0);
+                if (afterLaya && afterLaya !== beforeLabel) { item.label = afterLaya; }
+            } else if (item.kind === "dom" && item.node && item.node.dispatchEvent) {
+                item.node.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
+                var afterDom = cleanText(item.node.getAttribute("aria-label") || item.node.getAttribute("title") || item.node.textContent || beforeLabel);
+                if (afterDom) { item.label = afterDom; }
+            }
+        } catch (_) {}
+        announceUi(item.label + "，第 " + (idx + 1) + "/" + navItems.length + " 项");
     }
 
     function hookGameCreatorRuntime() {
@@ -343,10 +447,11 @@ public sealed class GameCreatorAdapter : IEngineAnalyzer, IPlanner, ICodeGenerat
                 if (typeof origShow === "function") {
                     window.GameDialog.showDialog = function () {
                         try {
+                            lastGameDialogAt = Date.now();
                             var name = arguments[1] || "";
                             var content = arguments[3] || arguments[2] || arguments[0] || "";
                             var line = cleanText(name) ? (cleanText(name) + "：" + cleanText(content)) : cleanText(content);
-                            if (line) { enqueueTypewriter(line); }
+                            if (line) { enqueueTypewriter(line, true); }
                         } catch (_) {}
                         return origShow.apply(this, arguments);
                     };
@@ -362,7 +467,7 @@ public sealed class GameCreatorAdapter : IEngineAnalyzer, IPlanner, ICodeGenerat
                                     return (idx + 1) + "、" + cleanText(t);
                                 }).filter(Boolean);
                                 if (labels.length > 0) {
-                                    speakNow("出现 " + labels.length + " 个选项：" + labels.join("；"), true);
+                                    announceUi("出现 " + labels.length + " 个选项：" + labels.join("；"));
                                 }
                             }
                         } catch (_) {}
@@ -382,8 +487,37 @@ public sealed class GameCreatorAdapter : IEngineAnalyzer, IPlanner, ICodeGenerat
                         set: function (v) {
                             desc.set.call(this, v);
                             try {
+                                if (Date.now() - lastGameDialogAt < 600) { return; }
                                 if (this.displayedInStage && typeof v === "string" && v.length >= 2) {
-                                    enqueueTypewriter(v);
+                                    var cleaned = cleanText(v);
+                                    if (cleaned.length >= 2 && !isHudNoise(cleaned)) {
+                                        enqueueTypewriter(cleaned, false);
+                                    }
+                                }
+                            } catch (_) {}
+                        },
+                        configurable: true
+                    });
+                }
+            }
+        } catch (_) {}
+
+        try {
+            if (window.Laya && window.Laya.HTMLDivElement && window.Laya.HTMLDivElement.prototype && !window.Laya.HTMLDivElement.prototype.__gala11yPatched) {
+                var hdesc = Object.getOwnPropertyDescriptor(window.Laya.HTMLDivElement.prototype, "innerHTML");
+                if (hdesc && typeof hdesc.set === "function") {
+                    window.Laya.HTMLDivElement.prototype.__gala11yPatched = true;
+                    Object.defineProperty(window.Laya.HTMLDivElement.prototype, "innerHTML", {
+                        get: hdesc.get,
+                        set: function (v) {
+                            hdesc.set.call(this, v);
+                            try {
+                                if (Date.now() - lastGameDialogAt < 600) { return; }
+                                if (this.displayedInStage && typeof v === "string" && v.length >= 2) {
+                                    var cleaned = cleanText(v);
+                                    if (cleaned.length >= 2 && !isHudNoise(cleaned)) {
+                                        enqueueTypewriter(cleaned, false);
+                                    }
                                 }
                             } catch (_) {}
                         },
@@ -395,52 +529,58 @@ public sealed class GameCreatorAdapter : IEngineAnalyzer, IPlanner, ICodeGenerat
     }
 
     document.addEventListener("keydown", function (ev) {
+        if (isEditableTarget(ev.target)) { return; }
+
         if (matchesHotkey(ev, KEYS.repeat)) {
             ev.preventDefault();
-            speakNow(lastSpoken || "暂无可重读内容。", true);
+            emitLive(lastDialogue || "暂无可重读正文。", "重读");
             return;
         }
         if (matchesHotkey(ev, KEYS.readScreen)) {
             ev.preventDefault();
             var items = collectInteractiveNodes();
-            var msg = "整屏朗读，可交互控件 " + items.length + " 个。" + (lastSpoken || "");
-            speakNow(msg, true);
+            var msg = "整屏朗读，可交互控件 " + items.length + " 个。" + (lastDialogue || "");
+            announceUi(msg);
             return;
         }
         if (matchesHotkey(ev, KEYS.navToggle)) {
             ev.preventDefault();
             if (navActive) {
                 navActive = false;
-                speakNow("已退出控件导航。", true);
+                announceUi("已退出控件导航。");
             } else {
                 navItems = collectInteractiveNodes();
                 if (navItems.length === 0) {
-                    speakNow("当前界面没有找到可交互 DOM 控件。", true);
+                    announceUi("当前界面没有找到可交互控件。");
                     return;
                 }
                 navActive = true;
                 navIndex = 0;
-                speakNow("控件导航，共 " + navItems.length + " 项。" + navItems[0].label + "，第 1/" + navItems.length + " 项", true);
+                announceUi("控件导航，共 " + navItems.length + " 项。" + navItems[0].label + "，第 1/" + navItems.length + " 项");
             }
             return;
         }
         if (navActive && navItems.length > 0) {
             if (ev.key === "Escape") {
                 navActive = false;
-                speakNow("已退出控件导航。", true);
-            } else if (ev.key === "ArrowDown" || ev.key === "Tab") {
+                announceUi("已退出控件导航。");
+            } else if (ev.key === "ArrowDown" || (ev.key === "Tab" && !ev.shiftKey)) {
                 ev.preventDefault();
                 navIndex = (navIndex + 1) % navItems.length;
-                speakNow(navItems[navIndex].label + "，第 " + (navIndex + 1) + "/" + navItems.length + " 项", true);
-            } else if (ev.key === "ArrowUp") {
+                focusNavItem(navIndex);
+            } else if (ev.key === "ArrowUp" || (ev.key === "Tab" && ev.shiftKey)) {
                 ev.preventDefault();
                 navIndex = (navIndex - 1 + navItems.length) % navItems.length;
-                speakNow(navItems[navIndex].label + "，第 " + (navIndex + 1) + "/" + navItems.length + " 项", true);
+                focusNavItem(navIndex);
             } else if (ev.key === "Enter" || ev.key === " ") {
                 ev.preventDefault();
                 var cur = navItems[navIndex];
-                if (cur && cur.node && cur.node.click) { cur.node.click(); }
-                speakNow("已点击：" + (cur ? cur.label : ""), true);
+                if (cur && cur.kind === "laya" && cur.node && typeof cur.node.event === "function") {
+                    cur.node.event("click");
+                } else if (cur && cur.node && cur.node.click) {
+                    cur.node.click();
+                }
+                announceUi("已点击：" + (cur ? cur.label : ""));
             }
         }
     }, true);
