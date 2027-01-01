@@ -31,7 +31,7 @@ public sealed class E2EFactAttribute : FactAttribute
         }
 
         return $"E2E 集成测试默认跳过：设置环境变量 {SwitchVariable}=1 后重跑。"
-             + "首次运行前先执行 tests/fixtures/make-fixture.ps1 生成假游戏夹具。"
+             + "首次运行前先执行 tests/fixtures/make-fixture.bat 生成假游戏夹具。"
              + $"当前 {SwitchVariable}={value ?? "(未设置)"}。";
     }
 }

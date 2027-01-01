@@ -62,7 +62,7 @@
 | `src/Forge.Adapters/`、`src/Forge.Adapters.*/` | 内置注册表及 8 个适配器类库：UnityMono、Il2Cpp、Renpy、RpgMaker、Tyrano、GameCreator、WebGal、KiriKiriZ |
 | `src/` 其他工程 | CLI、GUI、检测、生成、构建部署、验证、Ghidra 和外部读屏器原型 |
 | `tests/` | 单元测试、合成夹具和显式启用的 CLI 黑盒测试（`Forge.E2E`） |
-| `tools/` | 仓库检查、发布、验证脚本和第三方声明。整包发布入口是 `tools/release.ps1` |
+| `tools/` | 仓库检查、发布、验证脚本（`.bat`）和第三方声明。整包发布入口是 `tools/release.bat` |
 
 ## 快速开始
 
@@ -147,7 +147,7 @@ RPG Maker MV/MZ、TyranoScript、GameCreator 和 WebGAL 使用 JS 插件或脚�
 在 Windows x64 安装 .NET 8 SDK 和 PowerShell 7，确认 `dotnet --version` 可用。在仓库根目录运行：
 
 ```powershell
-pwsh -NoProfile -File tools/check-repo.ps1
+.\tools\check-repo.bat
 dotnet restore src/GalA11yForge.sln
 dotnet build src/GalA11yForge.sln -c Release --no-restore -warnaserror
 dotnet test src/GalA11yForge.sln -c Release --no-build
@@ -157,6 +157,6 @@ dotnet test src/GalA11yForge.sln -c Release --no-build
 
 真实样本只读回归仅在显式提供游戏副本时运行。`FORGE_TEST_BUILD`、`FORGE_TEST_DDLC`、`FORGE_TEST_SENREN`、`FORGE_TEST_MEI`、`FORGE_TEST_OBE` 分别指向五天一夜、DDLC、千恋万花、mei、永恒与星辰与日常的测试副本。不要指向唯一的游戏原目录。
 
-源码包不含 `Framework/` 和第三方离线压缩包。生成 Unity 补丁或制作整包时，请使用有权使用的配套 `Framework/`，设置 `GALA11Y_FRAMEWORK_DIR`，或向 `tools/release.ps1` 传入 `-FrameworkDir`。目录须有 `platform/Speech.cs`、`contract/A11yHost.cs` 和 `tools/l1-files.txt`。版本以 `src/Forge.Core/ForgeInfo.cs` 为准，发布命令示例见 [发布与协作说明](docs/134-版本库与协作-v0.md)。
+源码包不含 `Framework/` 和第三方离线压缩包。生成 Unity 补丁或制作整包时，请使用有权使用的配套 `Framework/`，设置 `GALA11Y_FRAMEWORK_DIR`，或向 `tools/release.bat` 传入 `-FrameworkDir`。目录须有 `platform/Speech.cs`、`contract/A11yHost.cs` 和 `tools/l1-files.txt`。版本以 `src/Forge.Core/ForgeInfo.cs` 为准，发布命令示例见 [发布与协作说明](docs/134-版本库与协作-v0.md)。
 
 贡献前请读 [CONTRIBUTING.md](CONTRIBUTING.md) 和 [AGENTS.md](AGENTS.md)。

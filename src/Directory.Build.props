@@ -8,7 +8,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
-  <!-- tools/release.ps1 显式传入四段 Version 并校验 CLI/GUI 的 PE 版本。普通构建沿用 SDK 默认值。 -->
+  <!-- tools/release.bat 显式传入四段 Version 并校验 CLI/GUI 的 PE 版本。普通构建沿用 SDK 默认值。 -->
   <PropertyGroup Condition="'$(Version)' != ''">
     <FileVersion Condition="'$(FileVersion)' == ''">$(Version)</FileVersion>
     <AssemblyVersion Condition="'$(AssemblyVersion)' == ''">$(Version)</AssemblyVersion>
