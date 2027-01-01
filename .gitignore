@@ -32,14 +32,14 @@
 
 # tools 根目录采用白名单；新增可分发工具时显式列出。
 /tools/*
-!/tools/ai-usability-l2.ps1
-!/tools/check-repo.ps1
-!/tools/e2e-v01.ps1
-!/tools/gui-*-e2e.ps1
-!/tools/gui-uia-check.ps1
-!/tools/release.ps1
-!/tools/renpy-minimal-e2e.ps1
-!/tools/unity-mono-e2e.ps1
+!/tools/ai-usability-l2.bat
+!/tools/check-repo.bat
+!/tools/e2e-v01.bat
+!/tools/gui-*-e2e.bat
+!/tools/gui-uia-check.bat
+!/tools/release.bat
+!/tools/renpy-minimal-e2e.bat
+!/tools/unity-mono-e2e.bat
 !/tools/tools-manifest.json
 !/tools/realgame/
 !/tools/kkz-proxy/
